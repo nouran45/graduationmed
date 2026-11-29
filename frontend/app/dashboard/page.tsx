@@ -49,13 +49,13 @@ const HOST_BASE = (() => {
 })();
 
 // 3) Final base (env override > auto)
-export const API_BASE = (ENV_BASE || HOST_BASE).replace(/\/$/, "");
+const API_BASE = (ENV_BASE || HOST_BASE).replace(/\/$/, "");
 
 // (optional) token namespacing: separate tokens per environment
-export const TOKEN_KEY = `access_token@${new URL(API_BASE).host}`;
+const TOKEN_KEY = `access_token@${new URL(API_BASE).host}`;
 
 // unchanged
-export async function safeText(res: Response) {
+async function safeText(res: Response) {
   try {
     return await res.text();
   } catch {
