@@ -378,7 +378,16 @@ async def get_dashboard_history(
     query = {"user_id": {"$in": [uid, uid_str]}}
 
     user_history = list(
-        history_collection.find(query, {"_id": 1, "prediction": 1, "type": 1, "created_at": 1})
+        history_collection.find(
+    query,
+    {
+        "_id": 1,
+        "prediction": 1,
+        "inputs": 1,
+        "type": 1,
+        "created_at": 1,
+    },
+)
         .sort("created_at", -1)
     )
 
@@ -465,6 +474,8 @@ async def get_dashboard_history(
         )
 
         formatted.append({
+            "inputs": record.get("inputs"),
+            "prediction": pred,
             "id": str(record.get("_id")),
             "type": rtype,
             "condition": condition,
@@ -545,6 +556,7 @@ async def predict_diabetes_endpoint(
         
         history_record = {
             "user_id": current_user["_id"],
+            "inputs": input_data,
             "prediction": result,
             "type": "diabetes",
             "created_at": datetime.now(timezone.utc)
@@ -582,6 +594,7 @@ async def predict_kidney_endpoint(
         result = normalize_prediction_response(result, "kidney")
         history_record = {
             "user_id": current_user["_id"],
+            "inputs": input_data,
             "prediction": result,
             "type": "kidney",
             "created_at": datetime.now(timezone.utc)
@@ -697,6 +710,7 @@ async def predict_heart_endpoint(
  
         history_record = {
             "user_id":    current_user["_id"],
+            "inputs": input_data,
             "prediction": result,
             "type":       "heart",
             "created_at": datetime.now(timezone.utc)
@@ -738,6 +752,7 @@ async def predict_anemia_endpoint(
         
         history_record = {
             "user_id": current_user["_id"],
+            "inputs": input_data,
             "prediction": result,
             "type": "anemia",
             "created_at": datetime.now(timezone.utc)
