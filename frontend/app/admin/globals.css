@@ -1,0 +1,21 @@
+/* Admin portal styles (imported by app/admin/layout.tsx). Tailwind utilities do the heavy lifting. */
+.admin-shell {
+  --admin-sidebar-width: 17rem;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.admin-shell ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.admin-shell ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.admin-nav-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #334155 transparent;
+}

@@ -1,298 +1,225 @@
 "use client"
 
-import type React from "react"
+import React, { useEffect, useState } from "react"
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
+import {
+  BarChart3,
+  Building2,
+  ClipboardCheck,
+  Cpu,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  Stethoscope,
+  Users,
+  Activity,
+  UserCog,
+  X,
+} from "lucide-react"
+import "./globals.css"
+import { ADMIN_ROLES, adminFetch, clearSession } from "@/lib/lib/admin-api"
 
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { BarChart3, Settings, Users, LogOut, AlertTriangle, Home, Shield, Menu, X } from "lucide-react"
+type NavItem = { href: string; label: string; icon: React.ElementType; badge?: "approvals"; superOnly?: boolean }
 
-import { Logo } from "@/components/logo"
-import { fetchMe, logout } from "@/lib/auth-client"
-import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+const NAV: { title?: string; items: NavItem[] }[] = [
+  { items: [{ href: "/admin", label: "Overview", icon: LayoutDashboard }] },
+  {
+    title: "Management",
+    items: [
+      { href: "/admin/approvals", label: "Pharmacy Approvals", icon: ClipboardCheck, badge: "approvals" },
+      { href: "/admin/pharmacies", label: "Pharmacy Management", icon: Building2 },
+      { href: "/admin/users", label: "User Management", icon: Users },
+      { href: "/admin/physicians", label: "Physician Management", icon: Stethoscope },
+    ],
+  },
+  {
+    title: "System Monitoring",
+    items: [
+      { href: "/admin/integrations", label: "PharmaSync Monitor", icon: Activity },
+      { href: "/admin/ai-services", label: "AI Services", icon: Cpu },
+      { href: "/admin/analytics", label: "Platform Analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    title: "Security & Configuration",
+    items: [
+      { href: "/admin/audit-logs", label: "Audit Logs", icon: ScrollText },
+      { href: "/admin/administrators", label: "Admin Management", icon: UserCog },
+      { href: "/admin/settings", label: "Settings", icon: Settings },
+    ],
+  },
+]
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
-  const [user, setUser] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const pathname = usePathname()
+  const [me, setMe] = useState<any>(null)
+  const [pending, setPending] = useState<number | null>(null)
+  const [open, setOpen] = useState(false)
 
+  // Role guard (the backend enforces the same rule on every /admin endpoint).
   useEffect(() => {
-    // UX guard only. The authoritative check is the backend: every /users and
-    // /api/admin/* call is rejected with 403 unless the server-side role is
-    // "admin". localStorage is NOT consulted for the decision.
     let cancelled = false
-    ;(async () => {
+    const check = async () => {
+      if (!localStorage.getItem("access_token")) {
+        router.replace("/login")
+        return
+      }
       try {
-        const me = await fetchMe() // GET /users/me -> role read from the database
+        const user = await adminFetch<any>("/users/me")
         if (cancelled) return
-        if (me.role !== "admin") {
+        if (!ADMIN_ROLES.includes(user.role)) {
           router.replace("/dashboard")
           return
         }
-        setUser(me)
-        setLoading(false)
+        setMe(user)
       } catch {
         if (!cancelled) router.replace("/login")
       }
-    })()
+    }
+    check()
     return () => {
       cancelled = true
     }
   }, [router])
 
-  const handleLogout = async () => {
-    await logout("/login") // revoke the server session, then clear local state
+  // Pending approvals badge
+  useEffect(() => {
+    if (!me) return
+    let cancelled = false
+    const load = () =>
+      adminFetch<{ pending_applications: number }>("/admin/badges")
+        .then((d) => !cancelled && setPending(d.pending_applications))
+        .catch(() => {})
+    load()
+    const t = setInterval(load, 60000)
+    return () => {
+      cancelled = true
+      clearInterval(t)
+    }
+  }, [me, pathname])
+
+  useEffect(() => setOpen(false), [pathname])
+
+  const logout = () => {
+    clearSession()
+    router.replace("/login")
   }
 
-  if (loading) {
+  if (!me) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      <div className="admin-shell flex min-h-screen items-center justify-center text-sm text-slate-500">
+        Verifying administrator access…
       </div>
     )
   }
 
+  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href))
+  const roleLabel = me.role === "super_admin" ? "Super Admin" : "Administrator"
+  const displayName = `${me.firstName || ""} ${me.lastName || ""}`.trim() || me.email
+
+  const sidebar = (
+    <div className="flex h-full flex-col bg-slate-900 text-slate-300">
+      <div className="flex items-center gap-3 border-b border-slate-800 px-5 py-5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-500 text-white">
+          <ShieldCheck className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="text-base font-bold leading-tight text-white">MediCheck</p>
+          <p className="text-[10px] font-medium uppercase tracking-widest text-slate-400">Administration Portal</p>
+        </div>
+      </div>
+
+      <nav className="admin-nav-scroll flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {NAV.map((group, gi) => (
+          <div key={gi}>
+            {group.title && (
+              <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500">{group.title}</p>
+            )}
+            <ul className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon
+                const active = isActive(item.href)
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+                        active ? "bg-teal-600 text-white" : "hover:bg-slate-800 hover:text-white"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.badge === "approvals" && pending ? (
+                        <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
+                          {pending}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div className="border-t border-slate-800 p-4">
+        <div className="mb-3 flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-700 text-sm font-semibold text-white">
+            {displayName.charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-white">{displayName}</p>
+            <p className="text-xs text-teal-400">{roleLabel}</p>
+          </div>
+        </div>
+        <button
+          onClick={logout}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800 hover:text-white"
+        >
+          <LogOut className="h-4 w-4" /> Logout
+        </button>
+      </div>
+    </div>
+  )
+
   return (
-    <div className="min-h-screen flex bg-muted">
-      {/* Desktop Sidebar */}
-      <div className="hidden md:flex w-64 flex-col bg-secondary text-white">
-        <div className="p-4 border-b border-secondary-700">
-          <Logo asLink={false} />
-          <div className="mt-2 px-2 py-1 bg-primary/20 rounded text-xs">Admin Portal</div>
+    <div className="admin-shell min-h-screen">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[var(--admin-sidebar-width)] lg:block">{sidebar}</aside>
+
+      {/* Mobile sidebar */}
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-slate-900/50" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72">{sidebar}</aside>
         </div>
-        <div className="flex-1 overflow-auto p-4">
-          <div className="mb-6">
-            <div className="flex items-center gap-2 mb-2">
-              <Shield className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold">ADMIN CONTROLS</span>
-            </div>
-            <nav className="space-y-1">
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-white hover:bg-secondary-700"
-                onClick={() => router.push("/admin")}
-              >
-                <BarChart3 className="mr-2 h-4 w-4" />
-                Dashboard
-              </Button>
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-white hover:bg-secondary-700"
-                onClick={() => router.push("/admin/users")}
-              >
-                <Users className="mr-2 h-4 w-4" />
-                User Management
-              </Button>
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-white hover:bg-secondary-700"
-                onClick={() => router.push("/admin/settings")}
-              >
-                <Settings className="mr-2 h-4 w-4" />
-                System Settings
-              </Button>
-            </nav>
+      )}
+
+      <div className="lg:pl-[var(--admin-sidebar-width)]">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              onClick={() => setOpen(!open)}
+              aria-label="Toggle navigation"
+            >
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+            <span className="text-sm font-medium text-slate-500">Administration Portal</span>
           </div>
-
-          <div className="mb-6">
-            <div className="flex items-center gap-2 mb-2">
-              <Home className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold">WEBSITE</span>
-            </div>
-            <nav className="space-y-1">
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-white hover:bg-secondary-700"
-                onClick={() => router.push("/")}
-              >
-                <Home className="mr-2 h-4 w-4" />
-                Back to Website
-              </Button>
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-white hover:bg-secondary-700"
-                onClick={() => router.push("/dashboard")}
-              >
-                <BarChart3 className="mr-2 h-4 w-4" />
-                User Dashboard
-              </Button>
-            </nav>
-          </div>
-        </div>
-        <div className="p-4 border-t border-secondary-700">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
-              <Shield className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="font-medium">
-                {user?.firstName} {user?.lastName}
-              </p>
-              <p className="text-xs text-gray-300">{user?.email}</p>
-            </div>
-          </div>
-          <Button variant="destructive" className="w-full" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
-          </Button>
-        </div>
-      </div>
-
-      {/* Mobile menu */}
-      <div className="md:hidden">
-        <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="fixed top-4 left-4 z-40 bg-secondary text-white">
-              <Menu />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-72 bg-secondary text-white p-0 border-r-0">
-            <div className="p-4 border-b border-secondary-700 flex justify-between items-center">
-              <Logo asLink={false} />
-              <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(false)}>
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-            <div className="p-4">
-              <div className="mb-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <Shield className="h-4 w-4 text-primary" />
-                  <span className="text-sm font-semibold">ADMIN CONTROLS</span>
-                </div>
-                <nav className="space-y-1">
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start text-white hover:bg-secondary-700"
-                    onClick={() => {
-                      router.push("/admin")
-                      setMobileMenuOpen(false)
-                    }}
-                  >
-                    <BarChart3 className="mr-2 h-4 w-4" />
-                    Dashboard
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start text-white hover:bg-secondary-700"
-                    onClick={() => {
-                      router.push("/admin/users")
-                      setMobileMenuOpen(false)
-                    }}
-                  >
-                    <Users className="mr-2 h-4 w-4" />
-                    User Management
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start text-white hover:bg-secondary-700"
-                    onClick={() => {
-                      router.push("/admin/settings")
-                      setMobileMenuOpen(false)
-                    }}
-                  >
-                    <Settings className="mr-2 h-4 w-4" />
-                    System Settings
-                  </Button>
-                </nav>
-              </div>
-
-              <div className="mb-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <Home className="h-4 w-4 text-primary" />
-                  <span className="text-sm font-semibold">WEBSITE</span>
-                </div>
-                <nav className="space-y-1">
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start text-white hover:bg-secondary-700"
-                    onClick={() => {
-                      router.push("/")
-                      setMobileMenuOpen(false)
-                    }}
-                  >
-                    <Home className="mr-2 h-4 w-4" />
-                    Back to Website
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start text-white hover:bg-secondary-700"
-                    onClick={() => {
-                      router.push("/dashboard")
-                      setMobileMenuOpen(false)
-                    }}
-                  >
-                    <BarChart3 className="mr-2 h-4 w-4" />
-                    User Dashboard
-                  </Button>
-                </nav>
-              </div>
-
-              <div className="pt-6 mt-6 border-t border-secondary-700">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
-                    <Shield className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-medium">
-                      {user?.firstName} {user?.lastName}
-                    </p>
-                    <p className="text-xs text-gray-300">{user?.email}</p>
-                  </div>
-                </div>
-                <Button variant="destructive" className="w-full" onClick={handleLogout}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Logout
-                </Button>
-              </div>
-            </div>
-          </SheetContent>
-        </Sheet>
-      </div>
-
-      {/* Main content */}
-      <div className="flex-1 flex flex-col">
-        <header className="bg-white border-b border-gray-200 h-16 flex items-center px-4 md:px-6 sticky top-0 z-30">
-          <div className="flex items-center w-full justify-between">
-            <div className="flex items-center">
-              <div className="hidden md:block">
-                <h1 className="text-xl font-bold text-secondary">Admin Dashboard</h1>
-              </div>
-              <div className="md:hidden flex items-center">
-                <div className="ml-12">
-                  <Logo asLink={false} />
-                </div>
-                <div className="ml-2 px-2 py-1 bg-primary/20 text-primary rounded text-xs">Admin</div>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.push("/admin/notifications")}
-                className="relative"
-              >
-                <AlertTriangle className="h-4 w-4" />
-                <span className="sr-only">Notifications</span>
-                <div className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full text-[10px] text-white flex items-center justify-center">
-                  3
-                </div>
-              </Button>
-              <div className="hidden md:flex items-center gap-2">
-                <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center">
-                  <Shield className="h-4 w-4 text-primary" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">
-                    {user?.firstName} {user?.lastName}
-                  </p>
-                </div>
-              </div>
-            </div>
+          <div className="flex items-center gap-3 text-sm">
+            <span className="hidden text-slate-500 sm:inline">{me.email}</span>
+            <span className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-700">{roleLabel}</span>
           </div>
         </header>
 
-        <main className="flex-1 overflow-auto p-4 md:p-6">{children}</main>
+        <main className="mx-auto max-w-[1400px] px-4 py-6 lg:px-8">{children}</main>
       </div>
     </div>
   )

@@ -9,6 +9,8 @@ import { ProductRow } from "@/components/pharmacy/product-carousel"
 import { Reveal, MotionStyles } from "@/components/pharmacy/motion"
 import { PharmacyDirectory } from "@/components/pharmacy/pharmacy-directory"
 import { ErrorState } from "@/components/pharmacy/states"
+import { PhotoTopPicks } from "@/components/pharmacy/photo-top-picks"
+import { imagesFirst } from "@/lib/pharmacy/images"
 import { fetchCategories, fetchDiscounts, getKnownPharmacies } from "@/lib/pharmacy/api"
 import {
     categoryIcon, categoryKeyOf, categoryNameOf, friendlyCategory, hue, isRealProduct, sortCategories,
@@ -20,8 +22,8 @@ import type { ApiCategory } from "@/lib/pharmacy/types"
 function CategoryRow({ category }: { category: ApiCategory }) {
     const [ref, seen] = useInView<HTMLDivElement>()
     const key = categoryKeyOf(category)
-    const feed = useProductFeed({ category_key: key }, 88, seen) // fetched only when scrolled near
-    const products = useMemo(() => feed.groups.filter(isRealProduct), [feed.groups])
+    const feed = useProductFeed({ category_key: key }, 176, seen) // fetched only when scrolled near
+    const products = useMemo(() => imagesFirst(feed.groups.filter(isRealProduct)), [feed.groups])
     return (
         <div ref={ref} className="min-h-[120px]">
             {seen && (
@@ -47,10 +49,10 @@ export default function PharmacyHomePage() {
         () => sample.filter((p) => p.bestOffer?.price != null).sort((a, b) =>
             Number(b.availability.status === "in_stock") - Number(a.availability.status === "in_stock") || b.offerCount - a.offerCount),
         [sample])
-    const saveMore = useMemo(() => sample.filter((p) => p.offerCount > 1 && savingsPct(p) >= 1).sort((a, b) => savingsPct(b) - savingsPct(a)), [sample])
-    const recent = useMemo(() => sample.filter((p) => p.latestSync).sort((a, b) => new Date(b.latestSync!).getTime() - new Date(a.latestSync!).getTime()), [sample])
+    const saveMore = useMemo(() => imagesFirst(sample.filter((p) => p.offerCount > 1 && savingsPct(p) >= 1).sort((a, b) => savingsPct(b) - savingsPct(a))), [sample])
+    const recent = useMemo(() => imagesFirst(sample.filter((p) => p.latestSync).sort((a, b) => new Date(b.latestSync!).getTime() - new Date(a.latestSync!).getTime())), [sample])
     const deals = useMemo(
-        () => groupProducts(discounts.data?.items ?? []).filter((p) => p.maxDiscount && isRealProduct(p)).sort((a, b) => (b.maxDiscount ?? 0) - (a.maxDiscount ?? 0)),
+        () => imagesFirst(groupProducts(discounts.data?.items ?? []).filter((p) => p.maxDiscount && isRealProduct(p)).sort((a, b) => (b.maxDiscount ?? 0) - (a.maxDiscount ?? 0))),
         [discounts.data])
 
     const cats = useMemo(() => sortCategories(categories.data ?? []), [categories.data])
@@ -185,7 +187,7 @@ export default function PharmacyHomePage() {
                     <div className="mt-10"><ErrorState message={feed.error} onRetry={feed.retry} /></div>
                 ) : (
                     <div className="mt-4">
-                        <ProductRow title="Top picks" subtitle="Popular health essentials, available at many of our partner pharmacies." products={topPicks} loading={feed.loading} />
+                        <PhotoTopPicks categories={cats} fallback={topPicks} loading={feed.loading} />
                         <ProductRow title="Compare & save" subtitle="The price changes from pharmacy to pharmacy. These products show the biggest difference." products={saveMore} loading={feed.loading} />
 
                         {deals.length > 0 || discounts.loading ? (

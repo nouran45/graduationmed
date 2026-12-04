@@ -1,0 +1,26 @@
+ backend/app.py                              |  191 [32m+++[m[31m--[m
+ backend/routers/admin.py                    | 1031 [32m+++++++++++++++++++++++++++[m
+ frontend/app/admin/administrators/page.tsx  |  150 [32m++++[m
+ frontend/app/admin/ai-services/page.tsx     |   91 [32m+++[m
+ frontend/app/admin/analytics/page.tsx       |   69 [32m++[m
+ frontend/app/admin/approvals/[id]/page.tsx  |  264 [32m+++++++[m
+ frontend/app/admin/approvals/page.tsx       |   65 [32m++[m
+ frontend/app/admin/audit-logs/page.tsx      |  118 [32m+++[m
+ frontend/app/admin/globals.css              |   21 [32m+[m
+ frontend/app/admin/integrations/page.tsx    |  126 [32m++++[m
+ frontend/app/admin/layout.tsx               |  458 [32m+++++[m[31m-------[m
+ frontend/app/admin/loading.tsx              |   11 [32m+[m[31m-[m
+ frontend/app/admin/page.tsx                 |  479 [32m+++++[m[31m--------[m
+ frontend/app/admin/pharmacies/[id]/page.tsx |  159 [32m+++++[m
+ frontend/app/admin/pharmacies/page.tsx      |   63 [32m++[m
+ frontend/app/admin/physicians/page.tsx      |   13 [32m+[m
+ frontend/app/admin/settings/page.tsx        |  842 [32m++++[m[31m------------------[m
+ frontend/app/admin/users/loading.tsx        |    3 [31m-[m
+ frontend/app/admin/users/page.tsx           |  300 [32m+[m[31m-------[m
+ frontend/app/login/page.tsx                 |   64 [32m+[m[31m-[m
+ frontend/app/pharmacy/search/page.tsx       |  665 [32m+++++++++++++++[m[31m--[m
+ frontend/components/admin/admin-charts.tsx  |  140 [31m----[m
+ frontend/components/admin/ui.tsx            |  639 [32m+++++++++++++++++[m
+ frontend/components/admin/user-table.tsx    |  178 [32m+++++[m
+ frontend/lib/lib/admin-api.ts               |   91 [32m+++[m
+ 25 files changed, 4385 insertions(+), 1846 deletions(-)

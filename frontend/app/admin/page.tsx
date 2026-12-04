@@ -1,335 +1,174 @@
 "use client"
 
-import { useState } from "react"
-import dynamic from "next/dynamic"
-import { ArrowUpRight, Users, Activity, FileText, AlertTriangle, Filter } from "lucide-react"
+import React from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { Activity, Building2, ClipboardCheck, RefreshCw, ShieldCheck, Stethoscope, Users, UserRound, FileBarChart } from "lucide-react"
+import { useAdminQuery } from "@/lib/lib/admin-api"
+import {
+  Btn,
+  DataTable,
+  DonutChart,
+  Empty,
+  LineChart,
+  PageHeader,
+  Panel,
+  QueryState,
+  StatCard,
+  StatusBadge,
+  formatDate,
+  formatNumber,
+  humanize,
+} from "@/components/admin/ui"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-
-// this is some mock data added for now
-const userActivityData = [
-  { name: "Jan", logins: 120, signups: 40 },
-  { name: "Feb", logins: 150, signups: 55 },
-  { name: "Mar", logins: 180, signups: 70 },
-  { name: "Apr", logins: 200, signups: 85 },
-  { name: "May", logins: 250, signups: 90 },
-  { name: "Jun", logins: 300, signups: 100 },
-  { name: "Jul", logins: 350, signups: 120 },
-]
-
-const symptomChecksData = [
-  { name: "Mon", checks: 58 },
-  { name: "Tue", checks: 65 },
-  { name: "Wed", checks: 42 },
-  { name: "Thu", checks: 70 },
-  { name: "Fri", checks: 85 },
-  { name: "Sat", checks: 52 },
-  { name: "Sun", checks: 43 },
-]
-
-const conditionMatchData = [
-  { name: "Contact Dermatitis", value: 35 },
-  { name: "Eczema", value: 25 },
-  { name: "Rosacea", value: 15 },
-  { name: "Psoriasis", value: 10 },
-  { name: "Acne", value: 15 },
-]
-
-
-const recentUsers = [
-  { id: 1, name: "Sarah Johnson", email: "sarah.j@example.com", registered: "2 days ago", status: "active" },
-  { id: 2, name: "Michael Chen", email: "michael.c@example.com", registered: "5 days ago", status: "active" },
-  { id: 3, name: "Emily Rodriguez", email: "emily.r@example.com", registered: "1 week ago", status: "inactive" },
-  { id: 4, name: "David Kim", email: "david.k@example.com", registered: "2 weeks ago", status: "active" },
-  { id: 5, name: "Lisa Walker", email: "lisa.w@example.com", registered: "1 month ago", status: "active" },
-]
-
-
-const AdminCharts = dynamic(() => import("@/components/admin/admin-charts"), {
-  ssr: false,
-  loading: () => (
-    <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <div className="h-[360px] animate-pulse rounded-xl bg-gray-100" />
-      <div className="h-[360px] animate-pulse rounded-xl bg-gray-100" />
-    </div>
-  ),
-})
-export default function AdminDashboard() {
-  const [period, setPeriod] = useState("7d")
+export default function AdminOverviewPage() {
+  const router = useRouter()
+  const { data, error, loading, reload } = useAdminQuery<any>("/admin/overview")
 
   return (
-    <div>
-      <div className="mb-8">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h2 className="text-3xl font-bold text-secondary">Admin Dashboard</h2>
-            <p className="text-gray-500">Monitor system performance and user activities</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Select defaultValue={period} onValueChange={setPeriod}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="Select Period" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="1d">Last 24 hours</SelectItem>
-                <SelectItem value="7d">Last 7 days</SelectItem>
-                <SelectItem value="30d">Last 30 days</SelectItem>
-                <SelectItem value="90d">Last 90 days</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="sm">
-              <Filter className="h-4 w-4 mr-2" />
-              Filters
-            </Button>
-            <Button>Generate Report</Button>
-          </div>
-        </div>
-      </div>
+    <>
+      <PageHeader
+        title="Dashboard Overview"
+        description="Platform performance and administrative activity"
+        actions={
+          <Btn variant="outline" onClick={reload}>
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
+          </Btn>
+        }
+      />
 
-      {/* Key metrics cards */}
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Users className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Total Users</p>
-                  <h4 className="text-2xl font-bold">2,546</h4>
-                </div>
-              </div>
-              <div className="flex items-center gap-1 text-sm font-medium text-green-600">
-                <ArrowUpRight className="h-4 w-4" />
-                <span>12%</span>
-              </div>
+      <QueryState loading={loading} error={error} data={data} reload={reload}>
+        {data && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard
+                label="Total Pharmacies"
+                value={formatNumber(data.stats.total_pharmacies)}
+                hint={`${formatNumber(data.stats.approved_pharmacies)} active`}
+                icon={<Building2 className="h-5 w-5" />}
+                href="/admin/pharmacies"
+              />
+              <StatCard
+                label="Pending Applications"
+                value={formatNumber(data.stats.pending_applications)}
+                hint="Awaiting review"
+                tone="amber"
+                icon={<ClipboardCheck className="h-5 w-5" />}
+                href="/admin/approvals"
+              />
+              <StatCard
+                label="Patient Accounts"
+                value={formatNumber(data.stats.patients)}
+                tone="blue"
+                icon={<Users className="h-5 w-5" />}
+                href="/admin/users"
+              />
+              <StatCard
+                label="Physicians"
+                value={formatNumber(data.stats.physicians)}
+                tone="violet"
+                icon={<Stethoscope className="h-5 w-5" />}
+                href="/admin/physicians"
+              />
             </div>
-            <div className="mt-4">
-              <div className="h-1 w-full bg-gray-100 rounded-full">
-                <div className="h-1 bg-primary rounded-full" style={{ width: "75%" }}></div>
-              </div>
-              <p className="text-xs text-gray-500 mt-1">75% of target</p>
-            </div>
-          </CardContent>
-        </Card>
 
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center">
-                  <Activity className="h-5 w-5 text-blue-500" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Active Sessions</p>
-                  <h4 className="text-2xl font-bold">854</h4>
-                </div>
-              </div>
-              <div className="flex items-center gap-1 text-sm font-medium text-green-600">
-                <ArrowUpRight className="h-4 w-4" />
-                <span>8%</span>
-              </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard label="Pharmacist Accounts" value={formatNumber(data.stats.pharmacists)} tone="teal" icon={<UserRound className="h-5 w-5" />} />
+              <StatCard
+                label="Rejected Applications"
+                value={formatNumber(data.stats.rejected_applications)}
+                tone="rose"
+                icon={<ClipboardCheck className="h-5 w-5" />}
+              />
+              <StatCard label="Total Screenings" value={formatNumber(data.stats.total_screenings)} tone="slate" icon={<FileBarChart className="h-5 w-5" />} href="/admin/analytics" />
+              <StatCard label="Administrators" value={formatNumber(data.stats.administrators)} tone="slate" icon={<ShieldCheck className="h-5 w-5" />} href="/admin/administrators" />
             </div>
-            <div className="mt-4">
-              <div className="h-1 w-full bg-gray-100 rounded-full">
-                <div className="h-1 bg-blue-500 rounded-full" style={{ width: "68%" }}></div>
-              </div>
-              <p className="text-xs text-gray-500 mt-1">Current active users</p>
-            </div>
-          </CardContent>
-        </Card>
 
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-purple-50 flex items-center justify-center">
-                  <FileText className="h-5 w-5 text-purple-500" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Symptom Checks</p>
-                  <h4 className="text-2xl font-bold">1,248</h4>
-                </div>
-              </div>
-              <div className="flex items-center gap-1 text-sm font-medium text-green-600">
-                <ArrowUpRight className="h-4 w-4" />
-                <span>23%</span>
-              </div>
-            </div>
-            <div className="mt-4">
-              <div className="h-1 w-full bg-gray-100 rounded-full">
-                <div className="h-1 bg-purple-500 rounded-full" style={{ width: "85%" }}></div>
-              </div>
-              <p className="text-xs text-gray-500 mt-1">Today's symptom checks</p>
-            </div>
-          </CardContent>
-        </Card>
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+              <Panel
+                className="xl:col-span-2"
+                title="Platform Activity"
+                description="New accounts and AI screenings over the last six months"
+                actions={
+                  <Link href="/admin/analytics" className="text-xs font-medium text-teal-700 hover:underline">
+                    Full analytics →
+                  </Link>
+                }
+              >
+                <LineChart
+                  labels={data.monthly.labels}
+                  series={[
+                    { name: "Registrations", values: data.monthly.registrations },
+                    { name: "Screenings", values: data.monthly.screenings },
+                  ]}
+                />
+              </Panel>
 
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center">
-                  <AlertTriangle className="h-5 w-5 text-amber-500" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">System Issues</p>
-                  <h4 className="text-2xl font-bold">3</h4>
-                </div>
-              </div>
-              <div className="flex items-center gap-1 text-sm font-medium text-red-600">
-                <ArrowUpRight className="h-4 w-4" />
-                <span>1</span>
-              </div>
+              <Panel title="Accounts by Role" description="Distribution of platform accounts">
+                <DonutChart items={data.roles} />
+              </Panel>
             </div>
-            <div className="mt-4">
-              <div className="h-1 w-full bg-gray-100 rounded-full">
-                <div className="h-1 bg-amber-500 rounded-full" style={{ width: "15%" }}></div>
-              </div>
-              <p className="text-xs text-gray-500 mt-1">Requires attention</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-      <AdminCharts />
 
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+              <Panel
+                title="Pending Approvals"
+                description="Applications that need your attention"
+                padded={false}
+                actions={
+                  <Link href="/admin/approvals" className="text-xs font-medium text-teal-700 hover:underline">
+                    View all →
+                  </Link>
+                }
+              >
+                <DataTable
+                  rows={data.pending}
+                  empty="No applications are waiting for review."
+                  onRowClick={(r: any) => router.push(`/admin/approvals/${r.id}`)}
+                  columns={[
+                    { key: "pharmacy_name", header: "Pharmacy" },
+                    { key: "pharmacist_name", header: "Pharmacist" },
+                    { key: "status", header: "Status", render: (r: any) => <StatusBadge status={r.status} /> },
+                    { key: "submitted_at", header: "Submitted", render: (r: any) => formatDate(r.submitted_at) },
+                  ]}
+                />
+              </Panel>
 
-      {/* Additional analytics and data */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Recent Users</CardTitle>
-            <CardDescription>Recently registered user accounts</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="border-b">
-                    <th className="text-left font-medium text-gray-500 pb-3">User</th>
-                    <th className="text-left font-medium text-gray-500 pb-3">Registered</th>
-                    <th className="text-left font-medium text-gray-500 pb-3">Status</th>
-                    <th className="text-left font-medium text-gray-500 pb-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentUsers.map((user) => (
-                    <tr key={user.id} className="border-b">
-                      <td className="py-3">
-                        <div>
-                          <div className="font-medium">{user.name}</div>
-                          <div className="text-sm text-gray-500">{user.email}</div>
+              <Panel
+                title="Recent Administrative Activity"
+                description="Latest events from the audit log"
+                actions={
+                  <Link href="/admin/audit-logs" className="text-xs font-medium text-teal-700 hover:underline">
+                    Audit log →
+                  </Link>
+                }
+              >
+                {data.recent_activity.length === 0 ? (
+                  <Empty message="No administrative activity recorded yet." />
+                ) : (
+                  <ul className="divide-y divide-slate-100">
+                    {data.recent_activity.map((e: any) => (
+                      <li key={e.id} className="flex items-start gap-3 py-3">
+                        <span className="mt-0.5 rounded-lg bg-slate-100 p-1.5 text-slate-600">
+                          <Activity className="h-3.5 w-3.5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm text-slate-800">
+                            <span className="font-medium">{humanize(e.action)}</span>
+                            {e.target_label ? <span className="text-slate-500"> · {e.target_label}</span> : null}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {e.actor_email || "system"} · {formatDate(e.created_at, true)}
+                          </p>
                         </div>
-                      </td>
-                      <td className="py-3 text-sm text-gray-500">{user.registered}</td>
-                      <td className="py-3">
-                        <div
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            user.status === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"
-                          }`}
-                        >
-                          {user.status}
-                        </div>
-                      </td>
-                      <td className="py-3">
-                        <Button variant="ghost" size="sm">
-                          View
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-          <CardFooter className="flex justify-between items-center border-t px-6 py-3">
-            <p className="text-sm text-gray-500">Showing 5 of 120 users</p>
-            <Button variant="outline" size="sm">
-              View All Users
-            </Button>
-          </CardFooter>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Top Conditions</CardTitle>
-            <CardDescription>Most matched conditions</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {conditionMatchData.map((condition, index) => (
-                <div key={index}>
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm font-medium">{condition.name}</span>
-                    <span className="text-sm text-gray-500">{condition.value}%</span>
-                  </div>
-                  <div className="h-2 w-full bg-gray-100 rounded-full">
-                    <div className="h-2 bg-primary rounded-full" style={{ width: `${condition.value}%` }}></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* System status */}
-      <Card>
-        <CardHeader>
-          <CardTitle>System Status</CardTitle>
-          <CardDescription>Current system performance and metrics</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">API Response Time</span>
-                <span className="text-sm text-green-600">120ms</span>
-              </div>
-              <div className="h-2 w-full bg-gray-100 rounded-full">
-                <div className="h-2 bg-green-500 rounded-full" style={{ width: "25%" }}></div>
-              </div>
-              <span className="text-xs text-gray-500">Excellent</span>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Server Load</span>
-                <span className="text-sm text-yellow-600">65%</span>
-              </div>
-              <div className="h-2 w-full bg-gray-100 rounded-full">
-                <div className="h-2 bg-yellow-500 rounded-full" style={{ width: "65%" }}></div>
-              </div>
-              <span className="text-xs text-gray-500">Normal</span>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Database</span>
-                <span className="text-sm text-green-600">Connected</span>
-              </div>
-              <div className="h-2 w-full bg-gray-100 rounded-full">
-                <div className="h-2 bg-green-500 rounded-full" style={{ width: "100%" }}></div>
-              </div>
-              <span className="text-xs text-gray-500">Healthy</span>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Storage</span>
-                <span className="text-sm text-blue-600">43% used</span>
-              </div>
-              <div className="h-2 w-full bg-gray-100 rounded-full">
-                <div className="h-2 bg-blue-500 rounded-full" style={{ width: "43%" }}></div>
-              </div>
-              <span className="text-xs text-gray-500">8.6 GB / 20 GB</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
             </div>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        )}
+      </QueryState>
+    </>
   )
 }

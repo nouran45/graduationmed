@@ -10,7 +10,22 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from "@/components/logo"
 import { useToast } from "@/hooks/use-toast"
-import { API_BASE, apiJson, clearSession, getToken, login } from "@/lib/auth-client"
+
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/$/, "")
+
+
+const ROLE_ROUTES: Record<string, string> = {
+  super_admin: "/admin",
+  admin: "/admin",
+  pharmacist: "/pharmacy",
+  physician: "/physician",
+  patient: "/dashboard",
+}
+
+function getDashboardRoute(role?: string): string {
+  return ROLE_ROUTES[role || ""] || "/dashboard"
+}
+
 
 export default function LoginPage() {
   const router = useRouter()
@@ -21,34 +36,111 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
 
   useEffect(() => {
-    // If a valid server-side session already exists, skip the login form.
-    const checkSession = async () => {
-      if (!getToken()) return
+    let cancelled = false
+
+    const verifyToken = async () => {
+      const token = localStorage.getItem("access_token")
+      if (!token) return
+
       try {
-        await apiJson("/verify-token")
-        router.push("/dashboard")
-      } catch {
-        clearSession()
+        const response = await fetch(`${API_BASE}/users/me`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+
+        if (!response.ok) {
+          localStorage.removeItem("access_token")
+          localStorage.removeItem("user")
+          localStorage.removeItem("isLoggedIn")
+          return
+        }
+
+        const user = await response.json()
+
+        if (cancelled) return
+
+        localStorage.setItem("user", JSON.stringify(user))
+        localStorage.setItem("isLoggedIn", "true")
+
+        router.replace(getDashboardRoute(user.role))
+      } catch (error) {
+        console.error("Token verification failed:", error)
       }
     }
-    checkSession()
+
+    verifyToken()
+
+    return () => {
+      cancelled = true
+    }
   }, [router])
+
+  const handleLogin = async (credentials: { email: string; password: string }) => {
+    try {
+      const response = await fetch(`${API_BASE}/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: credentials.email,
+          password: credentials.password,
+        }),
+      })
+
+      if (!response.ok) {
+        let errorMessage = "Login failed"
+
+        try {
+          const errorData = await response.json()
+
+          if (Array.isArray(errorData.detail)) {
+            errorMessage = errorData.detail
+              .map((err: any) => `${err.loc.join(".")}: ${err.msg}`)
+              .join("\n")
+          } else if (typeof errorData.detail === "string") {
+            errorMessage = errorData.detail
+          } else if (errorData.message) {
+            errorMessage = errorData.message
+          }
+        } catch (e) {
+          errorMessage = response.statusText || "Login failed"
+        }
+
+        throw new Error(errorMessage)
+      }
+
+      const data = await response.json()
+
+      if (!data.access_token) {
+        throw new Error("No access token received")
+      }
+
+      localStorage.setItem("access_token", data.access_token)
+      localStorage.setItem("user", JSON.stringify(data.user || {}))
+      localStorage.setItem("isLoggedIn", "true")
+
+      return data
+    } catch (error) {
+      console.error("Login error:", error)
+      throw error
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
 
     try {
-      const user = await login(email, password)
+      const data = await handleLogin({ email, password })
 
       toast({
         title: "Login successful",
         description: "You are now logged in to your account.",
       })
 
-      // The role comes from the server response. The admin area re-verifies it
-      // with the server again, so this redirect is only a convenience.
-      router.push(user.role === "admin" ? "/admin" : "/dashboard")
+      router.replace(getDashboardRoute(data.user?.role))
     } catch (error: any) {
       let errorMessage = "Invalid email or password. Please try again."
 
