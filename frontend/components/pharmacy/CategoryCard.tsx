@@ -28,6 +28,7 @@ type CategoryCardProps = {
     slug: string
     description?: string
     icon?: string
+    imageUrl?: string
     productCount?: number
     pharmacyCount?: number
 }
@@ -36,6 +37,7 @@ export default function CategoryCard({
     name,
     slug,
     description,
+    imageUrl,
     productCount,
     pharmacyCount,
 }: CategoryCardProps) {
@@ -48,42 +50,35 @@ export default function CategoryCard({
 
     return (
         <Link
-            href={`/pharmacy?category=${encodeURIComponent(slug)}`}
-            className="group rounded-2xl border border-gray-100 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-lg"
+            href={`/pharmacy/category/${encodeURIComponent(slug)}`}
+            className="group block overflow-hidden rounded-2xl border border-gray-100 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-lg"
         >
-            <div className="flex items-start justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-                    <Icon className="h-5 w-5 text-primary" />
-                </div>
-
-                <ArrowRight className="h-4 w-4 text-gray-300 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+            <div className="flex h-28 items-center justify-center overflow-hidden bg-primary/5">
+                {imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={imageUrl} alt="" loading="lazy" className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-110" />
+                ) : (
+                    <Icon className="h-10 w-10 text-primary transition-transform duration-500 group-hover:scale-110" />
+                )}
             </div>
 
-            <h3 className="mt-5 text-sm font-bold text-secondary">
-                {name}
-            </h3>
-
-            {description && (
-                <p className="mt-1.5 text-xs leading-5 text-gray-400">
-                    {description}
-                </p>
-            )}
-
-            {(typeof productCount === "number" ||
-                typeof pharmacyCount === "number") && (
-                <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-gray-400">
-                    {typeof productCount === "number" && (
-                        <span>
-                            {productCount.toLocaleString("en-EG")} products
-                        </span>
-                    )}
-                    {typeof pharmacyCount === "number" && (
-                        <span>
-                            {pharmacyCount.toLocaleString("en-EG")} pharmacies
-                        </span>
-                    )}
+            <div className="p-4">
+                <div className="flex items-center justify-between gap-2">
+                    <h3 className="truncate text-sm font-bold text-secondary">{name}</h3>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-gray-300 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
                 </div>
-            )}
+
+                {description && (
+                    <p className="mt-1.5 text-xs leading-5 text-gray-400">{description}</p>
+                )}
+
+                {(typeof productCount === "number" || typeof pharmacyCount === "number") && (
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-gray-400">
+                        {typeof productCount === "number" && <span>{productCount.toLocaleString("en-EG")} products</span>}
+                        {typeof pharmacyCount === "number" && <span>{pharmacyCount.toLocaleString("en-EG")} pharmacies</span>}
+                    </div>
+                )}
+            </div>
         </Link>
     )
 }

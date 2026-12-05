@@ -1,30 +1,93 @@
+
+"use client"
+
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { ChevronRight, ShieldCheck, ShoppingCart } from "lucide-react"
 import { SearchBox } from "./search-box"
+import { getCart, type Cart } from "@/lib/pharmacy/cart"
 
-export function PharmacyShell({ children, hideSearch = false }: { children: React.ReactNode; hideSearch?: boolean }) {
+export function PharmacyShell({
+    children,
+    hideSearch = false,
+}: {
+    children: React.ReactNode
+    hideSearch?: boolean
+}) {
+    const [cartCount, setCartCount] = useState(0)
+
+    useEffect(() => {
+        let active = true
+
+        const syncCount = (cart: Cart) => {
+            setCartCount(cart.lines.reduce((sum, line) => sum + line.quantity, 0))
+        }
+
+        getCart()
+            .then((cart) => {
+                if (active) syncCount(cart)
+            })
+            .catch(() => {
+                if (active) setCartCount(0)
+            })
+
+        const handleCartUpdate = (event: Event) => {
+            const customEvent = event as CustomEvent<Cart>
+            if (customEvent.detail) syncCount(customEvent.detail)
+        }
+
+        window.addEventListener("pharmacy-cart-updated", handleCartUpdate)
+
+        return () => {
+            active = false
+            window.removeEventListener("pharmacy-cart-updated", handleCartUpdate)
+        }
+    }, [])
+
     return (
-        <div className="min-h-screen bg-gray-50/60 text-secondary">
-            <header className="sticky top-0 z-40 border-b border-gray-100 bg-white/95 backdrop-blur-xl">
+        <div className="min-h-screen bg-[#F7F9F8] text-secondary">
+            <header className="sticky top-0 z-40 border-b border-gray-100/90 bg-white/95 shadow-sm shadow-slate-900/[0.02] backdrop-blur-xl">
                 <div className="container flex flex-wrap items-center gap-x-6 gap-y-3 py-3">
-                    <Link href="/pharmacy" className="shrink-0 text-xl font-bold tracking-tight">
-                        Medi<span className="text-primary">Check</span>
-                        <span className="ml-2 hidden text-xs font-semibold uppercase tracking-widest text-gray-400 sm:inline">Pharmacy</span>
+                    <Link href="/" className="shrink-0 text-xl font-extrabold tracking-tight text-secondary">
+                        Shif<span className="text-primary">AI</span>
+                        <span className="ml-2 hidden text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400 sm:inline">
+                            Pharmacy
+                        </span>
                     </Link>
-                    {!hideSearch && <div className="order-3 w-full lg:order-none lg:max-w-xl lg:flex-1"><SearchBox /></div>}
-                    <nav className="ml-auto flex items-center gap-5 text-sm font-medium text-gray-500">
-                        <Link href="/pharmacy#categories" className="hover:text-secondary">Categories</Link>
-                        <Link href="/pharmacy#deals" className="hover:text-secondary">Offers</Link>
-                        <Link href="/pharmacy#pharmacies" className="hover:text-secondary">Pharmacies</Link>
+
+                    {!hideSearch && (
+                        <div className="order-3 w-full lg:order-none lg:max-w-xl lg:flex-1">
+                            <SearchBox />
+                        </div>
+                    )}
+
+                    <nav className="ml-auto flex items-center gap-3 text-sm font-semibold text-gray-500 sm:gap-5">
+                        <Link href="/pharmacy#categories" className="hidden transition hover:text-primary md:block">
+                            Categories
+                        </Link>
+                        <Link href="/pharmacy#deals" className="hidden transition hover:text-primary md:block">
+                            Offers
+                        </Link>
+                        <Link href="/pharmacy#pharmacies" className="hidden transition hover:text-primary md:block">
+                            Pharmacies
+                        </Link>
                         <Link
                             href="/pharmacy/cart"
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5
-                                    hover:text-secondary focus-visible:outline focus-visible:outline-2"
+                            className="relative inline-flex shrink-0 items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-secondary transition hover:border-primary hover:bg-primary/5"
+                            aria-label={`Shopping cart, ${cartCount} items`}
                         >
-                            <ShoppingCart className="h-4 w-4" aria-hidden="true" />
-                            <span>Cart</span>
+                            <ShoppingCart className="h-[18px] w-[18px]" aria-hidden="true" />
+                            <span className="hidden sm:inline">Cart</span>
+                            {cartCount > 0 && (
+                                <span
+                                    aria-live="polite"
+                                    className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-extrabold text-white ring-2 ring-white"
+                                >
+                                    {cartCount > 99 ? "99+" : cartCount}
+                                </span>
+                            )}
                         </Link>
-                        <Link href="/" className="hidden hover:text-secondary sm:block">ShifAI</Link>
+                        
                     </nav>
                 </div>
             </header>
@@ -44,13 +107,23 @@ export function PharmacyShell({ children, hideSearch = false }: { children: Reac
     )
 }
 
-export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
+export function Breadcrumbs({
+    items,
+}: {
+    items: { label: string; href?: string }[]
+}) {
     return (
         <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-gray-400">
             {items.map((item, i) => (
-                <span key={i} className="flex items-center gap-1.5">
-                    {i > 0 && <ChevronRight className="h-3 w-3" />}
-                    {item.href ? <Link href={item.href} className="hover:text-primary">{item.label}</Link> : <span className="max-w-[40ch] truncate text-gray-600">{item.label}</span>}
+                <span key={i} className="flex min-w-0 items-center gap-1.5">
+                    {i > 0 && <ChevronRight className="h-3 w-3 shrink-0" />}
+                    {item.href ? (
+                        <Link href={item.href} className="hover:text-primary">
+                            {item.label}
+                        </Link>
+                    ) : (
+                        <span className="max-w-[40ch] truncate text-gray-600">{item.label}</span>
+                    )}
                 </span>
             ))}
         </nav>

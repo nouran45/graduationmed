@@ -1,4 +1,4 @@
-from dotenv import load_dotenv
+﻿from dotenv import load_dotenv
 
 # Load .env BEFORE importing routers/services, because modules such as
 # database.py read MONGO_URI at import time.
@@ -26,7 +26,9 @@ from typing import List, Dict, Any
 from routers.prescriptions import router as prescriptions_router
 from routers.pharmacy_catalogue import router as pharmacy_catalogue_router
 from routers.cart import router as cart_router
+from routers.auth import router as auth_router
 from routers.admin import create_admin_router, write_audit
+from security.identity import get_current_principal
 
 
 import os
@@ -190,33 +192,16 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
-async def get_current_user(token: str = Depends(oauth2_scheme)):
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        email: str = payload.get("sub")
-        if email is None:
-            logger.error("Token payload missing 'sub' field")
-            raise credentials_exception
-    except JWTError as e:
-        logger.error(f"JWT decode error: {str(e)}")
-        raise credentials_exception
-    
-    user = users.find_one({"email": email})
-    if user is None:
-        logger.error(f"User not found in database: {email}")
-        raise credentials_exception
-    
-    logger.info(f"User authenticated: {email}")
-    return user
+async def get_current_user(
+    principal=Depends(get_current_principal),
+):
+    return principal.user
 
 
 # Routes
 
+# Register session-based authentication BEFORE legacy app-level routes.
+app.include_router(auth_router)
 app.include_router(prescriptions_router)
 app.include_router(pharmacy_catalogue_router)
 app.include_router(cart_router)
@@ -347,6 +332,59 @@ async def read_users_me(current_user: Dict[str, Any] = Depends(get_current_user)
         "role": current_user.get("role", "patient")
     }
 
+
+@app.get("/public/pharmacies")
+def get_public_pharmacies():
+    collection = db["pharmacy_integrations"]
+
+    records = collection.find(
+        {"status": "active"},
+        {
+            "_id": 0,
+            "pharmacy_name": 1,
+            "pharmasync_pharmacy_id": 1,
+            "pharmasync_store_id": 1,
+            "pharmacy_address": 1,
+            "address": 1,
+            "city": 1,
+            "logo_url": 1,
+        },
+    ).sort("pharmacy_name", 1)
+
+    pharmacies = []
+    seen_ids = set()
+
+    for record in records:
+        pharmacy_id = (
+            record.get("pharmasync_pharmacy_id")
+            or record.get("pharmasync_store_id")
+        )
+
+        if pharmacy_id is None:
+            continue
+
+        pharmacy_id = str(pharmacy_id)
+
+        if pharmacy_id in seen_ids:
+            continue
+
+        seen_ids.add(pharmacy_id)
+
+        pharmacies.append({
+            "id": pharmacy_id,
+            "name": record.get("pharmacy_name") or "Pharmacy",
+            "address": (
+                record.get("pharmacy_address")
+                or record.get("address")
+            ),
+            "city": record.get("city"),
+            "logo_url": record.get("logo_url"),
+        })
+
+    return {
+        "pharmacies": pharmacies,
+        "total": len(pharmacies),
+    }
 
 # =============================================================================
 # /predict  — Base ViT skin disease endpoint (clean images)

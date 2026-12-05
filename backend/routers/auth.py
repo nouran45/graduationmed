@@ -167,6 +167,16 @@ def login(credentials: UserLogin, request: Request):
         subject_email=email, target_relation="self",
     )
 
+    role = user.get("role", "patient")
+
+    redirect_routes = {
+        "super_admin": "/admin",
+        "admin": "/admin",
+        "pharmacist": "/pharmacy",
+        "physician": "/physician",
+        "patient": "/dashboard",
+    }
+
     return {
         "access_token": token,
         "token_type": "bearer",
@@ -176,8 +186,9 @@ def login(credentials: UserLogin, request: Request):
             "firstName": user.get("firstName", ""),
             "lastName": user.get("lastName", ""),
             "email": user["email"],
-            "role": user.get("role", "patient"),
+            "role": role,
         },
+        "redirectTo": redirect_routes.get(role, "/dashboard"),
     }
 
 
