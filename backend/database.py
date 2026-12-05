@@ -46,6 +46,8 @@ inventory_collection = db["inventory"]
 stock_movements_collection = db["stock_movements"]
 orders_collection = db["orders"]
 carts_collection = db["carts"]
+checkout_quotes_collection = db["checkout_quotes"]
+checkouts_collection = db["checkouts"]
 
 
 # ---- Grad 2 / Phase 1 collections ---------------------------------------

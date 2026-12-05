@@ -25,11 +25,11 @@ def cart_customer_id(
     return ObjectId(principal.user_id)
 
 
-def resolve_cart_line(change: CartLineChange) -> dict:
+def fetch_verified_offer(pharmacy_id: str, product_id: str) -> dict:
     try:
         data = upstream_get(
-            f"/api/v1/products/{change.product_id}",
-            params={"pharmacy_id": change.pharmacy_id},
+            f"/api/v1/products/{product_id}",
+            params={"pharmacy_id": pharmacy_id},
             timeout=5,
         )
     except requests.HTTPError as exc:
@@ -43,16 +43,20 @@ def resolve_cart_line(change: CartLineChange) -> dict:
             status_code=503, detail="The pharmacy catalogue is temporarily unavailable."
         ) from exc
 
-    offer = data.get("product", data.get("item", data))
+    offer = data.get("product") or data.get("item") or data
     if (
         not isinstance(offer, dict)
-        or str(offer.get("id")) != change.product_id
-        or str(offer.get("pharmacy_id")) != change.pharmacy_id
+        or str(offer.get("id")) != product_id
+        or str(offer.get("pharmacy_id")) != pharmacy_id
     ):
         raise HTTPException(
             status_code=404, detail="This offer could not be verified for that pharmacy."
         )
 
+    return offer
+
+
+def offer_unit_price_piastres(offer: dict) -> int:
     try:
         price = Decimal(str(offer.get("price")))
         if not price.is_finite() or not Decimal("0") < price <= Decimal("1000000"):
@@ -66,6 +70,13 @@ def resolve_cart_line(change: CartLineChange) -> dict:
         raise HTTPException(
             status_code=409, detail="This offer has no usable EGP price."
         ) from exc
+
+    return price_piastres
+
+
+def resolve_cart_line(change: CartLineChange) -> dict:
+    offer = fetch_verified_offer(change.pharmacy_id, change.product_id)
+    price_piastres = offer_unit_price_piastres(offer)
 
     return {
         "pharmacy_id": change.pharmacy_id,

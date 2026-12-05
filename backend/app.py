@@ -37,6 +37,9 @@ from routers.pharmacy_catalogue import router as pharmacy_catalogue_router
 from routers.prescriptions import router as prescriptions_router
 from routers.security_events import router as security_events_router
 from routers.cart import router as cart_router
+from routers.checkout import router as checkout_router
+from routers.orders import router as orders_router
+from routers.pharmacy_orders import router as pharmacy_orders_router
 
 # ── Models ──────────────────────────────────────────────────────────────────
 from models import (
@@ -121,6 +124,9 @@ app.include_router(security_events_router)   # admin-only READ access to securit
 app.include_router(pharmacy_catalogue_router)  # public product catalogue (teammate); admin-only sync
 app.include_router(admin_users_router)          # admin: create users with a role, change roles
 app.include_router(cart_router)                 # customer cart management
+app.include_router(checkout_router)
+app.include_router(orders_router)
+app.include_router(pharmacy_orders_router)
 
 _predict_limit = rate_limit("predict", "predict_per_minute", 60)
 _heavy_limit = rate_limit("predict_heavy", "heavy_predict_per_minute", 60)

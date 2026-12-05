@@ -62,7 +62,20 @@ export default function CartPage() {
         <PharmacyShell>
             <main className="container mx-auto max-w-3xl space-y-5 px-4 py-8">
                 <h1 className="text-2xl font-bold">Your cart</h1>
-                <Link href="/pharmacy" className="underline">Continue browsing</Link>
+                <div className="flex flex-wrap gap-4">
+                    <Link href="/pharmacy" className="underline">Continue browsing</Link>
+                    <Link href="/pharmacy/orders" className="underline">My orders</Link>
+                </div>
+                {cart && cart.lines.length > 0 && !busy && (
+                    <div>
+                        <Link
+                            href="/pharmacy/checkout"
+                            className="inline-flex rounded-lg bg-secondary px-4 py-2 font-semibold text-white"
+                        >
+                            Review checkout
+                        </Link>
+                    </div>
+                )}
                 {error && <p role="alert" className="text-red-700">{error}</p>}
                 {!cart && !error && <p role="status">Loading your cart…</p>}
                 {cart?.lines.length === 0 && <p>Your cart is empty.</p>}

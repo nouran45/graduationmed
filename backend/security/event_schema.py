@@ -94,6 +94,7 @@ PERMISSIONS = (
     "pharmacy.read", "pharmacy.manage",
     "prescription.read", "prescription.review",
     "inventory.read", "inventory.write",
+    "orders.read",
 )
 for _p in PERMISSIONS:
     _reg(f"{_p}.allowed", "authorization")
@@ -181,11 +182,18 @@ _STATIC: dict[str, RouteInfo] = {
     "/api/admin/pharmacies": RouteInfo("admin_pharmacy_directory", "admin", "medium", "pharmacy"),
     "/api/cart": RouteInfo("cart_read", "pharmacy", "medium", "cart"),
     "/api/cart/items": RouteInfo("cart_update", "pharmacy", "medium", "cart"),
+    "/api/checkout/quote": RouteInfo("checkout_quote", "pharmacy", "medium", "cart"),
+    "/api/checkout/submit": RouteInfo("checkout_submit", "pharmacy", "medium", "order"),
+    "/api/checkout/history": RouteInfo("checkout_history", "pharmacy", "medium", "order"),
+    "/api/checkout/{checkout_reference}/tracking": RouteInfo("checkout_tracking", "pharmacy", "medium", "order"),
+
     # public pharmacy catalogue (read-only product data imported from PharmaSync)
     "/api/catalogue/products": RouteInfo("catalogue_search", "pharmacy", "low", "catalogue"),
     "/api/catalogue/categories": RouteInfo("catalogue_categories", "pharmacy", "low", "catalogue"),
     "/api/catalogue/admin/sync/start": RouteInfo("catalogue_sync_start", "admin", "high", "catalogue"),
     "/api/catalogue/admin/sync/status": RouteInfo("catalogue_sync_status", "admin", "medium", "catalogue"),
+    "/api/pharmacy/orders": RouteInfo("pharmacy_order_inbox", "pharmacy", "medium", "order"),
+    "/api/pharmacy/orders/{order_reference}": RouteInfo("pharmacy_order_detail", "pharmacy", "medium", "order"),
 }
 
 STATIC_PATHS = frozenset(_STATIC)
