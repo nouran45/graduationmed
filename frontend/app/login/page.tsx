@@ -19,6 +19,7 @@ const patientDestinations = new Set([
 
 function destination(role: string) {
   if (role === 'admin') return '/admin';
+  if (['pharmacy_owner', 'pharmacist', 'pharmacy_staff'].includes(role)) return '/pharmacy/portal';
   const next = new URLSearchParams(window.location.search).get('next');
   return next && patientDestinations.has(next) ? next : '/dashboard';
 }
@@ -27,6 +28,7 @@ export default function LoginPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
+  const [formError, setFormError] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -47,6 +49,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setFormError("")
     setIsLoading(true)
 
     try {
@@ -67,6 +70,8 @@ export default function LoginPage() {
         errorMessage = error.message
       }
 
+      if (error instanceof TypeError) errorMessage = "Cannot connect to the server. Please check that the backend is running and try again."
+      setFormError(errorMessage)
       toast({
         title: "Login failed",
         description: errorMessage,
@@ -104,6 +109,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-4">
+              {formError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{formError}</p>}
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-secondary">
                   Email

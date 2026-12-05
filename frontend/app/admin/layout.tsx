@@ -79,6 +79,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Button
                 variant="ghost"
                 className="w-full justify-start text-white hover:bg-secondary-700"
+                onClick={() => router.push("/admin/pharmacy-applications")}
+              >
+                <Shield className="mr-2 h-4 w-4" />
+                Pharmacy applications
+              </Button>
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-white hover:bg-secondary-700"
                 onClick={() => router.push("/admin/users")}
               >
                 <Users className="mr-2 h-4 w-4" />

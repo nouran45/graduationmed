@@ -122,7 +122,6 @@ def create_branch_endpoint(
 ):
     """The pharmacy_id in the URL is authoritative (and must be owned by the caller)."""
     require_pharmacy_permission(user, pharmacy_id, "pharmacy.manage")
-
     if data.pharmacy_id != pharmacy_id:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,

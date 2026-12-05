@@ -33,15 +33,17 @@ from routers.admin_users import router as admin_users_router
 from routers.auth import router as auth_router
 from routers.inventory import router as inventory_router
 from routers.pharmacies import router as pharmacies_router
+from routers.pharmacy_applications import router as pharmacy_applications_router
 from routers.pharmacy_catalogue import router as pharmacy_catalogue_router
+from routers.pharmacy_orders import router as pharmacy_orders_router
+from routers.pharmacy_portal import router as pharmacy_portal_router
 from routers.prescriptions import router as prescriptions_router
 from routers.security_events import router as security_events_router
 from routers.cart import router as cart_router
 from routers.checkout import router as checkout_router
 from routers.orders import router as orders_router
-from routers.pharmacy_orders import router as pharmacy_orders_router
 
-# ── Models ──────────────────────────────────────────────────────────────────
+
 from models import (
     AnemiaInput,
     AnemiaResponse,
@@ -52,9 +54,9 @@ from models import (
     MedicalHistory,
 )
 
-# ── Skin disease predictors ────────────────────────────────────────────────
-# predict.py:              base ViT model  → /predict  (clean images)
-# predict_skin_defense.py: Phase F pipeline → /predict-skin-defense (any image)
+# Skin disease predictors
+# predict.py:              base ViT model  â†’ /predict  (clean images)
+# predict_skin_defense.py: Phase F pipeline â†’ /predict-skin-defense (any image)
 from utils.predict import predict_skin_disease
 from utils.predict_skin_defense import predict_skin_defense, get_pipeline_status
 from routers.diabetes import router as diabetes_router, LEGACY
@@ -72,6 +74,7 @@ settings = get_settings()          # raises at start-up if SECRET_KEY is weak/mi
 INTERNAL_ERROR = "Internal server error."
 
 
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     try:
@@ -79,16 +82,23 @@ async def lifespan(_app: FastAPI):
         logger.info("MongoDB connection established.")
     except Exception as exc:  # noqa: BLE001
         logger.error("Failed to connect to MongoDB: %s", exc)
+
     problems = ensure_indexes()
+
     if problems:
         logger.error(
             "%d index(es) could not be created. Run scripts/migrate_phase1.py. %s",
             len(problems), problems,
         )
+
     sink = get_sink()
-    sink.start()                      # security event writer (replays any spilled events first)
-    yield
-    sink.stop(timeout=5.0)            # flush queued events on shutdown
+    sink.start()
+
+    try:
+        yield
+    finally:
+        sink.stop(timeout=5.0)
+
 
 
 app = FastAPI(
@@ -106,10 +116,16 @@ app.add_middleware(RequestContextMiddleware)
 app.add_middleware(SecurityLoggingMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+        "https://medical-symptom-checker-five.vercel.app",
+    ],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Branch-ID"],
+    allow_headers=["Authorization", "Content-Type", "X-Branch-ID", "X-Pharmacy-ID"],
     expose_headers=["X-Request-ID", "Retry-After"],
 )
 app.add_exception_handler(Exception, unhandled_exception_handler)
@@ -118,12 +134,14 @@ app.add_exception_handler(Exception, unhandled_exception_handler)
 app.include_router(auth_router)
 app.include_router(diabetes_router)
 app.include_router(prescriptions_router)
-app.include_router(pharmacies_router)   # now authenticated; safe to register
-app.include_router(inventory_router)    # now authenticated; safe to register
-app.include_router(security_events_router)   # admin-only READ access to security events (Phase 2)
-app.include_router(pharmacy_catalogue_router)  # public product catalogue (teammate); admin-only sync
-app.include_router(admin_users_router)          # admin: create users with a role, change roles
-app.include_router(cart_router)                 # customer cart management
+app.include_router(pharmacy_catalogue_router)
+app.include_router(pharmacy_applications_router)
+app.include_router(pharmacies_router)
+app.include_router(pharmacy_portal_router)
+app.include_router(inventory_router)
+app.include_router(security_events_router)
+app.include_router(admin_users_router)
+app.include_router(cart_router)
 app.include_router(checkout_router)
 app.include_router(orders_router)
 app.include_router(pharmacy_orders_router)
@@ -131,11 +149,9 @@ app.include_router(pharmacy_orders_router)
 _predict_limit = rate_limit("predict", "predict_per_minute", 60)
 _heavy_limit = rate_limit("predict_heavy", "heavy_predict_per_minute", 60)
 
-
 @app.get("/")
 def home():
     return {"message": "Skin Disease Detection API is running!"}
-
 
 # =============================================================================
 # /predict  — Base ViT skin disease endpoint (clean images)

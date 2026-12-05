@@ -24,6 +24,7 @@ export function PharmacyShell({ children, hideSearch = false }: { children: Reac
                             <ShoppingCart className="h-4 w-4" aria-hidden="true" />
                             <span>Cart</span>
                         </Link>
+                        <Link href="/pharmacy/portal" className="font-semibold text-primary hover:text-secondary">Pharmacy admin</Link>
                         <Link href="/" className="hidden hover:text-secondary sm:block">ShifAI</Link>
                     </nav>
                 </div>
