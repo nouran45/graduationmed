@@ -1,38 +1,41 @@
 # Patient dashboard
 
-Routes: `/dashboard`, `/dashboard/assessments`, `/dashboard/orders`, `/dashboard/prescriptions`.
+The overview pairs the screening map with Sage and the three latest assessments. The sidebar opens the full map, searchable assessment history, record calendar and activity, medical documents, prescriptions, and saved cart. The daily check-in lasts for the current visit.
 
-The shared UI is `frontend/app/dashboard/Dashboard.tsx`. Styling is in `dashboard.module.css`. The route page files simply re-export the shared UI. It uses the existing green/navy brand colors and no new packages.
+## Data and presentation
 
-## Real data
+The overview uses the authenticated profile and dashboard history. Selecting a category shows its newest saved assessment. The dedicated map also lists earlier matching records. Record details show the submitted values and recommendations available from the service. The four assessment entry points work when history is empty.
 
-- Profile and screenings: `/users/me` and `/dashboard-history` through `lib/patient-dashboard/api.ts`, now using the shared authenticated client.
-- Cart: existing `getCart()` calls `/api/cart`; management links to the existing cart page. This is not placed-order history. No patient order-history endpoint exists in the current application.
-- Prescriptions: existing `getPrescription()` calls `/api/prescriptions/{id}`. Ownership is checked by the backend. Upload and full-detail links use existing pages. There is no patient prescription-list endpoint yet, so users need their upload confirmation ID.
-- No MongoDB credentials or PharmaSync token are sent to the browser. No new backend routes, mock patient data, or health scores were added.
+Sage uses a front-facing Three.js relief mesh textured with the red-panda portrait. Weighted regions animate the head, muzzle, eyelids, chest and tail. The latest supported record per type from the past 30 days supplies the explicitly recorded risk label. An elevated label selects the gentle pose. All-low recent labels select the encouraging pose. Missing or ambiguous information gives a neutral pose. “Why this pose?” links to the relevant saved records. The check-in and the greeting are independent of the screening response. A consistent recognized sex or gender value in supported inputs can set a subtle scarf variation. Missing or conflicting values use the default scarf.
 
-## Companion behavior
+Animation runs while visible, at approximately 30 frames per second with a 1.5 pixel-ratio cap. Pause and reduced motion suspend animation. A WebP portrait is available during loading and WebGL failure. The original human GLB remains in the model library.
 
-`lib/patient-dashboard/health.ts` selects the most recent result per supported type (diabetes, heart, kidney, anemia) within 30 days, excluding future dates. It reads only explicit `prediction.risk_level`: low, moderate, high (optional ' risk' suffix). Failed predictions and unknown risk values do not count as low risk. Older/missing/unsupported data stays neutral. Any moderate/high supported recent result selects gentle motion. If all available supported recent results have explicit low labels, encouraging motion is used. This 30-day rule is a UI policy, not a clinical validity period.
+Prescription upload and ID lookup use existing services. The cart uses the existing pharmacy integration. Placed-order history and a patient prescription list require backend support. Medical documents use the existing medical-records request and show an unavailable state when that endpoint is absent. Production reads authenticated responses. Synthetic fixtures live under docs/dashboard-review.
 
-This is a visual response to a limited set of screenings, not overall health, diagnosis, severity, or an instruction to rest. Confidence percentages are not used. Missing tests and habits are not treated as healthy. No patient control can change the result or animation state; controls only pause, wave, and hide.
+## Launch
 
-`components/patient-dashboard/Companion.tsx` renders the existing GLB transparently in a bottom lane. Encouraging mode adds small hops and lateral movement; gentle mode uses the existing Rest clip; neutral uses Idle. Reduced-motion preference stops automatic motion; hidden browser tabs pause rendering. It offers a still preview and retry if WebGL/model loading fails. It remains a 3D model, not an animated image.
+For ordinary development, start the project's configured local backend and run npm run dev from frontend. Open /dashboard using a local test account.
 
-## Known limits and next steps
+For the isolated, labelled review, run the following from frontend in PowerShell.
 
-- Existing model quality is unchanged. Rest is standing, not a seated bed pose. A properly authored sitting clip, bed placement, and improved rig/model are still needed for the requested bed scene. Lateral movement is stylized gliding/hopping, not a rigged walk cycle.
-- Health-dependent motion uses the existing screening labels and must not be described as a validated overall-health algorithm. No habits endpoint is present.
-- Only one character model is available. Three-character selection is not implemented.
-- Add patient-scoped list endpoints and tests before enabling full order/prescription history.
-- Record dates currently come from the backend's formatted date field; an ISO timestamp should replace it for unambiguous ordering and freshness.
-- The assessment history can show recorded medical data; do not log its responses or persist them in browser storage.
+```powershell
+$env:NEXT_PUBLIC_API_BASE_URL='http://127.0.0.1:48765'
+npm.cmd run dev -- --hostname 127.0.0.1 --port 4327
+```
 
-## Local verification
+In another terminal from the repository root, run node docs/dashboard-review/preview.mjs and open http://127.0.0.1:4318/dashboard. The preview serves synthetic assessment data and a synthetic profile. It requires no login. Stop both processes with Ctrl+C.
 
-From frontend run `npx tsc --noEmit` and `npm run build`. Start the backend and `npm run dev`, sign in, and visit `/dashboard`. Check sidebar routes, mobile navigation, search/filter, expandable input/output, cart, owned and unowned prescription IDs, logout, companion pause/hide/wave, reduced motion, missing model fallback, and backend errors. Existing package audit findings remain separate work.
+## Validation
 
-Installation backs up overwritten files alongside the staged package; it does not commit or push.
+From frontend, run npm.cmd run build and node node_modules/typescript/bin/tsc --noEmit --incremental false. The repository build configuration skips type validation, so the independent check is required. From backend, run ../.venv-p3/Scripts/python.exe -m pytest -q tests.
 
-## Compact overview revision
-The marketing banner is replaced by Overview.tsx: body screening selector, actual record calendar, monthly assessment counts, and input coverage. Charts show record activity, not invented vitals or organ health percentages. Sage now lives in an inline corner on a visible baseline, not a fixed overlay. Clicking calendar dates filters the visible record list.
+The browser checks in docs/dashboard-review/check.cjs use an isolated browser with intercepted API responses. Start the local frontend on port 4327, set PLAYWRIGHT_MODULE to an existing Playwright installation and CHROMIUM_PATH to your Chromium executable, then run node docs/dashboard-review/check.cjs from the repository root. The script captures the desktop, tablet and mobile screenshots in that directory.
+
+## Files in the redesign
+
+| Area | Files |
+| --- | --- |
+| Dashboard shell, pages and styles | Dashboard.tsx, Overview.tsx, ActivityHistory.tsx, MedicalRecords.tsx, RecordDialog.tsx, dashboard.module.css, studio.module.css, activity/page.tsx, screenings/page.tsx, medical-history/page.tsx and this README in frontend/app/dashboard |
+| 3D companion | Companion.tsx and red-panda.ts in frontend/components/patient-dashboard |
+| Artwork | screening-atlas.webp, blood-atlas.webp, pancreas-atlas.webp and sage-poster.webp in frontend/public/models |
+| Visual review | preview.mjs, check.cjs, desktop.png, tablet.png and mobile.png in docs/dashboard-review |

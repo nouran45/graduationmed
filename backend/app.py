@@ -54,7 +54,7 @@ from models import (
 # predict_skin_defense.py: Phase F pipeline → /predict-skin-defense (any image)
 from utils.predict import predict_skin_disease
 from utils.predict_skin_defense import predict_skin_defense, get_pipeline_status
-from utils.predict_diabetes import predict_diabetes
+from routers.diabetes import router as diabetes_router, LEGACY
 from utils.predict_kidney import predict_kidney_disease
 from utils.predict_fracture import predict_fracture
 from utils.predict_heart import predict_heart_disease
@@ -113,6 +113,7 @@ app.add_exception_handler(Exception, unhandled_exception_handler)
 
 # Routes
 app.include_router(auth_router)
+app.include_router(diabetes_router)
 app.include_router(prescriptions_router)
 app.include_router(pharmacies_router)   # now authenticated; safe to register
 app.include_router(inventory_router)    # now authenticated; safe to register
@@ -337,7 +338,10 @@ async def get_history(current_user: Dict[str, Any] = Depends(get_current_user)):
             history_item = {
                 "id": str(h.get("_id")),
                 "user_id": str(h.get("user_id")),
-                "prediction": h.get("prediction"),
+                "type": h.get("type"),
+                "prediction": LEGACY if h.get("type") == "diabetes" and (
+                    not isinstance(h.get("prediction"), dict) or h["prediction"].get("schema_version") != "diabetes-v2"
+                ) else h.get("prediction"),
                 "created_at": h.get("created_at").isoformat() if h.get("created_at") else None
             }
             history_list.append(history_item)
@@ -394,6 +398,8 @@ async def get_dashboard_history(
     formatted: List[Dict[str, Any]] = []
     for record in user_history:
         pred = (record.get("prediction") or {})
+        if not isinstance(pred, dict):
+            pred = {}
         rtype = record.get("type") or "unknown"
 
         # unified primary name from model output
@@ -401,15 +407,9 @@ async def get_dashboard_history(
 
         # condition per type with robust fallbacks
         if rtype == "diabetes":
-            flag = pred.get("diabetes_prediction")
-            risk_level = pred.get("risk_level")
-            
-            if risk_level:
-                condition = f"Diabetes Risk: {risk_level}"
-            elif flag is not None:
-                condition = "Diabetes Risk: High" if bool(flag) else "Diabetes Risk: Low"
-            else:
-                condition = primary_name or "Diabetes Assessment"
+            pred = pred if pred.get("schema_version") == "diabetes-v2" else LEGACY
+            condition = pred.get("status") or "Result unavailable"
+            primary_name = condition
         elif rtype == "fracture":
             condition = primary_name or "Fracture Assessment"
         elif rtype in {"kidney", "heart", "anemia", "skin_disease"}:
@@ -479,10 +479,13 @@ async def get_dashboard_history(
             "id": str(record.get("_id")),
             "type": rtype,
             "condition": condition,
-            "confidence": round(conf, 2),
-            "hide_confidence": hide_confidence,
-            "hideConfidence": hide_confidence,
+            "prediction": pred,
+            "inputs": record.get("inputs"),
+            "confidence": None if rtype == "diabetes" else round(conf, 2),
+            "hide_confidence": rtype == "diabetes" or hide_confidence,
+            "hideConfidence": rtype == "diabetes" or hide_confidence,
             "date": _fmt_date(record.get("created_at")),
+            "created_at": record.get("created_at"),
             "symptoms": pred.get("symptoms") or [],
             "diagnosis": primary_name or "No diagnosis available",
             "treatment": pred.get("treatment") or "Consult your doctor",
@@ -511,10 +514,12 @@ async def get_all_users(_admin: dict = Depends(require_admin)):
         formatted_histories = []
         for h in user_histories:
             prediction = h.get("prediction", {})
+            if h.get("type") == "diabetes" and prediction.get("schema_version") != "diabetes-v2":
+                prediction = LEGACY
             formatted_histories.append({
                 "id": str(h["_id"]),
-                "condition": prediction.get("disease", ""),
-                "confidence": prediction.get("confidence", 0),
+                "condition": prediction.get("status") if h.get("type")=="diabetes" else prediction.get("disease", ""),
+                "confidence": None if h.get("type")=="diabetes" else prediction.get("confidence", 0),
                 "label": prediction.get("label"),
                 "success": prediction.get("success", False),
                 "created_at": h.get("created_at").strftime("%Y-%m-%d %H:%M:%S") if h.get("created_at") else None
@@ -542,37 +547,8 @@ async def predict_diabetes_endpoint(
     data: DiabetesInput, 
     current_user: dict = Depends(get_current_user)
 ):
-    print("🔍 Diabetes prediction request received")
-    
-    try:
-        input_data = data.dict()
-        result = predict_diabetes(input_data)
-        
-        if not result.get("success", False):
-            raise HTTPException(
-                status_code=400,
-                detail=result.get("error", "Diabetes prediction failed")
-            )
-        
-        history_record = {
-            "user_id": current_user["_id"],
-            "inputs": input_data,
-            "prediction": result,
-            "type": "diabetes",
-            "created_at": datetime.now(timezone.utc)
-        }
-        history_collection.insert_one(history_record)
-        
-        return result
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=INTERNAL_ERROR
-        )
-    
+    raise HTTPException(410, "Legacy diabetes scoring is unavailable. Use the Diabetes Health Center.")
+
 @app.post("/predict-kidney", dependencies=[Depends(_predict_limit)])
 async def predict_kidney_endpoint(
     data: KidneyDiseaseInput, 

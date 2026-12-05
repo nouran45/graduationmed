@@ -2,12 +2,39 @@ import type { Assessment } from './api';
 
 export type CompanionState = 'neutral' | 'encouraging' | 'gentle';
 const supported = new Set(['diabetes', 'heart', 'kidney', 'anemia']);
-export function riskLabel(record: Assessment): string | null {
-  if (!supported.has(record.type) || record.prediction?.success === false) return null;
+export type RecordedRisk = "low" | "moderate" | "high";
+
+export function riskLabel(
+  record: Assessment
+): RecordedRisk | null {
+  if (
+    record.type === "diabetes" ||
+    !supported.has(record.type) ||
+    record.prediction?.success === false
+  ) {
+    return null;
+  }
+
   const value = record.prediction?.risk_level;
-  if (typeof value !== 'string') return null;
-  const label = value.trim().toLowerCase().replace(/ risk$/, '');
-  return ['low', 'moderate', 'high'].includes(label) ? label : null;
+
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const label = value
+    .trim()
+    .toLowerCase()
+    .replace(/ risk$/, "");
+
+  switch (label) {
+    case "low":
+    case "moderate":
+    case "high":
+      return label;
+
+    default:
+      return null;
+  }
 }
 
 // Presentation policy, not a clinical scoring algorithm. Never use confidence,
@@ -23,11 +50,16 @@ export function companionContext(records: Assessment[], now = Date.now()) {
   }
   const recent = [...latest.values()];
   const labels = recent.map(riskLabel);
+  const coverage = recent.filter(record => riskLabel(record) || (
+    record.type === 'diabetes' && record.prediction?.schema_version === 'diabetes-v2' &&
+    record.prediction.confirmed === true && (typeof record.prediction.score === 'number' ||
+    (Array.isArray(record.prediction.measurements) && record.prediction.measurements.length > 0))
+  )).length;
   if (labels.some(label => label === 'high' || label === 'moderate')) {
-    return { state: 'gentle' as CompanionState, title: 'A little extra care', explanation: 'A recent screening has an elevated risk label. Sage is taking a calmer pace. Open the result to review its recorded recommendations.', records: recent };
+    return { coverage, state: 'gentle' as CompanionState, title: 'A little extra care', explanation: 'A recent screening has an elevated risk label. Medi is taking a calmer pace. Open the result to review its recorded recommendations.', records: recent };
   }
   if (labels.length && labels.every(label => label === 'low')) {
-    return { state: 'encouraging' as CompanionState, title: 'A little encouragement', explanation: 'Your available recent screenings have low risk labels. Sage is celebrating those results—not declaring your overall health.', records: recent };
+    return { coverage, state: 'encouraging' as CompanionState, title: 'A little encouragement', explanation: 'Your available recent screenings have low risk labels. Medi is celebrating those results—not declaring your overall health.', records: recent };
   }
-  return { state: 'neutral' as CompanionState, title: 'Here to keep you company', explanation: 'There is not enough recent, supported screening information to choose a health-related response. Sage stays neutral.', records: recent };
+  return { coverage, state: 'neutral' as CompanionState, title: 'Here to keep you company', explanation: 'There is not enough recent, supported screening information to choose a health-related response. Medi stays neutral.', records: recent };
 }

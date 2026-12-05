@@ -10,7 +10,18 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from "@/components/logo"
 import { useToast } from "@/hooks/use-toast"
-import { API_BASE, apiJson, clearSession, getToken, login } from "@/lib/auth-client"
+import { fetchMe, getToken, login } from "@/lib/auth-client"
+
+const patientDestinations = new Set([
+  '/dashboard', '/dashboard/screenings', '/dashboard/assessments', '/dashboard/activity',
+  '/dashboard/medical-history', '/dashboard/prescriptions', '/dashboard/orders',
+]);
+
+function destination(role: string) {
+  if (role === 'admin') return '/admin';
+  const next = new URLSearchParams(window.location.search).get('next');
+  return next && patientDestinations.has(next) ? next : '/dashboard';
+}
 
 export default function LoginPage() {
   const router = useRouter()
@@ -25,10 +36,10 @@ export default function LoginPage() {
     const checkSession = async () => {
       if (!getToken()) return
       try {
-        await apiJson("/verify-token")
-        router.push("/dashboard")
+        const user = await fetchMe()
+        router.replace(destination(user.role))
       } catch {
-        clearSession()
+        // A server 401 is handled by the shared authentication client.
       }
     }
     checkSession()
@@ -48,7 +59,7 @@ export default function LoginPage() {
 
       // The role comes from the server response. The admin area re-verifies it
       // with the server again, so this redirect is only a convenience.
-      router.push(user.role === "admin" ? "/admin" : "/dashboard")
+      router.replace(destination(user.role))
     } catch (error: any) {
       let errorMessage = "Invalid email or password. Please try again."
 
