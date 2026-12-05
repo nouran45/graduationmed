@@ -38,10 +38,10 @@ const ASSESSMENTS: Assessment[] = [
     },
     {
         title: "Diabetes Health Center",
-        description: "Review a laboratory report, enter measurements, or take the CDC prediabetes risk test.",
+        description: "Review a laboratory report or enter blood test measurements.",
         accuracy: "High",
         auc: null,
-        features: ["CDC risk test", "HbA1c level", "Blood glucose", "BMI", "Hypertension", "Smoking history", "Age & gender"],
+        features: ["HbA1c", "Plasma glucose", "Report upload"],
         href: "/diabetes-prediction",
         color: "text-blue-600",
         bg: "bg-blue-50",

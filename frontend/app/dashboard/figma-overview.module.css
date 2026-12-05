@@ -366,6 +366,7 @@
   background: var(--warning-soft);
 }
 
+.screeningCard[data-status="very high"] .screeningIcon,
 .screeningCard[data-status="high"] .screeningIcon {
   color: var(--danger);
   background: var(--danger-soft);
@@ -459,6 +460,7 @@
   background: var(--warning-soft);
 }
 
+.finding[data-status="very high"],
 .finding[data-status="high"] {
   background: var(--danger-soft);
 }
@@ -477,6 +479,7 @@
   background: rgba(255, 255, 255, 0.66);
 }
 
+.finding[data-status="very high"] > span,
 .finding[data-status="high"] > span {
   color: var(--danger);
 }
@@ -599,6 +602,7 @@
   white-space: nowrap;
 }
 
+.statusBadge[data-status="very low"],
 .statusBadge[data-status="low"] {
   color: #00843D;
   background: var(--sage);
@@ -609,6 +613,7 @@
   background: var(--warning-soft);
 }
 
+.statusBadge[data-status="very high"],
 .statusBadge[data-status="high"] {
   color: var(--danger);
   background: var(--danger-soft);
@@ -1228,7 +1233,7 @@
    ========================================= */
 
 .dashboard {
-  font-family: var(--font-dashboard), sans-serif;
+  font-family: var(--font-dashboard, Arial), sans-serif;
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
 }

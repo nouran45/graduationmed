@@ -451,14 +451,13 @@ async def get_dashboard_history(
             conf = 0.0
 
         risk_factors = pred.get("risk_factors") or []
-        if rtype == "diabetes" and not risk_factors:
-            risk_factors = []
-            if pred.get("diabetes_prediction"):
-                risk_factors.append("High diabetes prediction from model")
-        
         recommendations = pred.get("recommendations") or []
-        if rtype == "diabetes" and not recommendations:
-            recommendations = ["Consult your healthcare provider"]
+        if rtype == "diabetes" and not recommendations and pred.get("explanation"):
+            recommendations = [pred["explanation"]]
+
+        created_at = record.get("created_at")
+        if isinstance(created_at, datetime) and created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
 
         # Hide confidence in dashboard only for sparse/dense skin-defense routes.
         detector_class = pred.get("detector_class")
@@ -480,8 +479,6 @@ async def get_dashboard_history(
         )
 
         formatted.append({
-            "inputs": record.get("inputs"),
-            "prediction": pred,
             "id": str(record.get("_id")),
             "type": rtype,
             "condition": condition,
@@ -491,7 +488,7 @@ async def get_dashboard_history(
             "hide_confidence": rtype == "diabetes" or hide_confidence,
             "hideConfidence": rtype == "diabetes" or hide_confidence,
             "date": _fmt_date(record.get("created_at")),
-            "created_at": record.get("created_at"),
+            "created_at": created_at,
             "symptoms": pred.get("symptoms") or [],
             "diagnosis": primary_name or "No diagnosis available",
             "treatment": pred.get("treatment") or "Consult your doctor",

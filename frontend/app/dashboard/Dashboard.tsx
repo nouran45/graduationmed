@@ -14,6 +14,7 @@ import { getCart, type Cart } from '@/lib/pharmacy/cart';
 import { getPrescription, type PrescriptionResponse } from '@/lib/api/prescriptions';
 import s from './dashboard.module.css';
 import Overview from './Overview';
+import MediPet from '@/components/patient-dashboard/MediPet';
 import FigmaOverview from './FigmaOverview';
 
 const navigation = [
@@ -46,7 +47,7 @@ function Orders() {
   useEffect(() => { let active = true; setError(''); setCart(null); getCart().then(value => { if (active) setCart(value); }).catch(error => { if (active) setError(error instanceof Error ? error.message : 'Unable to load cart'); }); return () => { active = false; }; }, [retry]);
   return <><section className={s.panel}><div className={s.panelHeading}><div><span className={s.eyebrow}>PHARMACY</span><h2>Your saved cart</h2></div><Link className={s.primary} href="/pharmacy/cart">Manage cart <ArrowUpRight size={16} /></Link></div>
     {error ? <div role="alert" className={s.empty}><p>{error}</p><button onClick={() => setRetry(n => n + 1)}>Try again</button></div> : !cart ? <p role="status">Loading your cart…</p> : cart.lines.length ? <div className={s.cartList}>{cart.lines.map(line => <div key={`${line.pharmacy_id}-${line.product_id}`}><Package size={20} /><span><strong>{line.product_name}</strong><small>{line.pharmacy_name} · Quantity {line.quantity}</small></span><b>{(line.unit_price_piastres * line.quantity / 100).toLocaleString('en-EG', { style: 'currency', currency: 'EGP' })}</b></div>)}</div> : <div className={s.empty}><Package size={32} /><h3>Your cart is ready when you are</h3><p>Compare pharmacy offers and add the products you need.</p><Link href="/pharmacy">Explore pharmacy →</Link></div>}
-    <p className={s.note}>Cart prices are saved estimates. Availability and final pricing must be checked at checkout.</p></section><section className={s.panel}><h2>Order tracking</h2><p>Placed-order history is currently unavailable. Your saved cart contains items awaiting checkout.</p></section></>;
+    <p className={s.note}>Cart prices are saved estimates. Availability and final pricing must be checked at checkout.</p></section><section className={s.panel}><h2>Order tracking</h2><p>Track placed orders, view checkout details, and follow fulfillment updates. <Link href="/pharmacy/orders">View my orders →</Link></p></section></>;
 }
 
 function Prescriptions() {
@@ -79,6 +80,7 @@ export default function Dashboard() {
   const path = usePathname();
   const active = navigation.find(item => item.href === path) ?? navigation[0];
   const overview = path === '/dashboard';
+  const needsHistory = !['/dashboard/orders', '/dashboard/prescriptions'].includes(path);
   const assessmentsPage = path === '/dashboard/assessments';
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState('');
@@ -89,7 +91,7 @@ export default function Dashboard() {
   const sidebar=useRef<HTMLElement>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
-  useEffect(() => { const controller = new AbortController(); setLoading(true); setData(null); setError(''); dashboardApi.load(controller.signal).then(setData).catch(error => { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Unable to retrieve records'); }).finally(() => { if (!controller.signal.aborted) setLoading(false); }); return () => controller.abort(); }, [reload]);
+  useEffect(() => { if (!needsHistory) return; const controller = new AbortController(); setLoading(true); setData(null); setError(''); dashboardApi.load(controller.signal).then(setData).catch(error => { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Unable to retrieve records'); }).finally(() => { if (!controller.signal.aborted) setLoading(false); }); return () => controller.abort(); }, [reload, needsHistory]);
   useEffect(()=>{
     if(!menu)return;
     const focusable=sidebar.current?.querySelectorAll<HTMLElement>('a[href],button');
@@ -121,16 +123,16 @@ export default function Dashboard() {
         </div>
         {overview && <div className={s.headingActions}><Link href="/services" className={s.primary}>New assessment <ArrowUpRight size={16} /></Link></div>}
       </div>
-    {error && <div role="alert" className={s.error}>{error} <button onClick={() => setReload(n => n + 1)}>Try again</button></div>}
+    {needsHistory && error && <div role="alert" className={s.error}>{error} <button onClick={() => setReload(n => n + 1)}>Try again</button></div>}
     {overview && data && <FigmaOverview records={records} name={data.name}/>}
-    {overview && loading && !data && <Overview records={records} ready={false} loading/>}
-    {loading && !data ? <div className={s.skeleton} role="status">Loading your personal dashboard…</div> : data ? <>
+    {overview && loading && !data && <MediPet pose="thinking" size={160}/>}
+    {needsHistory && loading && !data ? <div className={s.skeleton} role="status">Loading your personal dashboard…</div> : data ? <>
       {path === '/dashboard/screenings' && <Overview records={records} mapOnly/>}
       {path === '/dashboard/activity' && <ActivityHistory records={records}/>}
-      {path === '/dashboard/medical-history' && <MedicalRecords/>}
+      {path === '/dashboard/medical-history' && <MedicalRecords records={records}/>}
       {assessmentsPage && <section className={s.panel}><div className={s.panelHeading}><div><h2>Saved assessments</h2></div></div><div className={s.filters}><label><Search size={18} /><input aria-label="Search assessments" placeholder="Search your assessments…" value={query} onChange={event => setQuery(event.target.value)} /></label><select aria-label="Assessment type" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All assessment types</option>{types.map(type => <option key={type} value={type}>{type.replaceAll('_', ' ')}</option>)}</select></div>{visible.length ? visible.map(record => <RecordCard key={record.id} record={record} />) : <div className={s.empty}><Activity size={32} /><h3>{records.length ? 'No matching assessments' : 'Your story starts here'}</h3><p>{records.length ? 'Try another search or assessment type.' : 'Your saved screenings will appear after your first assessment.'}</p><Link href="/services">Explore assessments →</Link></div>}</section>}
     </> : null}
-    {data && path === '/dashboard/orders' && <Orders key={reload} />}{data && path === '/dashboard/prescriptions' && <Prescriptions />}
+    {path === '/dashboard/orders' && <Orders key={reload} />}{path === '/dashboard/prescriptions' && <Prescriptions />}
     <footer className={s.footer}>Screening results are saved assessments. Discuss medical decisions with your care team.</footer></main>
 
     </div></div>;

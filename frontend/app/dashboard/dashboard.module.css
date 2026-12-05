@@ -3053,7 +3053,7 @@ to {
 }
 
 .recordDialog {
-  font-family: var(--font-dashboard), sans-serif;
+  font-family: var(--font-dashboard, Arial), sans-serif;
 }
 
 .dialogContent h2 {

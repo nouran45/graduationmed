@@ -23,37 +23,9 @@ import {
 } from "lucide-react";
 
 import type { Assessment } from "@/lib/patient-dashboard/api";
-import { riskLabel } from "@/lib/patient-dashboard/health";
+import { RECENCY_DAYS, riskLabel, SUPPORTED_CATEGORIES, safeTimestamp, formatDate, formatCategory, statusLabel, createScreeningSummary, getRecommendation, needsReview, isLow, getMediContext } from "@/lib/patient-dashboard/health";
 
 import styles from "./figma-overview.module.css";
-
-type SupportedCategory = "heart" | "diabetes" | "kidney" | "anemia";
-type RecordedRisk = "low" | "moderate" | "high";
-type ScreeningStatus =
-  | RecordedRisk
-  | "below-threshold"
-  | "clinical-review"
-  | "inconclusive"
-  | "not-assessed"
-  | "outdated"
-  | "unavailable";
-
-interface ScreeningSummary {
-  category: SupportedCategory;
-  status: ScreeningStatus;
-  record?: Assessment;
-  timestamp?: number;
-}
-
-const SUPPORTED_CATEGORIES: SupportedCategory[] = [
-  "heart",
-  "diabetes",
-  "kidney",
-  "anemia",
-];
-
-const RECENCY_DAYS = 30;
-const RECENCY_WINDOW = RECENCY_DAYS * 24 * 60 * 60 * 1000;
 
 const services = [
   {
@@ -99,221 +71,6 @@ const services = [
     tone: "sand",
   },
 ] as const;
-
-function normalizeCategory(type: string): SupportedCategory | null {
-  const normalized = type.trim().toLowerCase().replaceAll("-", "_");
-
-  if (normalized.includes("heart")) return "heart";
-  if (normalized.includes("diabetes")) return "diabetes";
-  if (normalized.includes("kidney") || normalized.includes("ckd")) {
-    return "kidney";
-  }
-  if (normalized.includes("anemia") || normalized.includes("anaemia")) {
-    return "anemia";
-  }
-
-  return null;
-}
-
-function safeTimestamp(date: string | undefined): number | undefined {
-  if (!date) return undefined;
-
-  const timestamp = Date.parse(date);
-  return Number.isFinite(timestamp) ? timestamp : undefined;
-}
-
-function formatDate(date: string | undefined): string {
-  const timestamp = safeTimestamp(date);
-
-  if (!timestamp) return "Date not recorded";
-
-  return new Intl.DateTimeFormat("en", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(timestamp));
-}
-
-function formatCategory(category: string): string {
-  return category
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
-}
-
-function statusLabel(status: ScreeningStatus): string {
-  const labels: Record<ScreeningStatus, string> = {
-    low: "Low risk",
-    moderate: "Moderate risk",
-    high: "High risk",
-    "not-assessed": "Not assessed",
-    outdated: "Outdated result",
-    unavailable: "Result unavailable",
-    "below-threshold": "Below screening threshold",
-    "clinical-review": "Clinical review needed",
-    "inconclusive": "Inconclusive result",
-  };
-
-  return labels[status];
-}
-
-function createScreeningSummary(
-  records: Assessment[],
-  category: SupportedCategory,
-  now: number,
-): ScreeningSummary {
-  const matchingRecords = records
-    .filter((record) => normalizeCategory(record.type) === category)
-    .map((record) => ({
-      record,
-      timestamp: safeTimestamp(record.date),
-    }))
-    .sort((left, right) => (right.timestamp ?? 0) - (left.timestamp ?? 0));
-
-  const latest = matchingRecords[0];
-
-  if (!latest) {
-    return {
-      category,
-      status: "not-assessed",
-    };
-  }
-
-  if (!latest.timestamp) {
-    return {
-      category,
-      status: "unavailable",
-      record: latest.record,
-    };
-  }
-
-  const age = now - latest.timestamp;
-
-  if (age < 0 || age > RECENCY_WINDOW) {
-    return {
-      category,
-      status: "outdated",
-      record: latest.record,
-      timestamp: latest.timestamp,
-    };
-  }
-  if (category === "diabetes") {
-  const prediction = latest.record.prediction;
-
-  let status: ScreeningStatus = "unavailable";
-
-  if (
-    prediction?.schema_version === "diabetes-v2" &&
-    prediction.confirmed === true &&
-    prediction.success !== false
-  ) {
-    const result = String(
-      prediction.status ?? ""
-    ).toLowerCase();
-
-    if (result.startsWith("below")) {
-      status = "below-threshold";
-    } else if (
-      result.includes("clinical review") ||
-      result.startsWith("within") ||
-      result.startsWith("at or above") ||
-      result.startsWith("abnormal") ||
-      result.startsWith("low glucose") ||
-      result.startsWith("different findings")
-    ) {
-      status = "clinical-review";
-    } else if (
-      result.includes("insufficient")
-    ) {
-      status = "inconclusive";
-    }
-  }
-
-  return {
-    category,
-    status,
-    record: latest.record,
-    timestamp: latest.timestamp,
-  };
-}
-  const risk = riskLabel(latest.record);
-
-  if (risk !== "low" && risk !== "moderate" && risk !== "high") {
-    return {
-      category,
-      status: "unavailable",
-      record: latest.record,
-      timestamp: latest.timestamp,
-    };
-  }
-
-  return {
-    category,
-    status: risk,
-    record: latest.record,
-    timestamp: latest.timestamp,
-  };
-}
-
-function getRecommendation(record: Assessment | undefined): string | null {
-  if (!record?.recommendations?.length) return null;
-  return record.recommendations[0];
-}
-
-function getMediContext(screenings: ScreeningSummary[]) {
-  const high = screenings.find((screening) => screening.status === "high");
-  const moderate = screenings.find(
-    (screening) => screening.status === "moderate",
-  );
-  const priority = high ?? moderate;
-
-  if (priority) {
-    return {
-      pose: "caring",
-      image: "/images/medi/caring.png",
-      title: "A result deserves attention",
-      message: `Your recent ${formatCategory(
-        priority.category,
-      )} screening has a recorded ${priority.status}-risk label. Review the saved result and its recorded recommendations.`,
-      action: "Review assessment history",
-      href: "/dashboard/assessments",
-      explanation:
-        "An explicitly recorded elevated-risk result takes priority over routine dashboard states. Low-risk findings never cancel it.",
-    };
-  }
-
-  const valid = screenings.filter(
-    (screening) =>
-      screening.status === "low" ||
-      screening.status === "moderate" ||
-      screening.status === "high",
-  );
-
-  if (valid.length > 0 && valid.every((item) => item.status === "low")) {
-    return {
-      pose: "idle",
-      image: "/images/medi/idle.png",
-      title: "Keep following your care plan",
-      message:
-        "Your available recent supported screenings have low-risk labels. Continue following the recommendations saved with your results.",
-      action: "Review recent results",
-      href: "/dashboard/assessments",
-      explanation:
-        "This message uses only explicit recent risk labels. It does not describe your overall health or provide a diagnosis.",
-    };
-  }
-
-  return {
-    pose: "idle",
-    image: "/images/medi/idle.png",
-    title: "Your health history is here",
-    message:
-      "Review your saved assessments and medical records whenever you need them. Missing information is never interpreted as a low-risk result.",
-    action: "Open medical records",
-    href: "/dashboard/medical-history",
-    explanation:
-      "There is not enough valid recent supported screening information to select a health-related response.",
-  };
-}
 
 function AssessmentRow({ record }: { record: Assessment }) {
   const risk = riskLabel(record);
@@ -374,29 +131,12 @@ export default function FigmaOverview({
     createScreeningSummary(sortedRecords, category, now),
   );
 
-    const currentScreenings = screenings.filter(
-      (screening) =>
-        screening.status === "low" ||
-        screening.status === "moderate" ||
-        screening.status === "high" ||
-        screening.status === "below-threshold" ||
-        screening.status === "clinical-review"
-    );
-
-  const coverage = Math.round(
-    (currentScreenings.length / SUPPORTED_CATEGORIES.length) * 100,
+  const currentScreenings = screenings.filter(screening =>
+    isLow(screening) || needsReview(screening) || screening.status === "below-threshold"
   );
-
-  const lowRiskCount = currentScreenings.filter(
-    (screening) => screening.status === "low",
-  ).length;
-
-  const elevatedScreenings = currentScreenings.filter(
-    (screening) =>
-      screening.status === "moderate" ||
-      screening.status === "high" ||
-      screening.status === "clinical-review"
-  );
+  const coverage = Math.round(currentScreenings.length / SUPPORTED_CATEGORIES.length * 100);
+  const lowRiskCount = currentScreenings.filter(isLow).length;
+  const elevatedScreenings = currentScreenings.filter(needsReview);
 
   const missingCount = screenings.length - currentScreenings.length;
 
@@ -538,10 +278,9 @@ export default function FigmaOverview({
                   key={screening.category}
                 >
                   <span className={styles.screeningIcon}>
-                    {screening.status === "low" ? (
+                    {isLow(screening) ? (
                       <CheckCircle2 aria-hidden="true" />
-                    ) : screening.status === "moderate" ||
-                      screening.status === "high" ? (
+                    ) : needsReview(screening) ? (
                       <AlertCircle aria-hidden="true" />
                     ) : (
                       <CalendarDays aria-hidden="true" />
@@ -688,7 +427,7 @@ export default function FigmaOverview({
               <header className={styles.sectionHeader}>
                 <div>
                   <span className={styles.eyebrow}>MEDICAL RECORDS</span>
-                  <h2>Your saved documents</h2>
+                  <h2>Your saved reports</h2>
                 </div>
 
                 <Link
@@ -711,7 +450,7 @@ export default function FigmaOverview({
                 <span>
                   <strong>Medical records</strong>
                   <small>
-                    Review patient-specific reports and saved documents
+                    Review your saved laboratory findings
                   </small>
                 </span>
 
@@ -832,7 +571,7 @@ export default function FigmaOverview({
         <aside className={styles.companionRail}>
           <section
             className={styles.companion}
-            data-pose={medi.pose}
+            data-pose={pose}
             aria-labelledby="medi-heading"
           >
             <span className={styles.eyebrow}>A NOTE FROM MEDI</span>
@@ -846,7 +585,7 @@ export default function FigmaOverview({
           </div>
 
             <div className={styles.mediCopy}>
-              <span className={styles.mediState}>{medi.pose}</span>
+              <span className={styles.mediState}>{pose}</span>
 
               <h2 id="medi-heading">{medi.title}</h2>
 
@@ -883,7 +622,7 @@ export default function FigmaOverview({
               <FileText aria-hidden="true" />
               <span>
                 <strong>Medical records</strong>
-                <small>Open saved documents</small>
+                <small>Open saved laboratory reports</small>
               </span>
               <ChevronRight aria-hidden="true" />
             </Link>

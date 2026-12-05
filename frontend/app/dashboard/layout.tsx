@@ -3,14 +3,7 @@
 
 import { Fragment, useEffect, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Inter } from "next/font/google";
 import { getToken } from "@/lib/auth-client";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-dashboard",
-  display: "swap",
-});
 
 function subscribe(update: () => void) {
   window.addEventListener("storage", update);
@@ -51,7 +44,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className={`${inter.className} ${inter.variable}`}>
+    <div>
       <Fragment key={session}>
         {children}
       </Fragment>
