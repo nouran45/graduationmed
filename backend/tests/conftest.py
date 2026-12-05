@@ -9,6 +9,7 @@ import io
 import os
 import sys
 import types
+from unittest.mock import patch
 
 import pytest
 
@@ -26,9 +27,6 @@ os.environ["SECURITY_SPILL_PATH"] = os.path.join(_tempfile.mkdtemp(prefix="mc_sp
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 import mongomock                       # noqa: E402
-import pymongo.mongo_client            # noqa: E402
-
-pymongo.mongo_client.MongoClient = mongomock.MongoClient   # must precede `import database`
 
 
 def _stub(name, **attrs):
@@ -51,7 +49,10 @@ _stub("utils.predict_heart", predict_heart_disease=ok_result)
 _stub("utils.predict_anemia", predict_anemia=ok_result,
       generate_anemia_recommendations=lambda *a, **k: [])
 
-import database                        # noqa: E402
+# Bind the application to the in-memory database while preserving the real
+# driver for the persistence test, including its background threads.
+with patch("pymongo.mongo_client.MongoClient", mongomock.MongoClient):
+    import database                    # noqa: E402
 from fastapi.testclient import TestClient   # noqa: E402
 import app as app_module               # noqa: E402
 from security.rate_limit import limiter     # noqa: E402
