@@ -33,6 +33,7 @@ history_collection = db["history"]
 
 # Person 2 collections
 pharmacies_collection = db["pharmacies"]
+pharmacy_applications_collection = db["pharmacy_applications"]
 branches_collection = db["branches"]
 verification_collection = db["verification"]
 

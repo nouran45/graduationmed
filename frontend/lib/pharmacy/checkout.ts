@@ -24,6 +24,22 @@ export interface CheckoutGroup {
     }[]
 }
 
+export interface CheckoutSubmitResponse {
+    checkout_reference: string
+    currency: "EGP"
+    orders: {
+        order_id: string
+        order_reference: string
+        pharmacy_id: string
+        pharmacy_name: string
+        status: "pending_pharmacy"
+        fulfilment_status: "local" | "pending_send" | "reserved"
+        payment_method: "cod"
+        amount_due_piastres: number
+    }[]
+    total_piastres: number
+}
+
 export interface CheckoutReview {
     cart_revision: number
     currency: "EGP"
@@ -43,5 +59,20 @@ export function requestCheckoutReview(
         cache: "no-store",
         signal,
         body: JSON.stringify({ expected_revision: expectedRevision }),
+    })
+}
+
+export function submitCheckout(
+    payload: {
+        quote_id: string
+        expected_revision: number
+        idempotency_key: string
+        contact_phone?: string | null
+    },
+): Promise<CheckoutSubmitResponse> {
+    return apiJson<CheckoutSubmitResponse>("/api/checkout/submit", {
+        method: "POST",
+        cache: "no-store",
+        body: JSON.stringify(payload),
     })
 }

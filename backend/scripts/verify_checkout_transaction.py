@@ -47,6 +47,7 @@ def main() -> None:
         payload = CheckoutSubmitRequest(
             quote_id=str(ObjectId()), expected_revision=4,
             idempotency_key=str(ObjectId()),
+            contact_phone="+201000000000",
         )
         groups = []
         cart_lines = []
@@ -58,6 +59,7 @@ def main() -> None:
             cart_lines.append({**line, "pharmacy_id": pharmacy_id})
             groups.append({
                 "pharmacy_id": pharmacy_id, "pharmacy_name": pharmacy_id,
+                "pharmacy_local_id": pharmacy_id,
                 "branch_id": pharmacy_id, "fulfilment_method": "pickup",
                 "lines": [line], "subtotal_piastres": 4200,
                 "pickup_fee_piastres": 0, "total_piastres": 4200,
