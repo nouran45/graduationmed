@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 from pymongo import ReturnDocument
+from services.prescription_ocr import read_prescription_draft
 from database import prescriptions_collection
 from security.config import get_settings
 from security.request_context import add_detail
@@ -13,7 +14,6 @@ from security.uploads import (
     sniff_type,
 )
 from schemas.prescription import (
-    MatchStatus,
     OCRStatus,
     PrescriptionReviewRequest,
     PrescriptionStatus,
@@ -44,7 +44,8 @@ PRIVATE_UPLOAD_ROOT.mkdir(
 # =========================================================
 
 def _utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
+    return now.replace(microsecond=(now.microsecond // 1000) * 1000)
 
 
 def _serialize_prescription(
@@ -59,6 +60,18 @@ def _serialize_prescription(
         return None
 
     document = document.copy()
+    # Mongo returns UTC timestamps without tzinfo under the default codec.
+    for field in ("created_at", "updated_at", "reviewed_at"):
+        stamp = document.get(field)
+        if isinstance(stamp, datetime) and stamp.tzinfo is None:
+            document[field] = stamp.replace(tzinfo=timezone.utc)
+    # Earlier releases saved one fixed example on every upload. Keep any actual
+    # pharmacist review but suppress that example when reading old documents.
+    items = document.get("ocr_items") or []
+    if (len(items) == 1 and items[0].get("raw_text") == "Amoxcillin 500 mg cap three times daily"
+            and items[0].get("extracted_name") == "Amoxcillin" and items[0].get("confidence") == 0.78):
+        document["ocr_items"] = []
+        document["ocr_status"] = OCRStatus.NOT_STARTED.value
     document.pop("_id", None)
 
     # Internal storage information must never be returned
@@ -136,33 +149,6 @@ def _save_private_file(
 
 
 # =========================================================
-# TEMPORARY OCR STUB
-# Phase 1 keeps OCR mocked/manual.
-# Real OCR belongs to the later prescription CORE+ stage.
-# =========================================================
-
-def _build_stub_ocr_items() -> list[dict]:
-    return [
-        {
-            "line_id": "line-001",
-            "raw_text":
-                "Amoxcillin 500 mg cap three times daily",
-
-            "extracted_name": "Amoxcillin",
-            "strength": "500 mg",
-            "dosage_form": "capsule",
-            "directions": "three times daily",
-
-            "quantity": 21,
-            "confidence": 0.78,
-
-            "matched_medication_id": None,
-            "match_status": MatchStatus.POSSIBLE.value,
-        }
-    ]
-
-
-# =========================================================
 # PRESCRIPTION CREATE
 # =========================================================
 
@@ -190,10 +176,7 @@ def create_prescription(
 
     now = _utc_now()
 
-    # Phase 1 keeps OCR as a temporary stub.
-    # It is a draft only and must never be treated
-    # as pharmacist-reviewed medication data.
-    ocr_items = _build_stub_ocr_items()
+    ocr_items = read_prescription_draft(file_bytes)
 
     document = {
         "prescription_id": prescription_id,
@@ -204,7 +187,7 @@ def create_prescription(
             PrescriptionStatus.PENDING_REVIEW.value,
 
         "ocr_status":
-            OCRStatus.DRAFT_READY.value,
+            OCRStatus.DRAFT_READY.value if ocr_items else OCRStatus.FAILED.value,
 
         "file": {
             "original_name": safe_display_filename(filename),
@@ -245,6 +228,12 @@ def create_prescription(
 # =========================================================
 # PRESCRIPTION READ
 # =========================================================
+
+def recent_patient_prescriptions(patient_id: str) -> list[dict]:
+    fields = {"_id": 0, "prescription_id": 1, "file.original_name": 1, "status": 1, "created_at": 1}
+    rows = prescriptions_collection.find({"patient_id": patient_id}, fields).sort([("created_at", -1), ("_id", -1)]).limit(20)
+    return [_serialize_prescription(row) for row in rows]
+
 
 def get_prescription(
     prescription_id: str,

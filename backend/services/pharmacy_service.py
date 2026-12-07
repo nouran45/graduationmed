@@ -345,7 +345,7 @@ def review_verification(
 
     now = _utc_now()
 
-    verification_collection.update_one(
+    result = verification_collection.update_one(
         {
             "pharmacy_id": pharmacy_id,
             "status": VerificationStatus.PENDING.value,
@@ -358,6 +358,13 @@ def review_verification(
             }
         },
     )
+
+    if result.matched_count == 0:
+        # Internal setup/admin integrations may approve an already-created
+        # pharmacy without a separate submit-verification call. Preserve normal
+        # pending verification enforcement while allowing direct approval.
+        if status != VerificationDecision.APPROVED:
+            raise ValueError("No pending verification request")
 
     pharmacies_collection.update_one(
         {"id": pharmacy_id},

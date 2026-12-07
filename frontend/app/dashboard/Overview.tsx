@@ -1,31 +1,68 @@
 "use client";
-import { useState } from 'react';
-import Link from 'next/link';
-import { Activity, ChevronLeft, ChevronRight, FileText, Heart, Layers } from 'lucide-react';
-import type { Assessment } from '@/lib/patient-dashboard/api';
-import { riskLabel } from '@/lib/patient-dashboard/health';
-import s from './dashboard.module.css';
-import RecordDialog from './RecordDialog';
 
-const domains = [{key:'heart',label:'Heart',icon:'♡'}, {key:'diabetes',label:'Diabetes',icon:'◈'}, {key:'kidney',label:'Kidney',icon:'◒'}, {key:'anemia',label:'Blood',icon:'◉'}];
-export default function Overview({records, companion, name}:{records:Assessment[];companion:React.ReactNode;name:string}) {
- const [domain,setDomain]=useState('heart');
- const [opened,setOpened]=useState<Assessment|null>(null);
- const [month,setMonth]=useState(()=>{const date=records.find(r=>Number.isFinite(Date.parse(r.date)))?.date; const d=date?new Date(date):new Date(); return new Date(d.getFullYear(),d.getMonth(),1);});
- const [day,setDay]=useState<number|null>(null);
- const [period,setPeriod]=useState(6);
- const selected=records.find(record=>record.type===domain);
- const monthRecords=records.filter(r=>{const d=new Date(r.date);return d.getMonth()===month.getMonth()&&d.getFullYear()===month.getFullYear();});
- const dayRecords=day?monthRecords.filter(r=>new Date(r.date).getDate()===day):monthRecords;
- const days=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
- const chart=Array.from({length:period},(_,i)=>{const d=new Date(month.getFullYear(),month.getMonth()-period+1+i,1);return {label:d.toLocaleDateString('en',{month:'short'}),count:records.filter(r=>{const date=new Date(r.date);return date.getFullYear()===d.getFullYear()&&date.getMonth()===d.getMonth();}).length};});
- const max=Math.max(1,...chart.map(item=>item.count));
- const categories=[...new Set(records.map(r=>r.type))];
- return <><div className={s.compactStats}>{[{label:'Assessments',value:records.length,icon:Activity},{label:'Screening types',value:categories.length,icon:Layers},{label:'Saved inputs',value:records.filter(r=>r.inputs&&Object.keys(r.inputs).length).length,icon:FileText},{label:'Recent screenings',value:records.filter(r=>Date.parse(r.date)<=Date.now()&&Date.now()-Date.parse(r.date)<30*86400000).length,icon:Heart}].map(({label,value,icon:Icon})=><article key={label}><span><Icon size={19}/></span><div><small>{label}</small><strong>{value}</strong></div></article>)}</div>
- <div className={s.clinicalGrid}><div className={s.profileColumn}>
- <section className={`${s.panel} ${s.profileCard}`}><span className={s.eyebrow}>MY PROFILE</span><div className={s.profileIdentity}><span>{name.split(' ').filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase()}</span><h2>{name}</h2><small>Personal health record</small></div><dl><div><dt>Last assessment</dt><dd>{records[0]?.date || 'Not recorded'}</dd></div><div><dt>Saved screenings</dt><dd>{records.length}</dd></div><div><dt>Record types</dt><dd>{categories.length}</dd></div></dl><Link className={s.profileAction} href="/services">New assessment <span>↗</span></Link></section>
- <section className={`${s.panel} ${s.latestCard}`}><span className={s.eyebrow}>LATEST SCREENING</span><div className={s.latestIcon}><FileText size={23}/></div><h3>{records[0]?.condition || 'Your first result belongs here'}</h3><p>{records[0]?.date || 'Complete an assessment to start your personal record.'}</p><Link href={records.length?'/dashboard/assessments':'/services'}>{records.length?'Review result':'Explore assessments'} →</Link></section>
-</div><section className={s.panel}><div className={s.panelHeading}><h2>Health overview</h2><span className={s.badge}>Latest screenings</span></div><div className={s.bodyOverview}><div className={s.bodyFigure}><svg viewBox="0 0 150 270" role="img" aria-label="Illustrative body map; select a screening to view its result"><defs><linearGradient id="body-fill" x2="1" y2="1"><stop stopColor="#62c6b8"/><stop offset="1" stopColor="#138b80"/></linearGradient></defs><circle cx="75" cy="25" r="17" fill="url(#body-fill)"/><path d="M64 43 L86 43 L88 53 Q112 55 117 75 L133 130 Q136 143 128 144 Q123 144 121 135 L104 91 L102 143 L97 176 L94 250 Q92 261 82 257 L77 177 L73 177 L68 257 Q58 261 56 250 L53 176 L48 143 L46 91 L29 135 Q27 144 22 144 Q14 143 17 130 L33 75 Q38 55 62 53Z" fill="url(#body-fill)"/>{[{key:'heart',x:84,y:81},{key:'diabetes',x:72,y:121},{key:'kidney',x:90,y:132},{key:'anemia',x:66,y:175}].map(point=><g key={point.key}><circle cx={point.x} cy={point.y} r={domain===point.key?10:5} fill={domain===point.key?'#ffb767':'#c8f3eb'} opacity=".8"/><circle cx={point.x} cy={point.y} r="3" fill="white"/></g>)}</svg><small>Screening map</small></div><div className={s.domainList}>{domains.map(item=>{const record=records.find(r=>r.type===item.key);const risk=record?riskLabel(record):null;return <button key={item.key} aria-pressed={domain===item.key} onClick={()=>setDomain(item.key)}><span className={s.domainIcon}>{item.icon}</span><span><strong>{item.label}</strong><small>{risk?`${risk} risk`:record?'Result available':'No screening'}</small></span><span className={s.statusDot} data-risk={risk||'none'}/></button>;})}</div></div><div className={s.resultStrip}><strong>{selected?.condition||`No ${domains.find(d=>d.key===domain)?.label.toLowerCase()} screening yet`}</strong><small>{selected?.date||'Complete an assessment to add a result.'}</small><button onClick={()=>{if(selected)setOpened(selected);else window.location.href="/services";}}>{selected?'View result':'Start assessment'} →</button></div></section>
- <section className={s.panel}><div className={s.panelHeading}><h2>Record calendar</h2><div className={s.monthControls}><button aria-label="Previous month" onClick={()=>{setMonth(new Date(month.getFullYear(),month.getMonth()-1,1));setDay(null);}}><ChevronLeft size={15}/></button><span>{month.toLocaleDateString('en',{month:'short',year:'numeric'})}</span><button aria-label="Next month" onClick={()=>{setMonth(new Date(month.getFullYear(),month.getMonth()+1,1));setDay(null);}}><ChevronRight size={15}/></button></div></div><div className={s.calendar}>{['S','M','T','W','T','F','S'].map((name,i)=><small key={i}>{name}</small>)}{Array.from({length:month.getDay()},(_,i)=><span key={`blank-${i}`}/>)}{Array.from({length:days},(_,i)=>{const n=i+1;const hasRecord=monthRecords.some(r=>new Date(r.date).getDate()===n);return <button key={n} aria-label={`${month.toLocaleDateString('en',{month:'long',year:'numeric'})} ${n}${hasRecord?', has assessments':''}`} aria-pressed={day===n} data-record={hasRecord} onClick={()=>setDay(day===n?null:n)}>{n}<i/></button>;})}</div><div className={s.calendarEvents}><h3>{day?`Records on day ${day}`:'This month'} <span>{dayRecords.length}</span></h3>{dayRecords.length?dayRecords.slice(0,3).map((r,i)=><button onClick={()=>setOpened(r)} key={r.id} data-tone={i%3}><span><FileText size={16}/></span><div><strong>{r.condition}</strong><small>{r.date}</small></div><span>↗</span></button>):<p>No assessments recorded {day?'on this date':'this month'}.</p>}</div></section></div>
- <div className={s.analyticsGrid}><section className={s.panel}><div className={s.panelHeading}><h2>Assessment activity</h2><select aria-label="Chart period" value={period} onChange={e=>setPeriod(Number(e.target.value))}><option value={6}>6 months</option><option value={3}>3 months</option></select></div><div className={s.bars}>{chart.map((item,i)=><button key={i} aria-label={`${item.label}: ${item.count} assessments. Show this month`} onClick={()=>{setMonth(new Date(month.getFullYear(),month.getMonth()-period+1+i,1));setDay(null);}}><span>{item.count}</span><div><i style={{height:`${item.count/max*100}%`}}/></div><small>{item.label}</small></button>)}</div><p className={s.note}>Saved assessments per month · not a health trend</p></section><section className={`${s.panel} ${s.recordMix}`}><h2>Record coverage</h2><div className={s.coverageRing} style={{background:`conic-gradient(#15968a ${records.length?records.filter(r=>r.inputs&&Object.keys(r.inputs).length).length/records.length*360:0}deg,#e5eeef 0)`}}><div><strong>{records.filter(r=>r.inputs&&Object.keys(r.inputs).length).length}<small> / {records.length}</small></strong><span>with inputs</span></div></div><p className={s.note}>Assessments with original submitted information.</p></section><section className={s.petHome}><div><span className={s.eyebrow}>YOUR COMPANION</span><h2>Sage’s corner</h2><p>A little company while you check in.</p></div><div className={s.petSurface}>{companion}</div><small>Tap Sage to say hello</small></section></div>{opened&&<RecordDialog record={opened} onClose={()=>setOpened(null)}/>}</>;
+import { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { ArrowRight, ChevronRight, HeartPulse, Footprints, Leaf } from 'lucide-react';
+import type { Assessment } from '@/lib/patient-dashboard/api';
+import { companionContext, riskLabel } from '@/lib/patient-dashboard/health';
+import RecordDialog from './RecordDialog';
+import s from './studio.module.css';
+
+const Companion=dynamic(()=>import('@/components/patient-dashboard/Companion'),{ssr:false,loading:()=> <img className={s.poster} src="/images/medi/idle.png" alt="Medi, your companion"/>});
+const domains=[
+  {key:'heart',name:'Heart',href:'/heart-assessment'},
+  {key:'kidney',name:'Kidney',href:'/kidney-prediction'},
+  {key:'diabetes',name:'Diabetes',href:'/diabetes-prediction'},
+  {key:'anemia',name:'Anemia',href:'/anemia-prediction'}
+];
+const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'});
+export function displayDate(value:string){const d=new Date(value);return Number.isFinite(d.getTime())?dateFormat.format(d):'Date unavailable';}
+
+export default function Overview({records,mapOnly=false,ready=true,loading=false}:{records:Assessment[];mapOnly?:boolean;ready?:boolean;loading?:boolean}){
+  const [domain,setDomain]=useState(()=>domains.find(d=>d.key===records.find(r=>domains.some(d=>d.key===r.type))?.type)?.key??'heart');
+  const [opened,setOpened]=useState<Assessment|null>(null);
+  const [checkin,setCheckin]=useState('');
+  const selected=domains.find(d=>d.key===domain)!;
+  const matches=records.filter(r=>r.type===domain);
+  const latest=matches[0];
+  const context=useMemo(()=>companionContext(records),[records]);
+  const sources=context.records.filter(r=>context.state==='gentle'?['moderate','high'].includes(riskLabel(r)??''):context.state==='encouraging');
+  const displayInputs=Object.entries(latest?.inputs??{}).filter(([,v])=>v!=null&&typeof v!=='object').slice(0,3);
+  return <>
+    <div className={mapOnly?s.mapOnly:s.overviewGrid}>
+      {ready && <section className={s.atlas} aria-label="Screening map">
+        <header className={s.sectionHead}><h2 className="text-lg font-semibold tracking-tight"><HeartPulse className="w-5 h-5"/> Screening map</h2>{!mapOnly&&<Link href="/dashboard/screenings" aria-label="Explore screening map"><ArrowRight className="w-4 h-4"/></Link>}</header>
+        <div className={s.mapBody}>
+          <div className={s.anatomy}>{domain==='anemia'||domain==='diabetes'?<img className={s.specialty} src={domain==='anemia'?'/models/blood-atlas.webp':'/models/pancreas-atlas.webp'} alt={domain==='anemia'?'Illustration of red blood cells':'Illustration of the pancreas'}/>:<><img src="/models/screening-atlas.webp" alt="Illustration locating the heart and kidneys"/>
+            {domains.slice(0,2).map((d,i)=><button key={d.key} className={i?s.kidneyPin:s.heartPin} aria-label={'Show '+d.name+' screenings'} aria-pressed={domain===d.key} onClick={()=>setDomain(d.key)}>{d.name}</button>)}
+          </>}</div>
+          <div className={s.detail} aria-live="polite"><span>{latest?displayDate(latest.date):'Screening record'}</span><h3>{selected.name} screening</h3>
+            {latest?<><p>{domain==='diabetes' ? latest.condition : riskLabel(latest) ? 'Recorded risk: '+riskLabel(latest) : latest.condition.toLowerCase()===selected.name.toLowerCase()+' screening' ? 'Saved assessment' : latest.condition}</p><button className={s.cta} onClick={()=>setOpened(latest)}>Open saved result <ArrowRight/></button>
+            {displayInputs.length>0&&<dl className={s.inputs}>{displayInputs.map(([k,v])=><div key={k}><dt>{k.replaceAll('_',' ')}</dt><dd>{String(v)}</dd></div>)}</dl>}</>:<><p>You have no saved {selected.name.toLowerCase()} screening.</p><Link className={s.cta} href={selected.href}>Start assessment <ArrowRight/></Link></>}
+          </div>
+        </div>
+        <div className={s.detail}><h3>Screening coverage</h3><p>{context.coverage} of {domains.length} categories have a current result from the past 30 days.</p></div>
+        <div className={s.domains} aria-label="Screening categories">{domains.map(d=><button key={d.key} onClick={()=>setDomain(d.key)} aria-pressed={domain===d.key}>{d.name}</button>)}</div>
+      </section>}
+
+      {!mapOnly&&<section className={s.habitat}><header className={s.sectionHead}><h2><Leaf/> Your companion</h2></header>
+        <Companion loading={loading} checkedIn={Boolean(checkin)} state={context.state}/>
+        <div className={s.caption}><h3>{context.state==='gentle'?'Medi is here with you':context.state==='encouraging'?'A little wave from Medi':'Meet Medi'}</h3>
+        <p>{context.state==='neutral'?'Medi is here while you explore your records.':'Based on your recent screening records.'}</p>
+        <details><summary>Why this pose?</summary><p>{context.explanation}</p>{sources.map(r=><button key={r.id} className={s.textLink} onClick={()=>setOpened(r)}>{r.type} · {displayDate(r.date)} <ChevronRight/></button>)}</details></div>
+      </section>}
+    </div>
+    {ready && (mapOnly?<section className={s.history}><header><h2>{selected.name} records</h2><Link href={selected.href}>New assessment <ArrowRight/></Link></header>
+      {matches.length?matches.map(r=><button key={r.id} className={s.row} onClick={()=>setOpened(r)}><span>{displayDate(r.date)}</span><strong>{r.condition}</strong><ChevronRight/></button>):<p>No saved records for this screening.</p>}
+    </section>:<>
+      <section className={s.history}><header><h2>Recent assessments</h2><Link href="/dashboard/assessments">View history <ArrowRight/></Link></header>
+      {records.length?records.slice(0,3).map(r=><button key={r.id} className={s.row} onClick={()=>setOpened(r)}><span>{displayDate(r.date)}</span><strong>{r.condition}</strong><ChevronRight/></button>):<p>Your completed assessments will appear here.</p>}</section>
+      <details className={s.checkin}><summary><Footprints/> Daily check-in <ChevronRight/></summary><p>How are you feeling today? This check-in lasts for this visit.</p>
+      <div>{['Tired','Okay','Energetic'].map(choice=><button key={choice} aria-pressed={choice===checkin} onClick={()=>setCheckin(choice)}>{choice}</button>)}</div>
+      {checkin&&<p role="status">You checked in as {checkin.toLowerCase()}.</p>}</details>
+    </>)}
+    {ready && !mapOnly && <nav aria-label="Health records and activity" className={s.history}><header><h2>Records and activity</h2></header>{[["/dashboard/medical-history","Medical records"],["/dashboard/activity","Record activity"],["/lab-assessments","Laboratory assessments"]].map(([href,label])=><Link key={href} href={href} className="flex items-center justify-between border-t py-4 font-medium">{label}<ArrowRight size={16}/></Link>)}</nav>}
+    {opened&&<RecordDialog record={opened} onClose={()=>setOpened(null)}/>}
+  </>;
 }

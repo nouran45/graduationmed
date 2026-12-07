@@ -1,0 +1,51 @@
+
+:root {
+  /* Existing MediCheck brand */
+  --mc-primary: hsl(var(--primary));
+  --mc-primary-foreground: hsl(var(--primary-foreground));
+
+  --mc-secondary: hsl(var(--secondary));
+  --mc-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --mc-accent: hsl(var(--accent));
+  --mc-accent-foreground: hsl(var(--accent-foreground));
+
+  /* Dashboard surfaces */
+  --mc-background: hsl(var(--muted));
+  --mc-surface: hsl(var(--card));
+  --mc-text: hsl(var(--foreground));
+  --mc-muted-text: hsl(var(--muted-foreground));
+  --mc-border: hsl(var(--border));
+
+  /* Sidebar */
+  --mc-sidebar: hsl(var(--secondary));
+  --mc-sidebar-text: hsl(var(--secondary-foreground));
+  --mc-sidebar-active: hsl(var(--primary));
+
+  /* Status colors */
+  --mc-success: hsl(var(--primary));
+  --mc-success-soft: hsl(var(--accent));
+
+  --mc-warning: #b45309;
+  --mc-warning-soft: #fef3c7;
+
+  --mc-danger: hsl(var(--destructive));
+  --mc-danger-soft: #fee2e2;
+
+  /* Premium dashboard styling */
+  --mc-radius-sm: 8px;
+  --mc-radius-md: 12px;
+  --mc-radius-lg: 16px;
+  --mc-radius-xl: 24px;
+
+  --mc-shadow-sm:
+    0 2px 8px rgba(0, 43, 87, 0.04);
+
+  --mc-shadow-md:
+    0 8px 24px rgba(0, 43, 87, 0.07);
+
+  --mc-shadow-lg:
+    0 12px 36px rgba(0, 43, 87, 0.10);
+
+  --mc-transition: 200ms ease;
+}

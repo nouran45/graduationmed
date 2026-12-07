@@ -51,3 +51,7 @@ lightgbm
 
 
 imbalanced-learn
+
+# Offline laboratory document processing
+pypdfium2==5.15.2
+tesserocr==2.13.0

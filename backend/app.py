@@ -33,12 +33,17 @@ from routers.admin_users import router as admin_users_router
 from routers.auth import router as auth_router
 from routers.inventory import router as inventory_router
 from routers.pharmacies import router as pharmacies_router
+from routers.pharmacy_applications import router as pharmacy_applications_router
 from routers.pharmacy_catalogue import router as pharmacy_catalogue_router
+from routers.pharmacy_orders import router as pharmacy_orders_router
+from routers.pharmacy_portal import router as pharmacy_portal_router
 from routers.prescriptions import router as prescriptions_router
 from routers.security_events import router as security_events_router
 from routers.cart import router as cart_router
+from routers.checkout import router as checkout_router
+from routers.orders import router as orders_router
 
-# ── Models ──────────────────────────────────────────────────────────────────
+
 from models import (
     AnemiaInput,
     AnemiaResponse,
@@ -49,12 +54,12 @@ from models import (
     MedicalHistory,
 )
 
-# ── Skin disease predictors ────────────────────────────────────────────────
-# predict.py:              base ViT model  → /predict  (clean images)
-# predict_skin_defense.py: Phase F pipeline → /predict-skin-defense (any image)
+# Skin disease predictors
+# predict.py:              base ViT model  â†’ /predict  (clean images)
+# predict_skin_defense.py: Phase F pipeline â†’ /predict-skin-defense (any image)
 from utils.predict import predict_skin_disease
 from utils.predict_skin_defense import predict_skin_defense, get_pipeline_status
-from utils.predict_diabetes import predict_diabetes
+from routers.diabetes import router as diabetes_router, LEGACY
 from utils.predict_kidney import predict_kidney_disease
 from utils.predict_fracture import predict_fracture
 from utils.predict_heart import predict_heart_disease
@@ -69,6 +74,7 @@ settings = get_settings()          # raises at start-up if SECRET_KEY is weak/mi
 INTERNAL_ERROR = "Internal server error."
 
 
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     try:
@@ -76,16 +82,23 @@ async def lifespan(_app: FastAPI):
         logger.info("MongoDB connection established.")
     except Exception as exc:  # noqa: BLE001
         logger.error("Failed to connect to MongoDB: %s", exc)
+
     problems = ensure_indexes()
+
     if problems:
         logger.error(
             "%d index(es) could not be created. Run scripts/migrate_phase1.py. %s",
             len(problems), problems,
         )
+
     sink = get_sink()
-    sink.start()                      # security event writer (replays any spilled events first)
-    yield
-    sink.stop(timeout=5.0)            # flush queued events on shutdown
+    sink.start()
+
+    try:
+        yield
+    finally:
+        sink.stop(timeout=5.0)
+
 
 
 app = FastAPI(
@@ -103,32 +116,42 @@ app.add_middleware(RequestContextMiddleware)
 app.add_middleware(SecurityLoggingMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+        "https://medical-symptom-checker-five.vercel.app",
+    ],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Branch-ID"],
+    allow_headers=["Authorization", "Content-Type", "X-Branch-ID", "X-Pharmacy-ID"],
     expose_headers=["X-Request-ID", "Retry-After"],
 )
 app.add_exception_handler(Exception, unhandled_exception_handler)
 
 # Routes
 app.include_router(auth_router)
+app.include_router(diabetes_router)
 app.include_router(prescriptions_router)
-app.include_router(pharmacies_router)   # now authenticated; safe to register
-app.include_router(inventory_router)    # now authenticated; safe to register
-app.include_router(security_events_router)   # admin-only READ access to security events (Phase 2)
-app.include_router(pharmacy_catalogue_router)  # public product catalogue (teammate); admin-only sync
-app.include_router(admin_users_router)          # admin: create users with a role, change roles
-app.include_router(cart_router)                 # customer cart management
+app.include_router(pharmacy_catalogue_router)
+app.include_router(pharmacy_applications_router)
+app.include_router(pharmacies_router)
+app.include_router(pharmacy_portal_router)
+app.include_router(inventory_router)
+app.include_router(security_events_router)
+app.include_router(admin_users_router)
+app.include_router(cart_router)
+app.include_router(checkout_router)
+app.include_router(orders_router)
+app.include_router(pharmacy_orders_router)
 
 _predict_limit = rate_limit("predict", "predict_per_minute", 60)
 _heavy_limit = rate_limit("predict_heavy", "heavy_predict_per_minute", 60)
 
-
 @app.get("/")
 def home():
     return {"message": "Skin Disease Detection API is running!"}
-
 
 # =============================================================================
 # /predict  — Base ViT skin disease endpoint (clean images)
@@ -337,7 +360,10 @@ async def get_history(current_user: Dict[str, Any] = Depends(get_current_user)):
             history_item = {
                 "id": str(h.get("_id")),
                 "user_id": str(h.get("user_id")),
-                "prediction": h.get("prediction"),
+                "type": h.get("type"),
+                "prediction": LEGACY if h.get("type") == "diabetes" and (
+                    not isinstance(h.get("prediction"), dict) or h["prediction"].get("schema_version") != "diabetes-v2"
+                ) else h.get("prediction"),
                 "created_at": h.get("created_at").isoformat() if h.get("created_at") else None
             }
             history_list.append(history_item)
@@ -394,6 +420,8 @@ async def get_dashboard_history(
     formatted: List[Dict[str, Any]] = []
     for record in user_history:
         pred = (record.get("prediction") or {})
+        if not isinstance(pred, dict):
+            pred = {}
         rtype = record.get("type") or "unknown"
 
         # unified primary name from model output
@@ -401,15 +429,9 @@ async def get_dashboard_history(
 
         # condition per type with robust fallbacks
         if rtype == "diabetes":
-            flag = pred.get("diabetes_prediction")
-            risk_level = pred.get("risk_level")
-            
-            if risk_level:
-                condition = f"Diabetes Risk: {risk_level}"
-            elif flag is not None:
-                condition = "Diabetes Risk: High" if bool(flag) else "Diabetes Risk: Low"
-            else:
-                condition = primary_name or "Diabetes Assessment"
+            pred = pred if pred.get("schema_version") == "diabetes-v2" else LEGACY
+            condition = pred.get("status") or "Result unavailable"
+            primary_name = condition
         elif rtype == "fracture":
             condition = primary_name or "Fracture Assessment"
         elif rtype in {"kidney", "heart", "anemia", "skin_disease"}:
@@ -445,14 +467,13 @@ async def get_dashboard_history(
             conf = 0.0
 
         risk_factors = pred.get("risk_factors") or []
-        if rtype == "diabetes" and not risk_factors:
-            risk_factors = []
-            if pred.get("diabetes_prediction"):
-                risk_factors.append("High diabetes prediction from model")
-        
         recommendations = pred.get("recommendations") or []
-        if rtype == "diabetes" and not recommendations:
-            recommendations = ["Consult your healthcare provider"]
+        if rtype == "diabetes" and not recommendations and pred.get("explanation"):
+            recommendations = [pred["explanation"]]
+
+        created_at = record.get("created_at")
+        if isinstance(created_at, datetime) and created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
 
         # Hide confidence in dashboard only for sparse/dense skin-defense routes.
         detector_class = pred.get("detector_class")
@@ -474,15 +495,16 @@ async def get_dashboard_history(
         )
 
         formatted.append({
-            "inputs": record.get("inputs"),
-            "prediction": pred,
             "id": str(record.get("_id")),
             "type": rtype,
             "condition": condition,
-            "confidence": round(conf, 2),
-            "hide_confidence": hide_confidence,
-            "hideConfidence": hide_confidence,
+            "prediction": pred,
+            "inputs": record.get("inputs"),
+            "confidence": None if rtype == "diabetes" else round(conf, 2),
+            "hide_confidence": rtype == "diabetes" or hide_confidence,
+            "hideConfidence": rtype == "diabetes" or hide_confidence,
             "date": _fmt_date(record.get("created_at")),
+            "created_at": created_at,
             "symptoms": pred.get("symptoms") or [],
             "diagnosis": primary_name or "No diagnosis available",
             "treatment": pred.get("treatment") or "Consult your doctor",
@@ -511,10 +533,12 @@ async def get_all_users(_admin: dict = Depends(require_admin)):
         formatted_histories = []
         for h in user_histories:
             prediction = h.get("prediction", {})
+            if h.get("type") == "diabetes" and prediction.get("schema_version") != "diabetes-v2":
+                prediction = LEGACY
             formatted_histories.append({
                 "id": str(h["_id"]),
-                "condition": prediction.get("disease", ""),
-                "confidence": prediction.get("confidence", 0),
+                "condition": prediction.get("status") if h.get("type")=="diabetes" else prediction.get("disease", ""),
+                "confidence": None if h.get("type")=="diabetes" else prediction.get("confidence", 0),
                 "label": prediction.get("label"),
                 "success": prediction.get("success", False),
                 "created_at": h.get("created_at").strftime("%Y-%m-%d %H:%M:%S") if h.get("created_at") else None
@@ -542,37 +566,8 @@ async def predict_diabetes_endpoint(
     data: DiabetesInput, 
     current_user: dict = Depends(get_current_user)
 ):
-    print("🔍 Diabetes prediction request received")
-    
-    try:
-        input_data = data.dict()
-        result = predict_diabetes(input_data)
-        
-        if not result.get("success", False):
-            raise HTTPException(
-                status_code=400,
-                detail=result.get("error", "Diabetes prediction failed")
-            )
-        
-        history_record = {
-            "user_id": current_user["_id"],
-            "inputs": input_data,
-            "prediction": result,
-            "type": "diabetes",
-            "created_at": datetime.now(timezone.utc)
-        }
-        history_collection.insert_one(history_record)
-        
-        return result
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=INTERNAL_ERROR
-        )
-    
+    raise HTTPException(410, "Legacy diabetes scoring is unavailable. Use the Diabetes Health Center.")
+
 @app.post("/predict-kidney", dependencies=[Depends(_predict_limit)])
 async def predict_kidney_endpoint(
     data: KidneyDiseaseInput, 

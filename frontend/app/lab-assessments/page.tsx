@@ -1,8 +1,4 @@
-"use client"
-// app/lab-assessments/page.tsx
-// Lists all 4 lab-based assessments: Heart, Diabetes, Kidney, Anemia
-// Matches the existing site design system exactly.
-
+import { DiabetesRiskPredictor } from "@/components/diabetes-risk-predictor"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { ArrowRight, ChevronLeft, Heart, Droplets, Activity, AlertCircle } from "lucide-react"
@@ -28,7 +24,6 @@ const ASSESSMENTS: Assessment[] = [
     {
         title: "Heart Disease Risk",
         description: "Assess your cardiovascular risk using 11 clinical indicators including blood pressure, cholesterol, ST depression, and exercise-induced angina.",
-        
         features: ["Age & sex", "Blood pressure", "Cholesterol", "Max heart rate", "ST depression", "Chest pain type"],
         href: "/heart-assessment",
         color: "text-red-600",
@@ -42,11 +37,11 @@ const ASSESSMENTS: Assessment[] = [
         ),
     },
     {
-        title: "Diabetes Risk",
-        description: "Evaluate your risk of developing Type 2 diabetes using HbA1c levels, blood glucose, BMI, hypertension status, and lifestyle factors. Early detection enables timely preventive intervention.",
+        title: "Diabetes Health Center",
+        description: "Review a laboratory report or enter blood test measurements.",
         accuracy: "High",
         auc: null,
-        features: ["HbA1c level", "Blood glucose", "BMI", "Hypertension", "Smoking history", "Age & gender"],
+        features: ["HbA1c", "Plasma glucose", "Report upload"],
         href: "/diabetes-prediction",
         color: "text-blue-600",
         bg: "bg-blue-50",
@@ -114,12 +109,15 @@ export default function LabAssessmentsPage() {
                     </div>
                 </div>
                 <div className="container py-4">
-                    <div className="flex justify-between items-center">
+                    <div className="flex flex-wrap justify-between items-center gap-3">
                         <Logo />
                         <Link href="/" className="flex items-center gap-2 text-secondary hover:text-primary transition-colors">
                             <ChevronLeft className="h-4 w-4" />
                             <span>Back to Home</span>
                         </Link>
+                        <div className="flex items-center gap-4">
+                            <AuthStateHandler />
+                        </div>
                     </div>
                 </div>
             </header>
@@ -128,16 +126,11 @@ export default function LabAssessmentsPage() {
 
                 {/* Page title */}
                 <div className="text-center mb-10">
-                    <div className="inline-flex items-center gap-2 bg-primary/10 text-primary text-sm font-medium px-4 py-1.5 rounded-full mb-4">
-                        <Activity className="h-4 w-4" />
-                        Lab Report Assessments
-                    </div>
-                    <h1 className="text-3xl font-bold text-secondary mb-3">
-                        Clinical Lab-Based Risk Assessments
+                    <h1 className="text-3xl font-bold text-secondary mb-3 sm:text-4xl">
+                        Laboratory assessments
                     </h1>
                     <p className="text-gray-600 max-w-2xl mx-auto">
-                        Enter your laboratory values and clinical measurements to receive an AI-powered risk assessment.
-                        All models are trained on validated medical datasets and reviewed against clinical benchmarks.
+                        Choose an assessment to review its questions and supported measurements.
                     </p>
                 </div>
 
@@ -147,6 +140,10 @@ export default function LabAssessmentsPage() {
                     <p>These tools are for informational screening only and are not a substitute for professional medical diagnosis. Always consult a qualified healthcare provider with your results.</p>
                 </div>
 
+                <details className="mb-8 border-y border-green-900/20 bg-white px-5 py-4">
+                    <summary className="cursor-pointer font-semibold text-green-900">Enter HbA1c or plasma glucose from a report</summary>
+                    <div className="mx-auto mt-5 max-w-2xl"><p className="mb-4 text-sm">Review your measurements before saving them to your patient history.</p><DiabetesRiskPredictor laboratoryOnly /></div>
+                </details>
                 {/* Assessment cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {ASSESSMENTS.map((a) => (
@@ -169,7 +166,7 @@ export default function LabAssessmentsPage() {
                                                             <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${a.badge}`}>AUC {a.auc}</span>
                                                         </div>
                                                     ) : (
-                                                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${a.badge} mt-1 inline-block`}>AI-powered</span>
+                                                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${a.badge} mt-1 inline-block`}>{a.href === '/diabetes-prediction' ? 'Three assessment methods' : 'AI-powered'}</span>
                                                     )}
                                                 </div>
                                             </div>
@@ -203,7 +200,7 @@ export default function LabAssessmentsPage() {
 
                 {/* Bottom note */}
                 <p className="text-center text-xs text-gray-400 mt-10 max-w-lg mx-auto">
-                    <strong>Medical Disclaimer:</strong> All assessments are AI-assisted screening tools. Results should be interpreted by a qualified clinician. This platform does not store or share your health data.
+                    <strong>Medical Disclaimer:</strong> Discuss screening results and laboratory measurements with your care team.
                 </p>
 
             </div>

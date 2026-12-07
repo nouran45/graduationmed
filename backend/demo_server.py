@@ -111,4 +111,4 @@ def _self_check() -> None:
 
 _self_check()
 
-uvicorn.run(app_module.app, host="127.0.0.1", port=8000, log_level="info")
+uvicorn.run(app_module.app, host="127.0.0.1", port=int(os.environ.get("DEMO_PORT", "8000")), log_level="info")

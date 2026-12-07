@@ -37,6 +37,8 @@ Timestamps: the `seq 0` record carries the request START time; audit events carr
 | `pharmacy.manage.denied` | authorization | audit | authorization dependency: refused (rule PHARM-02); relation no_membership | not_staff_of_branch | not_staff_of_pharmacy | insufficient_staff_role |
 | `pharmacy.read.allowed` | authorization | audit | authorization dependency: caller holds `pharmacy.read` (rule PHARM-02); relation staff_of_branch | staff_of_pharmacy | platform_admin |
 | `pharmacy.read.denied` | authorization | audit | authorization dependency: refused (rule PHARM-02); relation no_membership | not_staff_of_branch | not_staff_of_pharmacy | insufficient_staff_role |
+| `orders.read.allowed` | authorization | audit | Active owner or pharmacist was authorized to read orders for the selected branch. |
+| `orders.read.denied` | authorization | audit | Order access was refused because the caller lacked permission or active membership for the selected branch. |
 | `prescription.review.allowed` | authorization | audit | authorization dependency: caller holds `prescription.review` (rule RX-02); relation staff_of_branch | staff_of_pharmacy | platform_admin |
 | `prescription.review.denied` | authorization | audit | authorization dependency: refused (rule RX-02); relation no_membership | not_staff_of_branch | not_staff_of_pharmacy | insufficient_staff_role |
 | `history.read.allowed` | history | audit | /history or /dashboard-history; details.record_count. Rule HIST-01 |

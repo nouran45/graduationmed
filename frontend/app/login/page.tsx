@@ -10,12 +10,25 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from "@/components/logo"
 import { useToast } from "@/hooks/use-toast"
-import { API_BASE, apiJson, clearSession, getToken, login } from "@/lib/auth-client"
+import { fetchMe, getToken, login } from "@/lib/auth-client"
+
+const patientDestinations = new Set([
+  '/dashboard', '/dashboard/screenings', '/dashboard/assessments', '/dashboard/activity',
+  '/dashboard/medical-history', '/dashboard/prescriptions', '/dashboard/orders',
+]);
+
+function destination(role: string) {
+  if (role === 'admin') return '/admin';
+  if (['pharmacy_owner', 'pharmacist', 'pharmacy_staff'].includes(role)) return '/pharmacy/portal';
+  const next = new URLSearchParams(window.location.search).get('next');
+  return next && patientDestinations.has(next) ? next : '/dashboard';
+}
 
 export default function LoginPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
+  const [formError, setFormError] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -25,10 +38,10 @@ export default function LoginPage() {
     const checkSession = async () => {
       if (!getToken()) return
       try {
-        await apiJson("/verify-token")
-        router.push("/dashboard")
+        const user = await fetchMe()
+        router.replace(destination(user.role))
       } catch {
-        clearSession()
+        // A server 401 is handled by the shared authentication client.
       }
     }
     checkSession()
@@ -36,6 +49,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setFormError("")
     setIsLoading(true)
 
     try {
@@ -48,7 +62,7 @@ export default function LoginPage() {
 
       // The role comes from the server response. The admin area re-verifies it
       // with the server again, so this redirect is only a convenience.
-      router.push(user.role === "admin" ? "/admin" : "/dashboard")
+      router.replace(destination(user.role))
     } catch (error: any) {
       let errorMessage = "Invalid email or password. Please try again."
 
@@ -56,6 +70,8 @@ export default function LoginPage() {
         errorMessage = error.message
       }
 
+      if (error instanceof TypeError) errorMessage = "Cannot connect to the server. Please check that the backend is running and try again."
+      setFormError(errorMessage)
       toast({
         title: "Login failed",
         description: errorMessage,
@@ -93,6 +109,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-4">
+              {formError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{formError}</p>}
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-secondary">
                   Email

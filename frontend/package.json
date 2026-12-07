@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "typecheck": "tsc --noEmit --incremental false",
+    "test:dashboard": "node --experimental-strip-types --test tests/dashboard.test.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"

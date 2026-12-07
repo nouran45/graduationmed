@@ -94,6 +94,7 @@ PERMISSIONS = (
     "pharmacy.read", "pharmacy.manage",
     "prescription.read", "prescription.review",
     "inventory.read", "inventory.write",
+    "orders.read", "orders.decision", "orders.prepare", "orders.complete", "orders.cash_collection",
 )
 for _p in PERMISSIONS:
     _reg(f"{_p}.allowed", "authorization")
@@ -149,6 +150,10 @@ _STATIC: dict[str, RouteInfo] = {
     "/auth/change-password": RouteInfo("password_change", "auth", "high", "account"),
     "/predict": RouteInfo("skin_classification", "inference", "medium", "model"),
     "/predict-skin-defense": RouteInfo("skin_defense_pipeline", "inference", "medium", "model"),
+    "/v2/assessments/diabetes/laboratory": RouteInfo("diabetes_laboratory", "inference", "medium", "model"),
+    "/v2/assessments/diabetes/risk": RouteInfo("diabetes_risk", "inference", "medium", "model"),
+    "/v2/assessments/diabetes/extract": RouteInfo("diabetes_extraction", "inference", "medium", "model"),
+    "/v2/assessments/diabetes/history": RouteInfo("diabetes_history", "history", "high", "medical_history"),
     "/predict-diabetes": RouteInfo("diabetes_prediction", "inference", "medium", "model"),
     "/predict-kidney": RouteInfo("kidney_prediction", "inference", "medium", "model"),
     "/predict-fracture": RouteInfo("fracture_detection", "inference", "medium", "model"),
@@ -177,11 +182,33 @@ _STATIC: dict[str, RouteInfo] = {
     "/api/admin/pharmacies": RouteInfo("admin_pharmacy_directory", "admin", "medium", "pharmacy"),
     "/api/cart": RouteInfo("cart_read", "pharmacy", "medium", "cart"),
     "/api/cart/items": RouteInfo("cart_update", "pharmacy", "medium", "cart"),
+    "/api/checkout/quote": RouteInfo("checkout_quote", "pharmacy", "medium", "cart"),
+    "/api/checkout/submit": RouteInfo("checkout_submit", "pharmacy", "medium", "order"),
+    "/api/checkout/history": RouteInfo("checkout_history", "pharmacy", "medium", "order"),
+    "/api/checkout/{checkout_reference}/tracking": RouteInfo("checkout_tracking", "pharmacy", "medium", "order"),
+    "/api/checkout/orders/{order_reference}/cancel": RouteInfo("customer_order_cancel", "pharmacy", "medium", "order"),
+
     # public pharmacy catalogue (read-only product data imported from PharmaSync)
     "/api/catalogue/products": RouteInfo("catalogue_search", "pharmacy", "low", "catalogue"),
     "/api/catalogue/categories": RouteInfo("catalogue_categories", "pharmacy", "low", "catalogue"),
     "/api/catalogue/admin/sync/start": RouteInfo("catalogue_sync_start", "admin", "high", "catalogue"),
     "/api/catalogue/admin/sync/status": RouteInfo("catalogue_sync_status", "admin", "medium", "catalogue"),
+    "/api/pharmacy/orders": RouteInfo("pharmacy_order_inbox", "pharmacy", "medium", "order"),
+    "/api/pharmacy/orders/{order_reference}": RouteInfo("pharmacy_order_detail", "pharmacy", "medium", "order"),
+    "/api/pharmacy/orders/{order_reference}/decision": RouteInfo("pharmacy_order_decision", "pharmacy", "high", "order"),
+    "/api/pharmacy/orders/{order_reference}/complete": RouteInfo("pharmacy_order_pickup_complete", "pharmacy", "high", "order"),
+    "/api/pharmacy/orders/{order_reference}/cash-collection": RouteInfo("pharmacy_cod_collection", "pharmacy", "high", "payment"),
+    "/api/pharmacy-applications": RouteInfo("pharmacy_application_submit", "pharmacy", "medium", "pharmacy_application"),
+    "/api/pharmacy-applications/me": RouteInfo("pharmacy_application_status", "pharmacy", "medium", "pharmacy_application"),
+    "/api/pharmacy-applications/pending": RouteInfo("pharmacy_application_pending", "admin", "high", "pharmacy_application"),
+    "/api/pharmacy-applications/{application_id}/approve": RouteInfo("pharmacy_application_approve", "admin", "high", "pharmacy_application"),
+    "/api/pharmacy-applications/{application_id}/reject": RouteInfo("pharmacy_application_reject", "admin", "high", "pharmacy_application"),
+    "/api/pharmacy-portal/profile": RouteInfo("pharmacy_portal_profile", "pharmacy", "medium", "pharmacy_profile"),
+    "/api/pharmacy-portal/profile/audit": RouteInfo("pharmacy_portal_profile_audit", "pharmacy", "medium", "pharmacy_profile"),
+    "/api/pharmacy-portal/inventory": RouteInfo("pharmacy_portal_inventory", "pharmacy", "medium", "inventory"),
+    "/api/pharmacy-portal/categories": RouteInfo("pharmacy_portal_categories", "pharmacy", "low", "catalogue"),
+    "/api/pharmacy-portal/expiry": RouteInfo("pharmacy_portal_expiry", "pharmacy", "high", "expiry"),
+    "/api/pharmacy-portal/sync-status": RouteInfo("pharmacy_portal_sync_status", "pharmacy", "low", "sync"),
 }
 
 STATIC_PATHS = frozenset(_STATIC)
@@ -206,6 +233,12 @@ def classify_route(template: str) -> RouteInfo:
         return RouteInfo("pharmacy_verification_review", "admin", "high", "pharmacy")
     if template.startswith("/api/catalogue/products/"):
         return RouteInfo("catalogue_product", "pharmacy", "low", "catalogue")
+    if template.startswith("/api/pharmacy-applications"):
+        return RouteInfo("pharmacy_application", "pharmacy", "medium", "pharmacy_application")
+    if template.startswith("/api/pharmacy-portal"):
+        return RouteInfo("pharmacy_portal", "pharmacy", "medium", "pharmacy_profile")
+    if template.startswith("/api/pharmacy/orders/"):
+        return RouteInfo("pharmacy_order_action", "pharmacy", "high", "order")
     if template.startswith(("/api/pharmacies/", "/api/branches/")):
         return RouteInfo("pharmacy_network", "pharmacy", "high", "pharmacy")
     return UNKNOWN_ROUTE

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pymongo.errors import DuplicateKeyError
 
 from database import carts_collection
+from pharmacy_access import resolve_approved_pharmacy
 from schemas.cart import CartLineChange, CartResponse
 from security.identity import Principal, get_current_principal
 from services.pharmacy_catalogue_service import upstream_get
@@ -25,11 +26,11 @@ def cart_customer_id(
     return ObjectId(principal.user_id)
 
 
-def resolve_cart_line(change: CartLineChange) -> dict:
+def fetch_verified_offer(pharmacy_id: str, product_id: str) -> dict:
     try:
         data = upstream_get(
-            f"/api/v1/products/{change.product_id}",
-            params={"pharmacy_id": change.pharmacy_id},
+            f"/api/v1/products/{product_id}",
+            params={"pharmacy_id": pharmacy_id},
             timeout=5,
         )
     except requests.HTTPError as exc:
@@ -43,16 +44,20 @@ def resolve_cart_line(change: CartLineChange) -> dict:
             status_code=503, detail="The pharmacy catalogue is temporarily unavailable."
         ) from exc
 
-    offer = data.get("product", data.get("item", data))
+    offer = data.get("product") or data.get("item") or data
     if (
         not isinstance(offer, dict)
-        or str(offer.get("id")) != change.product_id
-        or str(offer.get("pharmacy_id")) != change.pharmacy_id
+        or str(offer.get("id")) != product_id
+        or str(offer.get("pharmacy_id")) != pharmacy_id
     ):
         raise HTTPException(
             status_code=404, detail="This offer could not be verified for that pharmacy."
         )
 
+    return offer
+
+
+def offer_unit_price_piastres(offer: dict) -> int:
     try:
         price = Decimal(str(offer.get("price")))
         if not price.is_finite() or not Decimal("0") < price <= Decimal("1000000"):
@@ -67,15 +72,58 @@ def resolve_cart_line(change: CartLineChange) -> dict:
             status_code=409, detail="This offer has no usable EGP price."
         ) from exc
 
+    return price_piastres
+
+
+def product_display_name(offer: dict) -> str:
+    for field in ("name", "description", "name_ar"):
+        value = offer.get(field)
+        if isinstance(value, str):
+            value = value.strip()
+            if value and value != "*":
+                return value[:200]
+    return "Product name unavailable"
+
+
+def resolve_cart_line(change: CartLineChange) -> dict:
+    mapping = resolve_approved_pharmacy(change.pharmacy_id)
+    if mapping is None:
+        raise HTTPException(
+            status_code=409,
+            detail="This pharmacy is not linked to an approved MediCheck pharmacy.",
+        )
+    application = mapping["application"]
+    pickup_fee = application.get("pickup_fee_piastres")
+    if application.get("pickup_enabled") is not True:
+        raise HTTPException(
+            status_code=409,
+            detail="This pharmacy is not currently accepting pickup orders.",
+        )
+    if (
+        not isinstance(pickup_fee, int)
+        or isinstance(pickup_fee, bool)
+        or pickup_fee < 0
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Pickup fees have not been configured for this pharmacy.",
+        )
+
+    external_id = mapping["pharmasync_id"]
+    offer = fetch_verified_offer(external_id, change.product_id)
+    price_piastres = offer_unit_price_piastres(offer)
+
     return {
-        "pharmacy_id": change.pharmacy_id,
+        "pharmacy_id": external_id,
         "product_id": change.product_id,
         "pharmacy_name": str(
-            offer.get("pharmacy_name") or offer.get("pharmacy_name_ar") or change.pharmacy_id
+            application.get("pharmacy_name")
+            or mapping["pharmacy"].get("name")
+            or offer.get("pharmacy_name")
+            or offer.get("pharmacy_name_ar")
+            or external_id
         )[:200],
-        "product_name": str(
-            offer.get("name") or offer.get("name_ar") or change.product_id
-        )[:200],
+        "product_name": product_display_name(offer),
         "quantity": change.quantity,
         "unit_price_piastres": price_piastres,
     }

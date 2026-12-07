@@ -19,6 +19,7 @@ Why 404 (not 403) for someone else's prescription?
 """
 import logging
 
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
 from security import audit_events as audit
@@ -36,6 +37,7 @@ from services.pharmacy_service import is_branch_eligible
 from services.prescription_service import (
     create_prescription,
     get_prescription,
+    recent_patient_prescriptions,
     get_prescription_for_branch,
     list_pending_prescriptions,
     review_prescription,
@@ -57,6 +59,14 @@ def _branch_relation(prescription_id: str) -> str:
 # =========================================================
 # PRESCRIPTION UPLOAD (patient)
 # =========================================================
+
+@router.get("")
+def patient_prescriptions(user: dict = Depends(get_current_user)):
+    rows = recent_patient_prescriptions(str(user["_id"]))
+    audit.emit("prescription.read.allowed", outcome="success", resource_type="prescription",
+               target_relation="self", authorization_result="allowed", rule_id=audit.RULE_RX_OWN)
+    return rows
+
 
 @router.post(
     "",
@@ -90,7 +100,8 @@ async def upload_prescription(
     )
 
     try:
-        created = create_prescription(
+        created = await run_in_threadpool(
+            create_prescription,
             patient_id=patient_id,
             branch_id=branch_id.strip(),
             filename=file.filename or "",

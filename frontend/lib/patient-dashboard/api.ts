@@ -74,7 +74,7 @@ export const dashboardApi = {
       return {
         id: record.id,
         type: typeof record.type === "string" ? record.type : "Assessment",
-        date: typeof record.date === "string" ? record.date : "",
+        date: typeof record.created_at === "string" ? record.created_at : typeof record.date === "string" ? record.date : "",
         condition:
           typeof record.condition === "string"
             ? record.condition

@@ -1,3 +1,4 @@
+from tests.test_diabetes_v2 import lab
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -134,9 +135,7 @@ def test_admin_only_routes(client):
 def test_history_is_scoped_to_caller(client):
     ha, _ = auth(client, "a@x.com")
     hb, _ = auth(client, "b@x.com")
-    client.post("/predict-diabetes", headers=ha, json={
-        "age": 40, "bmi": 25, "hypertension": 0, "heart_disease": 0, "smoking_history": 0,
-        "HbA1c_level": 5, "blood_glucose_level": 100, "gender": 1})
+    client.post("/v2/assessments/diabetes/laboratory", headers=ha, json=lab())
     assert len(client.get("/history", headers=ha).json()) == 1
     assert client.get("/history", headers=hb).json() == []
 
@@ -150,9 +149,7 @@ def test_security_headers_and_request_id(client):
 def test_unhandled_error_does_not_leak(client, monkeypatch):
     import app as m
     def boom(*a, **k): raise RuntimeError("secret internal path /etc/passwd")
-    monkeypatch.setattr(m, "predict_diabetes", boom)
+    monkeypatch.setattr("routers.diabetes.interpret", boom)
     h, _ = auth(client, "a@x.com")
-    r = client.post("/predict-diabetes", headers=h, json={
-        "age": 40, "bmi": 25, "hypertension": 0, "heart_disease": 0, "smoking_history": 0,
-        "HbA1c_level": 5, "blood_glucose_level": 100, "gender": 1})
+    r = client.post("/v2/assessments/diabetes/laboratory", headers=h, json=lab())
     assert r.status_code == 500 and "passwd" not in r.text
