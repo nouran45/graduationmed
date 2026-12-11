@@ -1,0 +1,209 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import {
+  Activity,
+  CalendarDays,
+  ClipboardList,
+  FileHeart,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  ShoppingBag,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { logout } from "@/lib/auth-client";
+import { useDashboardData } from "@/components/patient-dashboard/dashboard-data-provider";
+
+const navGroups = [
+  {
+    label: "Workspace",
+    items: [
+      { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+      { href: "/dashboard/screenings", label: "Health assessments", icon: Activity },
+      { href: "/dashboard/assessments", label: "Assessment history", icon: ClipboardList },
+      { href: "/dashboard/activity", label: "Activity", icon: CalendarDays },
+    ],
+  },
+  {
+    label: "Your health",
+    items: [
+      { href: "/dashboard/medical-history", label: "Medical records", icon: FileHeart },
+      { href: "/dashboard/prescriptions", label: "Prescriptions", icon: FileText },
+    ],
+  },
+  {
+    label: "Pharmacy",
+    items: [{ href: "/dashboard/orders", label: "Orders & cart", icon: Package }],
+  },
+];
+
+function routeLabel(pathname: string) {
+  for (const group of navGroups) {
+    const match = group.items.find((item) => item.href === pathname);
+    if (match) return match.label;
+  }
+  return "Patient workspace";
+}
+
+function SidebarNavigation() {
+  const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+
+  useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
+
+  return (
+    <>
+      {navGroups.map((group) => (
+        <SidebarGroup key={group.label}>
+          <SidebarGroupLabel className="px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/55">
+            {group.label}
+          </SidebarGroupLabel>
+          <SidebarMenu>
+            {group.items.map((item) => {
+              const active = item.href === "/dashboard"
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const Icon = item.icon;
+
+              return (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={active}
+                    tooltip={item.label}
+                    className="h-10 rounded-xl px-3 text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white data-[active=true]:bg-emerald-600 data-[active=true]:text-white data-[active=true]:shadow-sm"
+                  >
+                    <Link href={item.href}>
+                      <Icon />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              );
+            })}
+          </SidebarMenu>
+        </SidebarGroup>
+      ))}
+    </>
+  );
+}
+
+function DashboardShellContent({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { data } = useDashboardData();
+  const initials = (data?.name || "Patient")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+
+  return (
+    <SidebarProvider
+      defaultOpen
+      className="min-h-svh bg-slate-50"
+      style={{
+        "--sidebar-background": "215 88% 18%",
+        "--sidebar-foreground": "210 40% 98%",
+        "--sidebar-primary": "145 85% 36%",
+        "--sidebar-primary-foreground": "0 0% 100%",
+        "--sidebar-accent": "215 62% 25%",
+        "--sidebar-accent-foreground": "0 0% 100%",
+        "--sidebar-border": "215 55% 25%",
+        "--sidebar-ring": "145 70% 45%",
+      } as React.CSSProperties}
+    >
+      <Sidebar collapsible="icon" variant="inset" className="border-r-0">
+        <SidebarHeader className="h-[76px] justify-center px-4">
+          <Link href="/dashboard" aria-label="MediCheck patient overview" className="flex items-center gap-2.5">
+            <span className="grid size-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300">
+              <Activity className="size-5" />
+            </span>
+            <span className="group-data-[collapsible=icon]:hidden">
+              <span className="block text-[17px] font-bold tracking-tight text-white">MediCheck</span>
+              <span className="block text-[10px] font-medium tracking-[0.13em] text-white/55">PATIENT SPACE</span>
+            </span>
+          </Link>
+        </SidebarHeader>
+
+        <SidebarContent className="px-2 pt-2">
+          <SidebarNavigation />
+        </SidebarContent>
+
+        <SidebarFooter className="gap-2 p-3">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild className="h-10 rounded-xl px-3 text-white/85 hover:bg-white/10 hover:text-white">
+                <Link href="/pharmacy">
+                  <ShoppingBag />
+                  <span>Visit pharmacy</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => void logout("/login")}
+                className="h-10 rounded-xl px-3 text-white/75 hover:bg-white/10 hover:text-white"
+              >
+                <LogOut />
+                <span>Sign out</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+          <div className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5 group-data-[collapsible=icon]:hidden">
+            <p className="text-xs font-semibold text-white">Your information stays personal</p>
+            <p className="mt-1 text-[11px] leading-4 text-white/55">Only records linked to your account are shown here.</p>
+          </div>
+        </SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
+
+      <SidebarInset className="min-h-svh min-w-0 bg-slate-50">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <SidebarTrigger className="size-9 rounded-lg border border-slate-200 text-slate-600" />
+            <span className="hidden text-sm text-slate-400 sm:inline">My space</span>
+            <span className="hidden text-slate-300 sm:inline">/</span>
+            <span className="truncate text-sm font-semibold text-[#082C52]">{routeLabel(pathname)}</span>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="hidden items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 sm:inline-flex">
+              <span className="size-1.5 rounded-full bg-emerald-600" />
+              Personal records
+            </span>
+            <span className="grid size-9 place-items-center rounded-full border border-emerald-100 bg-emerald-50 text-xs font-bold text-emerald-700" aria-label={data?.name || "Patient profile"}>
+              {initials || "P"}
+            </span>
+          </div>
+        </header>
+        <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          {children}
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
+
+export default function PatientDashboardShell({ children }: { children: React.ReactNode }) {
+  return <DashboardShellContent>{children}</DashboardShellContent>;
+}

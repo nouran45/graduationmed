@@ -1,53 +1,41 @@
-
 "use client";
 
-import { Fragment, useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getToken } from "@/lib/auth-client";
+import { DashboardDataProvider } from "@/components/patient-dashboard/dashboard-data-provider";
+import PatientDashboardShell from "@/components/patient-dashboard/layout/PatientDashboardShell";
+import { Skeleton } from "@/components/ui/skeleton";
 
-function subscribe(update: () => void) {
-  window.addEventListener("storage", update);
-  window.addEventListener("pageshow", update);
-
-  return () => {
-    window.removeEventListener("storage", update);
-    window.removeEventListener("pageshow", update);
-  };
-}
-
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const path = usePathname();
-
-  const session = useSyncExternalStore<
-    string | null | undefined
-  >(subscribe, getToken, () => undefined);
+  const pathname = usePathname();
+  const [authorized, setAuthorized] = useState(false);
 
   useEffect(() => {
-    if (session === null) {
-      router.replace(
-        "/login?next=" + encodeURIComponent(path)
-      );
+    if (!getToken()) {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      return;
     }
-  }, [session, router, path]);
+    setAuthorized(true);
+  }, [pathname, router]);
 
-  if (!session) {
+  if (!authorized) {
     return (
-      <p role="status" className="p-6 text-secondary">
-        Checking your session...
-      </p>
+      <div className="flex min-h-svh items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="mt-3 h-3 w-56" />
+          <Skeleton className="mt-8 h-24 w-full" />
+          <p className="mt-4 text-center text-xs text-muted-foreground">Checking your patient session…</p>
+        </div>
+      </div>
     );
   }
 
   return (
-    <div>
-      <Fragment key={session}>
-        {children}
-      </Fragment>
-    </div>
+    <DashboardDataProvider>
+      <PatientDashboardShell>{children}</PatientDashboardShell>
+    </DashboardDataProvider>
   );
 }

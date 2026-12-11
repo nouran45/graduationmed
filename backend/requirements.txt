@@ -38,6 +38,7 @@ keras>=3.0,<4
 timm==0.9.16
 
 # === Image Processing ===
+tifffile==2026.3.3
 pillow==10.3.0
 opencv-python==4.9.0.80
 
