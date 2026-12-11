@@ -5,18 +5,33 @@ from fastapi import HTTPException
 from pymongo import ReturnDocument
 
 from database import orders_collection
-from security.authorization import BranchContext
+from services.pharmacy_order_scope import pharmacy_order_scope
 
 
-def record_cod_collection(branch: BranchContext, order_reference: str) -> dict:
-    """Record cash for one completed order using an authorized branch context."""
+def _scope(context, order_reference: str) -> dict:
     scope = {
-        "schema_version": 2,
-        "branch_id": branch.branch_id,
+        "schema_version": {"$in": [2, 3]},
         "order_reference": order_reference,
         "payment_method": "cod",
+        "fulfilment_method": "pickup",
     }
-    projection = {"_id": 0, "order_reference": 1, "total_piastres": 1, "cod": 1}
+    if hasattr(context, "pharmasync_id"):
+        scope.update(pharmacy_order_scope(context.pharmacy_id, context.pharmasync_id, context.branch_ids))
+    else:
+        scope["branch_id"] = context.branch_id
+    return scope
+
+
+def record_cod_collection(context, order_reference: str) -> dict:
+    """Record cash for one completed order using an authorized pharmacy context."""
+    scope = _scope(context, order_reference)
+    projection = {
+        "_id": 0,
+        "order_reference": 1,
+        "status": 1,
+        "total_piastres": 1,
+        "cod": 1,
+    }
 
     order = orders_collection.find_one(scope, projection)
     if order is None:
@@ -24,12 +39,15 @@ def record_cod_collection(branch: BranchContext, order_reference: str) -> dict:
 
     cod = order.get("cod") or {}
     if cod.get("status") == "collected" and cod.get("receipt_reference"):
+        if order.get("status") != "completed":
+            raise HTTPException(409, "This order is not ready for COD collection.")
         return order
 
     total = order["total_piastres"]
     if type(total) is not int or total <= 0:
         raise HTTPException(409, "This order does not have a collectible COD amount.")
 
+    actor_id = context.user_id
     now = datetime.now(timezone.utc)
     updated = orders_collection.find_one_and_update(
         {
@@ -44,8 +62,9 @@ def record_cod_collection(branch: BranchContext, order_reference: str) -> dict:
                 "cod.status": "collected",
                 "cod.amount_collected_piastres": total,
                 "cod.collected_at": now,
-                "cod.collected_by": branch.user_id,
+                "cod.collected_by": actor_id,
                 "cod.receipt_reference": f"MC-R-{ObjectId()}",
+                "payment_status": "paid",
                 "updated_at": now,
             }
         },
@@ -55,7 +74,6 @@ def record_cod_collection(branch: BranchContext, order_reference: str) -> dict:
     if updated is not None:
         return updated
 
-    # A concurrent request may have recorded the cash while this one waited.
     existing = orders_collection.find_one(scope, projection)
     cod = (existing or {}).get("cod") or {}
     if cod.get("status") == "collected" and cod.get("receipt_reference"):

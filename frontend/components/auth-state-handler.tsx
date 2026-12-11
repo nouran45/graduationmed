@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { getCachedUser } from "@/lib/auth-client"
+import { getCachedUser, getToken } from "@/lib/auth-client"
 
 export function AuthStateHandler() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
@@ -12,7 +12,7 @@ export function AuthStateHandler() {
 
   useEffect(() => {
     setIsClient(true)
-    const loggedIn = localStorage.getItem('isLoggedIn') === 'true'
+    const loggedIn = Boolean(getToken())
     setIsLoggedIn(loggedIn)
     // Navigation only: the /admin layout re-checks the role with the server.
     setIsAdmin(loggedIn && getCachedUser()?.role === "admin")
@@ -26,7 +26,7 @@ export function AuthStateHandler() {
           <Button
             variant="outline"
             size="sm"
-            className="hidden md:flex border-primary text-primary hover:bg-primary hover:text-white"
+            className="inline-flex border-primary text-primary hover:bg-primary hover:text-white"
           >
             Sign In
           </Button>
@@ -70,7 +70,7 @@ export function AuthStateHandler() {
         <Button
           variant="outline"
           size="sm"
-          className="hidden md:flex border-primary text-primary hover:bg-primary hover:text-white"
+          className="inline-flex border-primary text-primary hover:bg-primary hover:text-white"
         >
           Sign In
         </Button>

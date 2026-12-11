@@ -2,12 +2,12 @@ import io
 
 from tests.conftest import PDF, auth, png_bytes
 
-DIABETES = {"age": 40, "bmi": 25, "hypertension": 0, "heart_disease": 0, "smoking_history": 0,
-            "HbA1c_level": 5, "blood_glucose_level": 100, "gender": 1}
+from tests.test_diabetes_v2 import lab
+DIABETES = lab()
 
 
 def test_predict_requires_auth(client):
-    assert client.post("/predict-diabetes", json=DIABETES).status_code == 401
+    assert client.post("/v2/assessments/diabetes/laboratory", json=DIABETES).status_code == 401
     assert client.post("/predict", files={"file": ("a.png", png_bytes(), "image/png")}).status_code == 401
 
 
@@ -43,11 +43,11 @@ def test_decompression_bomb_dimensions_rejected(client):
 
 def test_rate_limit_on_predictions_per_user(client):
     h1, _ = auth(client, "a@x.com"); h2, _ = auth(client, "b@x.com")
-    codes = [client.post("/predict-diabetes", headers=h1, json=DIABETES).status_code for _ in range(22)]
+    codes = [client.post("/v2/assessments/diabetes/laboratory", headers=h1, json=DIABETES).status_code for _ in range(22)]
     assert codes[:20] == [200] * 20 and codes[20] == 429
-    r = client.post("/predict-diabetes", headers=h1, json=DIABETES)
+    r = client.post("/v2/assessments/diabetes/laboratory", headers=h1, json=DIABETES)
     assert "Retry-After" in r.headers
-    assert client.post("/predict-diabetes", headers=h2, json=DIABETES).status_code == 200   # per-user
+    assert client.post("/v2/assessments/diabetes/laboratory", headers=h2, json=DIABETES).status_code == 200   # per-user
 
 
 def test_register_rate_limited_per_ip(client):

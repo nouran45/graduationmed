@@ -9,6 +9,9 @@ import { ArrowRight, Clock, FileImage, Activity, Calendar, Loader2 } from "lucid
 
 type Result = {
   id: string;
+  type?: string;
+  prediction?: { status?: string };
+  created_at?: string;
   label: string; // Changed from number to string for better readability
   confidence: number;
   timestamp: string;
@@ -141,7 +144,7 @@ export default function HistoryPage() {
                   <div className="col-span-1 md:col-span-2 font-medium text-sm text-gray-500 text-right">Actions</div>
                 </div>
 
-                {results.map((result) => (
+                {results.map((result) => result.type === "diabetes" ? <div key={result.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-white p-4"><div><strong>Diabetes assessment</strong><p>{result.prediction?.status || "Unverified legacy assessment"}</p><small>{result.created_at && new Date(result.created_at).toLocaleDateString()}</small></div><Link className="underline" href="/diabetes-prediction">Review assessment history</Link></div> : (
                   <div 
                     key={result.id} 
                     className="grid grid-cols-12 gap-4 items-center p-4 bg-white rounded-lg shadow-sm border border-gray-100 hover:shadow-md transition-shadow"

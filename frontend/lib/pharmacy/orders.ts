@@ -13,7 +13,9 @@ export interface CheckoutTracking extends CheckoutHistoryItem {
         pharmacy_id: string
         pharmacy_name: string
         status: string
+        fulfilment_status: string
         original_total_piastres: number
+        rejection_message: string | null
         cod?: {
             status: "uncollected" | "collected" | "not_due" | "unknown"
             amount_due_piastres: number | null
@@ -35,6 +37,13 @@ export function getCheckoutTracking(reference: string, signal: AbortSignal) {
     return apiJson<CheckoutTracking>(
         `/api/checkout/${encodeURIComponent(reference)}/tracking`,
         { cache: "no-store", signal },
+    )
+}
+
+export function cancelCustomerOrder(orderReference: string) {
+    return apiJson<{ order_reference: string; status: string }>(
+        `/api/checkout/orders/${encodeURIComponent(orderReference)}/cancel`,
+        { method: "POST" },
     )
 }
 

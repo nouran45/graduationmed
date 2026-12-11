@@ -7,17 +7,13 @@ from schemas.cart import PharmacyId
 
 
 IssueCode = Literal[
-    "branch_unmapped",
-    "branch_unavailable",
+    "pharmacy_unverified",
     "pickup_unavailable",
     "offer_unavailable",
     "price_unavailable",
-    "stock_stale",
     "stock_unknown",
     "insufficient_stock",
-    "expiry_unverified",
-    "prescription_status_unverified",
-    "prescription_review_required",
+    "product_expired",
     "pickup_terms_unverified",
     "minimum_not_met",
 ]
@@ -45,6 +41,7 @@ class CheckoutLine(BaseModel):
 
 class CheckoutGroup(BaseModel):
     pharmacy_id: PharmacyId
+    pharmacy_local_id: str | None = Field(default=None, exclude=True)
     pharmacy_name: str
     branch_id: str | None = None
     fulfilment_method: Literal["pickup"] = "pickup"

@@ -18,6 +18,7 @@ export default function SignupPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
+  const [formError, setFormError] = useState("")
   const [showPassword, setShowPassword] = useState(false)
 
   const [formData, setFormData] = useState({
@@ -35,8 +36,10 @@ export default function SignupPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setFormError("")
 
     if (formData.password !== formData.confirmPassword) {
+      setFormError("Passwords do not match. Please enter the same password in both fields.")
       toast({
         title: "Passwords don't match",
         description: "Please make sure your passwords match.",
@@ -57,7 +60,10 @@ export default function SignupPage() {
         credentials: "include",
       })
 
-      const data = await response.json()
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setFormError(typeof data.detail === "string" ? data.detail : "Could not create your account. Please check your details and try again.")
+      }
 
       toast({
         title: response.ok ? "Signup Successful" : "Signup Failed",
@@ -74,6 +80,7 @@ export default function SignupPage() {
         router.push("/login")
       }
     } catch (error: any) {
+      setFormError("Cannot connect to the server. Please make sure the backend is running and try again.")
       toast({
         title: "Signup Error",
         description: error.message || "Unexpected error occurred",
@@ -111,6 +118,7 @@ export default function SignupPage() {
 
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-4">
+              {formError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{formError}</p>}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="firstName">First Name</Label>

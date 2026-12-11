@@ -49,10 +49,14 @@ STAFF_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory.write",
             "pharmacy.manage",
             "orders.read",
+            "orders.decision",
+            "orders.prepare",
+            "orders.complete",
+            "orders.cash_collection",
         }
     ),
     "pharmacist": frozenset(
-        {"pharmacy.read", "prescription.read", "prescription.review", "inventory.read", "orders.read"}
+        {"pharmacy.read", "prescription.read", "prescription.review", "inventory.read", "orders.read", "orders.decision", "orders.prepare", "orders.complete", "orders.cash_collection"}
     ),
     "inventory": frozenset({"pharmacy.read", "inventory.read", "inventory.write"}),
 }

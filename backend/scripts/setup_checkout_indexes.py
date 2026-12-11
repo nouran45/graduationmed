@@ -64,6 +64,24 @@ def main() -> None:
                 "partialFilterExpression": {"schema_version": 2},
             },
         ),
+        (
+            orders_collection,
+            [("order_id", ASCENDING)],
+            {
+                "name": "uniq_order_id",
+                "unique": True,
+                "partialFilterExpression": {"order_id": {"$type": "string"}},
+            },
+        ),
+        (
+            orders_collection,
+            [("checkout_id", ASCENDING), ("pharmacy_id", ASCENDING)],
+            {
+                "name": "uniq_checkout_pharmacy_order_v3",
+                "unique": True,
+                "partialFilterExpression": {"schema_version": 3},
+            },
+        ),
                 (
             checkouts_collection,
             [("customer_id", 1), ("created_at", -1), ("_id", -1)],
@@ -75,6 +93,14 @@ def main() -> None:
             {
                 "name": "order_branch_inbox_v2",
                 "partialFilterExpression": {"schema_version": 2},
+            },
+        ),
+        (
+            orders_collection,
+            [("pharmacy_local_id", 1), ("status", 1), ("created_at", -1)],
+            {
+                "name": "pharmacy_order_inbox_v3",
+                "partialFilterExpression": {"schema_version": 3},
             },
         ),
     ]

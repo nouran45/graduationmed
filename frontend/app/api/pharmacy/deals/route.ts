@@ -34,7 +34,7 @@ export type PharmacyCategory =
     | "Diabetes Care"
     | "First Aid"
 
-export const PHARMACY_CATEGORIES: PharmacyCategory[] = [
+const PHARMACY_CATEGORIES: PharmacyCategory[] = [
     "Pain Relief",
     "Vitamins & Supplements",
     "Skincare",

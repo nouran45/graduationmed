@@ -1,3 +1,4 @@
+
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -10,6 +11,9 @@ QuoteId = Annotated[
 IdempotencyKey = Annotated[
     str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{16,128}$")
 ]
+ContactPhone = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=5, max_length=30)
+]
 
 
 class CheckoutSubmitRequest(BaseModel):
@@ -18,13 +22,16 @@ class CheckoutSubmitRequest(BaseModel):
     quote_id: QuoteId
     expected_revision: int = Field(strict=True, ge=0)
     idempotency_key: IdempotencyKey
+    contact_phone: ContactPhone | None = None
 
 
 class SubmittedOrder(BaseModel):
+    order_id: str
     order_reference: str
     pharmacy_id: str
     pharmacy_name: str
     status: Literal["pending_pharmacy"]
+    fulfilment_status: Literal["local", "pending_send", "reserved"]
     payment_method: Literal["cod"]
     amount_due_piastres: int = Field(ge=0)
 
@@ -45,8 +52,9 @@ class ReadyQuoteLine(BaseModel):
 
 class ReadyQuoteGroup(BaseModel):
     pharmacy_id: str = Field(min_length=1)
+    pharmacy_local_id: str = Field(min_length=1)
     pharmacy_name: str = Field(min_length=1)
-    branch_id: str = Field(min_length=1)
+    branch_id: str | None = Field(default=None, min_length=1)
     fulfilment_method: Literal["pickup"]
     lines: list[ReadyQuoteLine] = Field(min_length=1, max_length=50)
     subtotal_piastres: int = Field(strict=True, ge=0)
@@ -81,11 +89,13 @@ class ReadyQuoteSnapshot(BaseModel):
             raise ValueError("Checkout total does not match the pharmacy totals.")
         return self
 
+
 class CheckoutHistoryItem(BaseModel):
     checkout_reference: str
     created_at: datetime
     currency: Literal["EGP"]
     original_total_piastres: int = Field(ge=0)
+
 
 class TrackedCodPayment(BaseModel):
     status: Literal["uncollected", "collected", "not_due", "unknown"]
@@ -94,14 +104,17 @@ class TrackedCodPayment(BaseModel):
     receipt_reference: str | None = None
     collected_at: datetime | None = None
 
+
 class TrackedPharmacyOrder(BaseModel):
     order_reference: str
     pharmacy_id: str
     pharmacy_name: str
     status: str
+    fulfilment_status: str
     original_total_piastres: int = Field(ge=0)
+    rejection_message: str | None = None
     cod: TrackedCodPayment
+
 
 class CheckoutTrackingResponse(CheckoutHistoryItem):
     orders: list[TrackedPharmacyOrder]
-    

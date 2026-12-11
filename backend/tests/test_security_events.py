@@ -15,8 +15,8 @@ from security.event_schema import ALLOWED_DETAIL_KEYS, EVENT_TYPES, classify_rou
 from tests.conftest import PASSWORD, PDF, auth, login, last_request_events, png_bytes, register, stored_events, types
 from tests.test_authorization import full_setup, make_admin, setup_pharmacy, upload
 
-DIABETES = {"age": 40, "bmi": 25, "hypertension": 0, "heart_disease": 0, "smoking_history": 0,
-            "HbA1c_level": 5, "blood_glucose_level": 100, "gender": 1}
+from tests.test_diabetes_v2 import lab
+DIABETES = lab()
 
 
 def by_type(events, t):
@@ -30,7 +30,7 @@ def test_acceptance_login_prediction_denied_access_are_correlated(client):
     register(client, "pa@x.com"); register(client, "pb@x.com")
     r_login = login(client, "pa@x.com")
     h = {"Authorization": "Bearer " + r_login.json()["access_token"]}
-    r_pred = client.post("/predict-diabetes", headers=h, json=DIABETES)
+    r_pred = client.post("/v2/assessments/diabetes/laboratory", headers=h, json=DIABETES)
 
     # a second patient owns a prescription; patient A tries to read it (BOLA)
     owner_h, _, _, pid, bid = full_setup(client)
@@ -81,7 +81,7 @@ def test_no_sensitive_content_in_any_event(client):
     sid = database.sessions_collection.find_one({})["session_id"]
     h = {"Authorization": f"Bearer {token}"}
 
-    client.post("/predict-diabetes", headers=h, json={**DIABETES, "HbA1c_level": 7.77777})
+    client.post("/v2/assessments/diabetes/laboratory", headers=h, json=lab(7.77777))
     client.post("/predict-skin-defense", headers=h, files={"file": ("MY_PRIVATE_SCAN_name.png", png_bytes(), "image/png")})
     client.post("/save-history", headers=h, json={"condition": "SecretDiagnosisXYZ", "notes": "very private notes"})
     client.get("/history", headers=h)
@@ -185,7 +185,7 @@ def test_inference_outcomes(client, monkeypatch):
     h, _ = auth(client, "a@x.com")
 
     ok = client.post("/predict-kidney", headers=h, json={})            # stubbed model; payload validity irrelevant to events
-    ok = client.post("/predict-diabetes", headers=h, json=DIABETES)
+    ok = client.post("/v2/assessments/diabetes/laboratory", headers=h, json=DIABETES)
     assert "inference.completed" in types(last_request_events(ok))
 
     bad = client.post("/predict", headers=h, files={"file": ("a.png", b"MZ not an image", "image/png")})
@@ -202,8 +202,8 @@ def test_inference_outcomes(client, monkeypatch):
 
     def boom(*a, **k):
         raise RuntimeError("model exploded /secret/path")
-    monkeypatch.setattr(app_module, "predict_diabetes", boom)
-    fail = client.post("/predict-diabetes", headers=h, json=DIABETES)
+    monkeypatch.setattr("routers.diabetes.interpret", boom)
+    fail = client.post("/v2/assessments/diabetes/laboratory", headers=h, json=DIABETES)
     assert fail.status_code == 500
     assert "inference.failed" in types(last_request_events(fail))
     assert "secret/path" not in json.dumps(stored_events(), default=str)
@@ -223,7 +223,7 @@ def test_skin_defense_model_route_is_recorded_separately(client, monkeypatch):
 
 def test_rate_limit_is_recorded(client):
     h, _ = auth(client, "a@x.com")
-    resp = [client.post("/predict-diabetes", headers=h, json=DIABETES) for _ in range(22)]
+    resp = [client.post("/v2/assessments/diabetes/laboratory", headers=h, json=DIABETES) for _ in range(22)]
     assert resp[20].status_code == 429
     ev = last_request_events(resp[20])
     assert types(ev) == ["inference.request", "resource.rate_limited"]               # no inference.* record for a blocked call
@@ -298,7 +298,7 @@ def test_inventory_and_pharmacy_domain_events(client):
 
 def test_history_and_prescription_workflow_events(client):
     h, _ = auth(client, "a@x.com")
-    client.post("/predict-diabetes", headers=h, json=DIABETES)
+    client.post("/v2/assessments/diabetes/laboratory", headers=h, json=DIABETES)
     r = client.get("/history", headers=h)
     ev = by_type(last_request_events(r), "history.read.allowed")[0]
     assert ev["rule_id"] == "HIST-01" and ev["target_relation"] == "self" and ev["details"]["record_count"] == 1
@@ -373,7 +373,7 @@ def test_logging_failure_never_breaks_a_request(client, monkeypatch):
         def emit(self, doc): raise RuntimeError("storage exploded")
     monkeypatch.setattr(lm, "get_sink", lambda: Broken())
     h, _ = auth(client, "a@x.com")
-    assert client.post("/predict-diabetes", headers=h, json=DIABETES).status_code == 200
+    assert client.post("/v2/assessments/diabetes/laboratory", headers=h, json=DIABETES).status_code == 200
     assert client.get("/history", headers=h).status_code == 200
 
 
@@ -478,7 +478,7 @@ def test_app_with_the_async_sink_stores_everything(client, tmp_path):
     try:
         h, _ = auth(client, "a@x.com")
         for _ in range(15):
-            client.post("/predict-diabetes", headers=h, json=DIABETES)
+            client.post("/v2/assessments/diabetes/laboratory", headers=h, json=DIABETES)
         assert sink.flush(5)
         evs = list(database.security_events_collection.find({"event_type": "inference.completed"}))
         assert len(evs) == 15
