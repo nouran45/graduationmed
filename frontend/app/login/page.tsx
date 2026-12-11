@@ -21,7 +21,7 @@ function destination(role: string) {
   if (role === 'admin') return '/admin';
   if (['pharmacy_owner', 'pharmacist', 'pharmacy_staff'].includes(role)) return '/pharmacy/portal';
   const next = new URLSearchParams(window.location.search).get('next');
-  return next && patientDestinations.has(next) ? next : '/dashboard';
+  return next && patientDestinations.has(next) ? next : '/';
 }
 
 export default function LoginPage() {

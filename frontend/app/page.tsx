@@ -1,16 +1,21 @@
+
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 
 import {
+  Activity,
   ArrowRight,
   BadgeCheck,
   Brain,
+  Check,
   CheckCircle,
+  ChevronDown,
   ChevronRight,
   FlaskConical,
   HeartPulse,
+  LockKeyhole,
   PackageCheck,
   ScanLine,
   ShieldCheck,
@@ -22,23 +27,48 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Logo } from "@/components/logo"
-import { TestimonialCard } from "@/components/testimonial-card"
 import { AuthStateHandler } from "@/components/auth-state-handler"
 
 import { SearchBox } from "@/components/pharmacy/search-box"
 import { ProductRow } from "@/components/pharmacy/product-carousel"
 import { ProductImage } from "@/components/pharmacy/product-card"
 import { Reveal, CountUp, Marquee, MotionStyles } from "@/components/pharmacy/motion"
-import { fetchCategories, fetchDiscounts, getKnownPharmacies } from "@/lib/pharmacy/api"
+
 import {
-  categoryIcon, categoryKeyOf, categoryNameOf, friendlyCategory, hue, isRealProduct, sortCategories,
+  fetchCategories,
+  fetchDiscounts,
+  getKnownPharmacies,
+} from "@/lib/pharmacy/api"
+
+import {
+  categoryIcon,
+  categoryKeyOf,
+  categoryNameOf,
+  friendlyCategory,
+  hue,
+  isRealProduct,
+  sortCategories,
 } from "@/lib/pharmacy/categories"
-import { useAsync, useInView, useProductFeed } from "@/lib/pharmacy/hooks"
-import { formatEGP, groupProducts, productHref, savingsPct } from "@/lib/pharmacy/marketplace"
+
+import {
+  useAsync,
+  useInView,
+  useProductFeed,
+} from "@/lib/pharmacy/hooks"
+
+import {
+  formatEGP,
+  groupProducts,
+  productHref,
+  savingsPct,
+} from "@/lib/pharmacy/marketplace"
+
 import type { MarketProduct } from "@/lib/pharmacy/types"
 
 /* =========================================================
-   STATIC CONTENT (health tools only — all pharmacy data is live)
+   STATIC CONTENT
+   Health tool information is static.
+   Pharmacy information comes from the live API.
 ========================================================= */
 
 const assessmentServices = [
@@ -87,35 +117,41 @@ const steps = [
     number: "03",
     title: "Understand your next step",
     description:
-      "Review your results and use the available information to have a more informed conversation with a healthcare professional.",
+      "Review your results and use the information to have a more informed conversation with a healthcare professional.",
     icon: CheckCircle,
   },
 ]
 
-const testimonials = [
+const faqs = [
   {
-    name: "Sarah Johnson",
-    role: "Platform User",
-    content:
-      "The assessment interface was simple to use and made it much easier for me to understand the information I entered.",
-    rating: 5,
-    avatar: "/placeholder.svg?height=60&width=60",
+    question: "What is ShifAI?",
+    answer:
+      "ShifAI is a digital healthcare platform that brings AI-assisted health assessment tools and online pharmacy services together in one place.",
   },
   {
-    name: "Michael Chen",
-    role: "Platform User",
-    content:
-      "I liked having the different assessment tools available in one place instead of using several separate platforms.",
-    rating: 5,
-    avatar: "/placeholder.svg?height=60&width=60",
+    question: "Can ShifAI diagnose a medical condition?",
+    answer:
+      "No. ShifAI provides informational, AI-assisted screening and assessment results. These results are not a medical diagnosis and should not replace advice from a qualified healthcare professional.",
   },
   {
-    name: "Lisa Rodriguez",
-    role: "Healthcare Professional",
-    content:
-      "The platform presents complex health information in a much more accessible and organized way.",
-    rating: 5,
-    avatar: "/placeholder.svg?height=60&width=60",
+    question: "What health assessments are available?",
+    answer:
+      "You can explore symptom checking, X-ray analysis, and laboratory assessments. Additional specialized health assessment tools may also be available through the platform.",
+  },
+  {
+    question: "Can I compare pharmacy prices?",
+    answer:
+      "Yes. The online pharmacy lets you browse available products and compare prices reported by participating pharmacies. Product availability and prices may change, so confirm details with the pharmacy before purchasing.",
+  },
+  {
+    question: "Are pharmacy prices updated in real time?",
+    answer:
+      "Pharmacy product information is supplied through the platform's synchronization services. The displayed information reflects the latest data received from participating pharmacies and may not represent their current shelf availability.",
+  },
+  {
+    question: "Is ShifAI an emergency medical service?",
+    answer:
+      "No. ShifAI is not an emergency service. If you experience severe or urgent symptoms, seek immediate medical attention instead of relying on an online assessment.",
   },
 ]
 
@@ -124,49 +160,85 @@ const testimonials = [
 ========================================================= */
 
 export default function Home() {
-  /* ---------- live pharmacy data (PharmaSync via /api/pharmacy/*) ---------- */
-  const categories = useAsync((s) => fetchCategories(undefined, s), "home-categories")
-  const discounts = useAsync((s) => fetchDiscounts({ limit: 66 }, s), "home-discounts")
+  /* ---------- Live pharmacy data ---------- */
+
+  const categories = useAsync(
+    (signal) => fetchCategories(undefined, signal),
+    "home-categories"
+  )
+
+  const discounts = useAsync(
+    (signal) => fetchDiscounts({ limit: 66 }, signal),
+    "home-discounts"
+  )
+
+  const feed = useProductFeed({}, 132)
+
   const deals = useMemo(
     () =>
       groupProducts(discounts.data?.items ?? [])
-        .filter((p) => p.maxDiscount && isRealProduct(p))
-        .sort((a, b) => (b.maxDiscount ?? 0) - (a.maxDiscount ?? 0)),
+        .filter((product) => product.maxDiscount && isRealProduct(product))
+        .sort(
+          (a, b) =>
+            (b.maxDiscount ?? 0) - (a.maxDiscount ?? 0)
+        ),
     [discounts.data]
   )
-  const feed = useProductFeed({}, 132)
-  const sample = useMemo(() => feed.groups.filter(isRealProduct), [feed.groups])
-  const cats = useMemo(() => sortCategories(categories.data ?? []), [categories.data])
 
-  // Read client-only cache after mount so server and client markup match (avoids hydration errors).
+  const sample = useMemo(
+    () => feed.groups.filter(isRealProduct),
+    [feed.groups]
+  )
+
+  const cats = useMemo(
+    () => sortCategories(categories.data ?? []),
+    [categories.data]
+  )
+
   const [pharmacyCount, setPharmacyCount] = useState(0)
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
+
+  // Read client-only cache after mount to avoid hydration mismatches.
   useEffect(() => {
     setPharmacyCount(getKnownPharmacies().length)
   }, [feed.items])
+
   const topPicks = useMemo(
     () =>
       sample
-        .filter((p) => p.bestOffer?.price != null)
+        .filter((product) => product.bestOffer?.price != null)
         .sort(
           (a, b) =>
-            Number(b.availability.status === "in_stock") - Number(a.availability.status === "in_stock") ||
+            Number(b.availability.status === "in_stock") -
+            Number(a.availability.status === "in_stock") ||
             b.offerCount - a.offerCount
         ),
     [sample]
   )
+
   const showcase = useMemo(
-    () => sample.filter((p) => p.offerCount > 1 && savingsPct(p) >= 1).sort((a, b) => savingsPct(b) - savingsPct(a))[0],
+    () =>
+      sample
+        .filter(
+          (product) =>
+            product.offerCount > 1 && savingsPct(product) >= 1
+        )
+        .sort((a, b) => savingsPct(b) - savingsPct(a))[0],
     [sample]
   )
 
-  // Show real discounts when there are any; otherwise fall back to real top picks.
   const spotlight = deals.length > 0 ? deals : topPicks
-  const spotlightLoading = deals.length > 0 ? false : discounts.loading || feed.loading
+
+  const spotlightLoading =
+    deals.length > 0 ? false : discounts.loading || feed.loading
 
   const footerPharmacyLinks: [string, string][] = [
     ["Pharmacy Home", "/pharmacy"],
     ...cats.slice(0, 3).map(
-      (c): [string, string] => [friendlyCategory(categoryNameOf(c)), `/pharmacy/category/${encodeURIComponent(categoryKeyOf(c))}`]
+      (category): [string, string] => [
+        friendlyCategory(categoryNameOf(category)),
+        `/pharmacy/category/${encodeURIComponent(categoryKeyOf(category))}`,
+      ]
     ),
     ["Deals & Offers", "/pharmacy#deals"],
   ]
@@ -178,22 +250,52 @@ export default function Home() {
       {/* =====================================================
           HEADER
       ===================================================== */}
+
       <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-xl">
         <div className="container">
-          <div className="flex h-[68px] items-center justify-between">
+          <div className="flex h-[72px] items-center justify-between gap-5">
             <Logo />
 
-            <nav className="hidden items-center gap-7 lg:flex">
-              <Link href="/" className="text-sm font-semibold text-primary">Home</Link>
-              <Link href="/symptom-checker" className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary">Symptom Checker</Link>
-              <Link href="/x-ray" className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary">X-ray</Link>
-              <Link href="/lab-assessments" className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary">Lab Assessments</Link>
-              <Link href="/pharmacy" className="flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-secondary">
+            <nav
+              aria-label="Main navigation"
+              className="hidden items-center gap-7 lg:flex"
+            >
+              <Link
+                href="/"
+                aria-current="page"
+                className="text-sm font-bold text-primary"
+              >
+                Home
+              </Link>
+
+              <Link
+                href="/health-assessments"
+                className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary"
+              >
+                Health Assessments
+              </Link>
+
+              <Link
+                href="/pharmacy"
+                className="flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-secondary"
+              >
                 <ShoppingBag className="h-4 w-4" />
                 Pharmacy
               </Link>
-              <Link href="/services" className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary">Services</Link>
-              <Link href="/about" className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary">About</Link>
+
+              <Link
+                href="/services"
+                className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary"
+              >
+                Services
+              </Link>
+
+              <Link
+                href="/about"
+                className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary"
+              >
+                About
+              </Link>
             </nav>
 
             <div className="flex items-center">
@@ -207,46 +309,63 @@ export default function Home() {
         {/* =====================================================
             HERO
         ===================================================== */}
-        <section className="relative overflow-hidden bg-secondary">
-          <div className="mc-float-slow pointer-events-none absolute right-[-180px] top-[-220px] h-[520px] w-[520px] rounded-full bg-primary/[0.1] blur-3xl" />
-          <div className="pointer-events-none absolute bottom-[-260px] left-[-160px] h-[420px] w-[420px] rounded-full bg-primary/[0.06] blur-3xl" />
+
+        <section className="relative isolate overflow-hidden bg-secondary">
+          <div className="mc-float-slow pointer-events-none absolute -right-44 -top-48 h-[560px] w-[560px] rounded-full bg-primary/[0.12] blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-64 -left-40 h-[480px] w-[480px] rounded-full bg-primary/[0.07] blur-3xl" />
 
           <div className="container relative">
-            <div className="grid min-h-[570px] items-center gap-12 py-14 lg:grid-cols-[1.05fr_0.95fr] lg:py-16">
-              {/* LEFT */}
-              <div className="max-w-[650px]">
+            <div className="grid min-h-[600px] items-center gap-14 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
+              {/* Hero copy */}
+
+              <div className="max-w-[660px]">
                 <Reveal>
-                  <div className="mb-6 flex items-center gap-2">
-                    <span className="h-px w-8 bg-primary" />
-                    <span className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Intelligent healthcare</span>
+                  <div className="mb-7 inline-flex items-center gap-2.5 rounded-full border border-primary/20 bg-primary/10 px-4 py-2">
+                    <Sparkles className="h-3.5 w-3.5 text-primary" />
+                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+                      Intelligent healthcare
+                    </span>
                   </div>
                 </Reveal>
 
                 <Reveal delay={80}>
-                  <h1 className="text-[46px] font-semibold leading-[1.05] tracking-[-0.035em] text-white sm:text-[56px] lg:text-[64px]">
+                  <h1 className="text-[44px] font-bold leading-[1.07] tracking-[-0.045em] text-white sm:text-[56px] lg:text-[66px]">
                     Healthcare that
                     <br />
-                    <span className="text-primary">understands you.</span>
+                    <span className="text-primary">
+                      understands you.
+                    </span>
                   </h1>
                 </Reveal>
 
                 <Reveal delay={160}>
-                  <p className="mt-6 max-w-[540px] text-base leading-7 text-gray-300 sm:text-[17px]">
-                    ShifAI brings AI-powered health assessments, medical image analysis, laboratory insights, and
-                    live pharmacy prices together in one simple healthcare experience.
+                  <p className="mt-7 max-w-[550px] text-base leading-8 text-gray-300 sm:text-[17px]">
+                    ShifAI brings AI-assisted health assessments, medical
+                    image analysis, laboratory insights, and pharmacy price
+                    comparison together in one connected healthcare
+                    experience.
                   </p>
                 </Reveal>
 
                 <Reveal delay={240}>
-                  <div className="mt-8 flex flex-wrap gap-3">
-                    <Button asChild size="lg" className="h-12 rounded-lg bg-primary px-6 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 hover:bg-primary/90">
+                  <div className="mt-9 flex flex-wrap gap-3">
+                    <Button
+                      asChild
+                      size="lg"
+                      className="h-12 rounded-xl bg-primary px-6 text-sm font-bold text-white shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5 hover:bg-primary/90"
+                    >
                       <Link href="/symptom-checker">
                         Start an Assessment
                         <ArrowRight className="ml-2 h-4 w-4" />
                       </Link>
                     </Button>
 
-                    <Button asChild size="lg" variant="outline" className="h-12 rounded-lg border-white/15 bg-transparent px-6 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 hover:bg-white hover:text-secondary">
+                    <Button
+                      asChild
+                      size="lg"
+                      variant="outline"
+                      className="h-12 rounded-xl border-white/20 bg-transparent px-6 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-white hover:text-secondary"
+                    >
                       <Link href="/pharmacy">
                         <ShoppingBag className="mr-2 h-4 w-4" />
                         Visit Pharmacy
@@ -256,72 +375,140 @@ export default function Home() {
                 </Reveal>
 
                 <Reveal delay={320}>
-                  <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-gray-400">
-                    <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />Secure platform</div>
-                    <div className="flex items-center gap-2"><Brain className="h-4 w-4 text-primary" />AI-assisted insights</div>
-                    <div className="flex items-center gap-2"><PackageCheck className="h-4 w-4 text-primary" />Live pharmacy prices</div>
+                  <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium text-gray-400">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="h-4 w-4 text-primary" />
+                      Secure platform
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Brain className="h-4 w-4 text-primary" />
+                      AI-assisted insights
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <PackageCheck className="h-4 w-4 text-primary" />
+                      Pharmacy price comparison
+                    </div>
                   </div>
                 </Reveal>
               </div>
 
-              {/* RIGHT */}
-              <Reveal delay={200} y={32}>
-                <div className="relative mx-auto w-full max-w-[500px] lg:ml-auto">
-                  <div className="mc-float-slow relative rounded-[28px] border border-white/10 bg-white/[0.045] p-5 shadow-2xl backdrop-blur-sm">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              {/* Hero dashboard visual */}
+
+              <Reveal delay={180} y={32}>
+                <div className="relative mx-auto w-full max-w-[510px] lg:ml-auto">
+                  <div className="mc-float-slow relative rounded-[30px] border border-white/10 bg-white/[0.045] p-5 shadow-2xl backdrop-blur-sm sm:p-6">
+                    <div className="flex items-center justify-between border-b border-white/10 pb-5">
                       <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">ShifAI</p>
-                        <p className="mt-1 text-sm font-medium text-white">Your health overview</p>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500">
+                          SHIFAI HEALTH HUB
+                        </p>
+                        <p className="mt-1.5 text-sm font-semibold text-white">
+                          Your health overview
+                        </p>
                       </div>
 
-                      <div className="flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5">
+                      <div className="flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5">
                         <span className="relative flex h-2 w-2">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
                           <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
                         </span>
-                        <span className="text-[10px] font-medium text-primary">Connected</span>
+                        <span className="text-[10px] font-semibold text-primary">
+                          Connected
+                        </span>
                       </div>
                     </div>
 
-                    <div className="mt-5 rounded-2xl bg-white p-5">
+                    <div className="mt-5 rounded-2xl bg-white p-5 sm:p-6">
                       <div className="flex items-start justify-between">
                         <div>
-                          <p className="text-xs font-medium text-gray-400">Health tools</p>
-                          <h3 className="mt-1.5 text-xl font-semibold tracking-tight text-secondary">Explore your health</h3>
+                          <p className="text-xs font-medium text-gray-400">
+                            Your digital health workspace
+                          </p>
+                          <h3 className="mt-1.5 text-xl font-bold tracking-tight text-secondary">
+                            Explore your health
+                          </h3>
                         </div>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
                           <HeartPulse className="h-5 w-5 text-primary" />
                         </div>
                       </div>
 
-                      <div className="mt-6 grid grid-cols-3 gap-2">
+                      <div className="mt-6 grid grid-cols-3 gap-2.5">
                         {[
-                          { href: "/symptom-checker", icon: HeartPulse, title: "Symptoms", sub: "Check" },
-                          { href: "/x-ray", icon: ScanLine, title: "X-ray", sub: "Analyze" },
-                          { href: "/lab-assessments", icon: FlaskConical, title: "Labs", sub: "Assess" },
-                        ].map(({ href, icon: Icon, title, sub }) => (
-                          <Link key={href} href={href} className="group rounded-xl border border-gray-100 p-3 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:bg-primary/[0.03]">
-                            <Icon className="h-4 w-4 text-primary transition-transform group-hover:scale-110" />
-                            <p className="mt-3 text-[11px] font-semibold text-secondary">{title}</p>
-                            <p className="mt-1 text-[9px] text-gray-400">{sub}</p>
+                          {
+                            href: "/symptom-checker",
+                            icon: HeartPulse,
+                            title: "Symptoms",
+                            subtitle: "Check",
+                          },
+                          {
+                            href: "/x-ray",
+                            icon: ScanLine,
+                            title: "X-ray",
+                            subtitle: "Analyze",
+                          },
+                          {
+                            href: "/lab-assessments",
+                            icon: FlaskConical,
+                            title: "Laboratory",
+                            subtitle: "Assess",
+                          },
+                        ].map(({ href, icon: Icon, title, subtitle }) => (
+                          <Link
+                            key={href}
+                            href={href}
+                            className="group rounded-xl border border-gray-100 p-3 transition-all hover:-translate-y-1 hover:border-primary/30 hover:bg-primary/[0.035]"
+                          >
+                            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+                              <Icon className="h-4 w-4 text-primary transition-transform group-hover:scale-110" />
+                            </div>
+
+                            <p className="mt-3 text-[11px] font-bold text-secondary">
+                              {title}
+                            </p>
+
+                            <p className="mt-1 text-[10px] text-gray-400">
+                              {subtitle}
+                            </p>
                           </Link>
                         ))}
                       </div>
+
+                      <Link
+                        href="/health-assessments"
+                        className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4 text-xs font-bold text-primary"
+                      >
+                        Explore all health tools
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
                     </div>
 
-                    <Link href="/pharmacy" className="group mt-3 flex items-center justify-between rounded-2xl bg-primary p-4 transition-all hover:bg-primary/90">
+                    <Link
+                      href="/pharmacy"
+                      className="group mt-3 flex items-center justify-between rounded-2xl bg-primary p-4 transition-all hover:bg-primary/90"
+                    >
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
                           <ShoppingBag className="h-5 w-5 text-white" />
                         </div>
+
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/60">Online pharmacy</p>
-                          <p className="mt-1 text-sm font-semibold text-white">
-                            {pharmacyCount > 0 ? `Compare prices across ${pharmacyCount} pharmacies` : "Healthcare essentials in one place"}
+                          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/65">
+                            Online pharmacy
+                          </p>
+
+                          <p className="mt-1 text-sm font-bold text-white">
+                            {pharmacyCount > 0
+                              ? `Compare prices across ${pharmacyCount} pharmacies`
+                              : "Healthcare essentials in one place"}
                           </p>
                         </div>
                       </div>
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10">
+
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
                         <ArrowRight className="h-4 w-4 text-white transition-transform group-hover:translate-x-1" />
                       </div>
                     </Link>
@@ -330,21 +517,31 @@ export default function Home() {
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">
                         <Sparkles className="h-4 w-4 text-primary" />
                       </div>
+
                       <div>
-                        <p className="text-xs font-semibold text-white">ShifAI Assistant</p>
-                        <p className="mt-0.5 text-[10px] text-gray-500">Helping you navigate your healthcare journey</p>
+                        <p className="text-xs font-bold text-white">
+                          The ShifAI experience
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-gray-400">
+                          Health insights and pharmacy access, connected.
+                        </p>
                       </div>
                     </div>
                   </div>
 
                   <div className="mc-float pointer-events-none absolute -bottom-5 -left-5 hidden rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-xl sm:block">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
                         <BadgeCheck className="h-4 w-4 text-primary" />
                       </div>
+
                       <div>
-                        <p className="text-[10px] font-semibold text-secondary">Real pharmacy data</p>
-                        <p className="text-[9px] text-gray-400">Prices & stock, side by side</p>
+                        <p className="text-[10px] font-bold text-secondary">
+                          Pharmacy comparison
+                        </p>
+                        <p className="text-[9px] text-gray-400">
+                          Prices and availability together
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -357,19 +554,27 @@ export default function Home() {
         {/* =====================================================
             LIVE CATEGORY TICKER
         ===================================================== */}
+
         {cats.length > 0 && (
-          <section className="border-b border-gray-100 bg-white py-4" aria-label="Pharmacy categories">
+          <section
+            className="border-b border-gray-100 bg-white py-4"
+            aria-label="Pharmacy categories"
+          >
             <div className="container flex items-center gap-4">
-              <span className="hidden shrink-0 text-xs font-bold uppercase tracking-[0.16em] text-gray-400 sm:block">In the pharmacy</span>
+              <span className="hidden shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400 sm:block">
+                Explore pharmacy
+              </span>
+
               <div className="min-w-0 flex-1">
                 <Marquee>
-                  {cats.map((c) => {
-                    const raw = categoryNameOf(c)
+                  {cats.map((category) => {
+                    const raw = categoryNameOf(category)
                     const Icon = categoryIcon(raw)
+
                     return (
                       <Link
-                        key={categoryKeyOf(c)}
-                        href={`/pharmacy/category/${encodeURIComponent(categoryKeyOf(c))}`}
+                        key={categoryKeyOf(category)}
+                        href={`/pharmacy/category/${encodeURIComponent(categoryKeyOf(category))}`}
                         className="flex shrink-0 items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-secondary transition-colors hover:border-primary hover:text-primary"
                       >
                         <Icon className="h-3.5 w-3.5 text-primary" />
@@ -386,12 +591,33 @@ export default function Home() {
         {/* =====================================================
             PLATFORM INTRO
         ===================================================== */}
+
         <section className="border-b border-gray-100 bg-white">
-          <div className="container py-9">
+          <div className="container py-10">
             <div className="grid gap-8 md:grid-cols-3 md:divide-x md:divide-gray-100">
-              <Reveal><PlatformPoint number="01" title="Assess" description="Use AI-powered tools to explore symptoms, laboratory information and medical images." /></Reveal>
-              <Reveal delay={100}><PlatformPoint number="02" title="Understand" description="Receive clear, accessible results that help you better understand your health information." /></Reveal>
-              <Reveal delay={200}><PlatformPoint number="03" title="Access" description="Move from digital health tools to real pharmacy products, prices and availability." /></Reveal>
+              <Reveal>
+                <PlatformPoint
+                  number="01"
+                  title="Assess"
+                  description="Explore symptoms, laboratory information and medical images with AI-assisted tools."
+                />
+              </Reveal>
+
+              <Reveal delay={100}>
+                <PlatformPoint
+                  number="02"
+                  title="Understand"
+                  description="Receive accessible assessment results that help you better understand your health information."
+                />
+              </Reveal>
+
+              <Reveal delay={200}>
+                <PlatformPoint
+                  number="03"
+                  title="Access"
+                  description="Connect your digital healthcare experience with real pharmacy products and price comparisons."
+                />
+              </Reveal>
             </div>
           </div>
         </section>
@@ -399,7 +625,11 @@ export default function Home() {
         {/* =====================================================
             HEALTH ASSESSMENTS
         ===================================================== */}
-        <section className="bg-white py-20 md:py-24">
+
+        <section
+          id="assessments"
+          className="scroll-mt-24 bg-white py-20 md:py-28"
+        >
           <div className="container">
             <Reveal>
               <SectionHeading
@@ -410,23 +640,42 @@ export default function Home() {
             </Reveal>
 
             <div className="mt-12 grid gap-5 lg:grid-cols-3">
-              {assessmentServices.map((service, i) => {
+              {assessmentServices.map((service, index) => {
                 const Icon = service.icon
+
                 return (
-                  <Reveal key={service.title} delay={i * 110} className="h-full">
-                    <Link href={service.href} className="group block h-full">
+                  <Reveal
+                    key={service.title}
+                    delay={index * 110}
+                    className="h-full"
+                  >
+                    <Link
+                      href={service.href}
+                      className="group block h-full"
+                    >
                       <article className="relative h-full overflow-hidden rounded-2xl border border-gray-200 bg-white p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-xl">
-                        <div className="pointer-events-none absolute right-0 top-0 h-28 w-28 rounded-full bg-primary/[0.04] blur-2xl transition-all group-hover:bg-primary/[0.1]" />
+                        <div className="pointer-events-none absolute -right-5 -top-5 h-32 w-32 rounded-full bg-primary/[0.045] blur-2xl transition-all group-hover:bg-primary/[0.12]" />
+
                         <div className="relative">
                           <div className="flex items-start justify-between gap-4">
-                            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 transition-transform duration-300 group-hover:scale-110">
-                              <Icon className="h-6 w-6 text-primary" />
+                            <div className="flex h-13 w-13 items-center justify-center rounded-xl bg-primary/10 p-3 transition-transform duration-300 group-hover:scale-110">
+                              <Icon className="h-7 w-7 text-primary" />
                             </div>
-                            <span className="rounded-full bg-gray-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500">{service.label}</span>
+
+                            <span className="rounded-full bg-gray-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                              {service.label}
+                            </span>
                           </div>
-                          <h3 className="mt-7 text-xl font-bold text-secondary">{service.title}</h3>
-                          <p className="mt-3 text-sm leading-7 text-gray-600">{service.description}</p>
-                          <div className="mt-7 flex items-center text-sm font-semibold text-primary">
+
+                          <h3 className="mt-7 text-xl font-bold text-secondary">
+                            {service.title}
+                          </h3>
+
+                          <p className="mt-3 text-sm leading-7 text-gray-600">
+                            {service.description}
+                          </p>
+
+                          <div className="mt-7 flex items-center text-sm font-bold text-primary">
                             Explore assessment
                             <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
                           </div>
@@ -437,13 +686,37 @@ export default function Home() {
                 )
               })}
             </div>
+
+            <Reveal delay={250}>
+              <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-gray-100 bg-gray-50 p-6 sm:flex-row">
+                <div>
+                  <h3 className="font-bold text-secondary">
+                    Looking for more health tools?
+                  </h3>
+                  <p className="mt-1 text-sm text-gray-500">
+                    Explore the full range of ShifAI health assessments.
+                  </p>
+                </div>
+
+                <Button asChild variant="outline" className="border-gray-300 bg-white text-secondary hover:border-primary hover:text-primary">
+                  <Link href="/health-assessments">
+                    View all assessments
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            </Reveal>
           </div>
         </section>
 
         {/* =====================================================
-            PHARMACY FEATURE (live)
+            PHARMACY FEATURE — LIVE DATA
         ===================================================== */}
-        <section id="pharmacy" className="overflow-hidden bg-[#f6faf8] py-20 md:py-28">
+
+        <section
+          id="pharmacy"
+          className="overflow-hidden bg-[#f6faf8] py-20 md:py-28"
+        >
           <div className="container">
             <div className="grid items-center gap-14 lg:grid-cols-[0.9fr_1.1fr]">
               <div>
@@ -457,36 +730,51 @@ export default function Home() {
                 <Reveal delay={80}>
                   <h2 className="max-w-xl text-4xl font-bold leading-tight tracking-tight text-secondary md:text-5xl">
                     Your healthcare journey,
-                    <span className="block text-primary">now connected to your pharmacy.</span>
+                    <span className="block text-primary">
+                      now connected to your pharmacy.
+                    </span>
                   </h2>
                 </Reveal>
 
                 <Reveal delay={160}>
                   <p className="mt-6 max-w-xl text-base leading-8 text-gray-600">
-                    Search any medicine and see its price and availability at every partner pharmacy — so you can choose
-                    the one that suits you best.
+                    Search healthcare products and medicines, compare
+                    prices reported by participating pharmacies, and
+                    explore available options in one convenient place.
                   </p>
                 </Reveal>
 
                 <Reveal delay={240}>
                   <div className="mt-8 max-w-xl">
-                    <SearchBox large placeholder="Search medicines or scan a barcode number…" />
+                    <SearchBox
+                      large
+                      placeholder="Search medicines or scan a barcode number…"
+                    />
                   </div>
                 </Reveal>
 
                 {(pharmacyCount > 0 || cats.length > 0) && (
                   <Reveal delay={300}>
-                    <div className="mt-8 flex gap-10">
+                    <div className="mt-8 flex flex-wrap gap-10">
                       {pharmacyCount > 0 && (
                         <div>
-                          <p className="text-3xl font-bold text-secondary"><CountUp to={pharmacyCount} /></p>
-                          <p className="mt-0.5 text-xs text-gray-500">partner pharmacies</p>
+                          <p className="text-3xl font-bold text-secondary">
+                            <CountUp to={pharmacyCount} />
+                          </p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            partner pharmacies
+                          </p>
                         </div>
                       )}
+
                       {cats.length > 0 && (
                         <div>
-                          <p className="text-3xl font-bold text-secondary"><CountUp to={cats.length} /></p>
-                          <p className="mt-0.5 text-xs text-gray-500">product categories</p>
+                          <p className="text-3xl font-bold text-secondary">
+                            <CountUp to={cats.length} />
+                          </p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            product categories
+                          </p>
                         </div>
                       )}
                     </div>
@@ -495,13 +783,23 @@ export default function Home() {
 
                 <Reveal delay={360}>
                   <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                    <Button asChild size="lg" className="w-full bg-primary text-white shadow-lg shadow-primary/15 transition-transform hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto">
+                    <Button
+                      asChild
+                      size="lg"
+                      className="w-full bg-primary text-white shadow-lg shadow-primary/15 transition-transform hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto"
+                    >
                       <Link href="/pharmacy">
                         Explore Pharmacy
                         <ArrowRight className="ml-2 h-4 w-4" />
                       </Link>
                     </Button>
-                    <Button asChild size="lg" variant="outline" className="w-full border-gray-300 bg-white text-secondary transition-transform hover:-translate-y-0.5 hover:border-primary hover:text-primary sm:w-auto">
+
+                    <Button
+                      asChild
+                      size="lg"
+                      variant="outline"
+                      className="w-full border-gray-300 bg-white text-secondary transition-transform hover:-translate-y-0.5 hover:border-primary hover:text-primary sm:w-auto"
+                    >
                       <Link href="/pharmacy#deals">
                         View Offers
                         <Tag className="ml-2 h-4 w-4" />
@@ -512,6 +810,7 @@ export default function Home() {
               </div>
 
               {/* Live pharmacy panel */}
+
               <Reveal delay={150} y={32}>
                 <div className="relative">
                   <div className="pointer-events-none absolute -inset-5 rounded-[40px] bg-primary/[0.06] blur-2xl" />
@@ -519,62 +818,94 @@ export default function Home() {
                   <div className="relative rounded-[28px] border border-gray-200 bg-white p-5 shadow-2xl md:p-7">
                     <div className="flex items-center justify-between border-b border-gray-100 pb-5">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Pharmacy</p>
-                        <h3 className="mt-1 text-xl font-bold text-secondary">What are you looking for?</h3>
+                        <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                          Pharmacy
+                        </p>
+                        <h3 className="mt-1 text-xl font-bold text-secondary">
+                          What are you looking for?
+                        </h3>
                       </div>
+
                       <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
                         <ShoppingBag className="h-5 w-5 text-primary" />
                       </div>
                     </div>
 
                     <div className="mt-5 grid grid-cols-2 gap-3">
-                      {categories.loading
-                        ? Array.from({ length: 4 }, (_, i) => <div key={i} className="h-[116px] animate-pulse rounded-xl bg-gray-100" />)
-                        : cats.length > 0
-                          ? cats.slice(0, 4).map((c) => {
-                            const raw = categoryNameOf(c)
-                            const Icon = categoryIcon(raw)
-                            return (
-                              <Link
-                                key={categoryKeyOf(c)}
-                                href={`/pharmacy/category/${encodeURIComponent(categoryKeyOf(c))}`}
-                                className="group rounded-xl border border-gray-100 bg-gray-50 p-4 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:bg-primary/[0.03]"
-                              >
-                                <div className="flex items-center justify-between">
-                                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm">
-                                    <Icon className="h-4 w-4 text-primary" />
-                                  </div>
-                                  <ChevronRight className="h-4 w-4 text-gray-300 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+                      {categories.loading ? (
+                        Array.from({ length: 4 }, (_, index) => (
+                          <div
+                            key={index}
+                            className="h-[116px] animate-pulse rounded-xl bg-gray-100"
+                          />
+                        ))
+                      ) : cats.length > 0 ? (
+                        cats.slice(0, 4).map((category) => {
+                          const raw = categoryNameOf(category)
+                          const Icon = categoryIcon(raw)
+
+                          return (
+                            <Link
+                              key={categoryKeyOf(category)}
+                              href={`/pharmacy/category/${encodeURIComponent(categoryKeyOf(category))}`}
+                              className="group rounded-xl border border-gray-100 bg-gray-50 p-4 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:bg-primary/[0.03]"
+                            >
+                              <div className="flex items-center justify-between">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm">
+                                  <Icon className="h-4 w-4 text-primary" />
                                 </div>
-                                <p className="mt-4 text-sm font-bold text-secondary">{friendlyCategory(raw)}</p>
-                                <p className="mt-1 text-[11px] leading-5 text-gray-500">
-                                  {typeof c.pharmacy_count === "number" && c.pharmacy_count > 0 ? `At ${c.pharmacy_count} pharmacies` : "Browse products"}
-                                </p>
-                              </Link>
-                            )
-                          })
-                          : (
-                            <Link href="/pharmacy" className="col-span-2 rounded-xl border border-dashed border-gray-200 p-6 text-center text-sm font-semibold text-primary">
-                              Open the pharmacy to browse products
+
+                                <ChevronRight className="h-4 w-4 text-gray-300 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+                              </div>
+
+                              <p className="mt-4 text-sm font-bold text-secondary">
+                                {friendlyCategory(raw)}
+                              </p>
+
+                              <p className="mt-1 text-[11px] leading-5 text-gray-500">
+                                {typeof category.pharmacy_count === "number" &&
+                                  category.pharmacy_count > 0
+                                  ? `At ${category.pharmacy_count} pharmacies`
+                                  : "Browse products"}
+                              </p>
                             </Link>
-                          )}
+                          )
+                        })
+                      ) : (
+                        <Link
+                          href="/pharmacy"
+                          className="col-span-2 rounded-xl border border-dashed border-gray-200 p-6 text-center text-sm font-semibold text-primary"
+                        >
+                          Open the pharmacy to browse products
+                        </Link>
+                      )}
                     </div>
 
-                    <div className="mt-5 flex items-center justify-between rounded-xl bg-secondary px-4 py-4 text-white">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10">
+                    <div className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-secondary px-4 py-4 text-white">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10">
                           <Tag className="h-4 w-4 text-primary" />
                         </div>
-                        <div>
-                          <p className="text-xs font-semibold">
-                            {deals.length > 0 ? `${deals.length} products on offer right now` : "Prices differ between pharmacies"}
+
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold">
+                            {deals.length > 0
+                              ? `${deals.length} products on offer`
+                              : "Prices differ between pharmacies"}
                           </p>
-                          <p className="text-[10px] text-gray-400">
-                            {deals.length > 0 ? "Reduced prices from our pharmacies" : "Compare before you choose"}
+
+                          <p className="mt-1 text-[10px] text-gray-400">
+                            {deals.length > 0
+                              ? "Reduced prices reported by pharmacies"
+                              : "Compare before you choose"}
                           </p>
                         </div>
                       </div>
-                      <Link href={deals.length > 0 ? "/pharmacy#deals" : "/pharmacy"} className="text-xs font-semibold text-primary hover:underline">
+
+                      <Link
+                        href={deals.length > 0 ? "/pharmacy#deals" : "/pharmacy"}
+                        className="shrink-0 text-xs font-bold text-primary hover:underline"
+                      >
                         {deals.length > 0 ? "View deals" : "Compare"}
                       </Link>
                     </div>
@@ -589,11 +920,16 @@ export default function Home() {
                           <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-green-500" />
                         </span>
                       </div>
+
                       <div>
                         <p className="text-xs font-bold text-secondary">
-                          {pharmacyCount > 0 ? `${pharmacyCount} pharmacies connected` : "Multiple pharmacies"}
+                          {pharmacyCount > 0
+                            ? `${pharmacyCount} pharmacies connected`
+                            : "Partner pharmacies"}
                         </p>
-                        <p className="mt-0.5 text-[10px] text-gray-500">Live from the pharmacy catalogue</p>
+                        <p className="mt-0.5 text-[10px] text-gray-500">
+                          Pharmacy catalogue data
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -604,23 +940,38 @@ export default function Home() {
         </section>
 
         {/* =====================================================
-            PRICE COMPARISON SHOWCASE (real product, real offers)
+            PRICE COMPARISON SHOWCASE
         ===================================================== */}
+
         {showcase && <PriceShowcase product={showcase} />}
 
         {/* =====================================================
             LIVE CATEGORIES
         ===================================================== */}
-        <section className="bg-white py-20">
+
+        <section className="bg-white py-20 md:py-24">
           <div className="container">
             <Reveal>
               <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
                 <div>
-                  <p className="text-xs font-bold tracking-[0.16em] text-primary">PHARMACY CATEGORIES</p>
-                  <h2 className="mt-3 text-3xl font-bold tracking-tight text-secondary md:text-4xl">Find what you need</h2>
-                  <p className="mt-3 max-w-xl text-gray-600">Start with a category and compare prices across our partner pharmacies.</p>
+                  <p className="text-xs font-bold tracking-[0.16em] text-primary">
+                    PHARMACY CATEGORIES
+                  </p>
+
+                  <h2 className="mt-3 text-3xl font-bold tracking-tight text-secondary md:text-4xl">
+                    Find what you need
+                  </h2>
+
+                  <p className="mt-3 max-w-xl text-sm leading-7 text-gray-600">
+                    Start with a category and explore products available
+                    through our participating pharmacies.
+                  </p>
                 </div>
-                <Link href="/pharmacy#categories" className="group inline-flex items-center gap-2 text-sm font-semibold text-primary">
+
+                <Link
+                  href="/pharmacy#categories"
+                  className="group inline-flex items-center gap-2 text-sm font-bold text-primary"
+                >
                   Browse all categories
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </Link>
@@ -628,27 +979,52 @@ export default function Home() {
             </Reveal>
 
             <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {categories.loading
-                ? Array.from({ length: 8 }, (_, i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-gray-100" />)
-                : cats.slice(0, 8).map((c, i) => {
-                  const raw = categoryNameOf(c)
+              {categories.loading ? (
+                Array.from({ length: 8 }, (_, index) => (
+                  <div
+                    key={index}
+                    className="h-40 animate-pulse rounded-2xl bg-gray-100"
+                  />
+                ))
+              ) : (
+                cats.slice(0, 8).map((category, index) => {
+                  const raw = categoryNameOf(category)
                   const Icon = categoryIcon(raw)
-                  const h = hue(raw)
+                  const categoryHue = hue(raw)
+
                   return (
-                    <Reveal key={categoryKeyOf(c)} delay={(i % 4) * 80} className="h-full">
-                      <Link href={`/pharmacy/category/${encodeURIComponent(categoryKeyOf(c))}`} className="group block h-full">
+                    <Reveal
+                      key={categoryKeyOf(category)}
+                      delay={(index % 4) * 80}
+                      className="h-full"
+                    >
+                      <Link
+                        href={`/pharmacy/category/${encodeURIComponent(categoryKeyOf(category))}`}
+                        className="group block h-full"
+                      >
                         <div className="h-full rounded-2xl border border-gray-200 bg-white p-5 transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/30 hover:shadow-lg md:p-6">
                           <div
                             className="flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"
-                            style={{ background: `hsl(${h} 70% 94%)`, color: `hsl(${h} 45% 34%)` }}
+                            style={{
+                              background: `hsl(${categoryHue} 70% 94%)`,
+                              color: `hsl(${categoryHue} 45% 34%)`,
+                            }}
                           >
                             <Icon className="h-6 w-6" />
                           </div>
-                          <h3 className="mt-5 font-bold text-secondary">{friendlyCategory(raw)}</h3>
+
+                          <h3 className="mt-5 font-bold text-secondary">
+                            {friendlyCategory(raw)}
+                          </h3>
+
                           <p className="mt-2 text-sm leading-6 text-gray-500">
-                            {typeof c.pharmacy_count === "number" && c.pharmacy_count > 0 ? `Available at ${c.pharmacy_count} pharmacies` : "Browse available products"}
+                            {typeof category.pharmacy_count === "number" &&
+                              category.pharmacy_count > 0
+                              ? `Available at ${category.pharmacy_count} pharmacies`
+                              : "Browse available products"}
                           </p>
-                          <div className="mt-5 flex items-center text-xs font-semibold text-primary">
+
+                          <div className="mt-5 flex items-center text-xs font-bold text-primary">
                             Explore
                             <ArrowRight className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                           </div>
@@ -656,55 +1032,92 @@ export default function Home() {
                       </Link>
                     </Reveal>
                   )
-                })}
+                })
+              )}
             </div>
 
             {!categories.loading && cats.length === 0 && (
               <p className="mt-10 rounded-2xl border border-dashed border-gray-200 p-8 text-center text-sm text-gray-500">
                 {categories.error || "Categories are not available right now."}{" "}
-                <Link href="/pharmacy" className="font-semibold text-primary">Open the pharmacy</Link>
+                <Link
+                  href="/pharmacy"
+                  className="font-bold text-primary"
+                >
+                  Open the pharmacy
+                </Link>
               </p>
             )}
           </div>
         </section>
 
         {/* =====================================================
-            LIVE DEALS / TOP PICKS (full-row carousel)
+            LIVE DEALS / TOP PICKS
         ===================================================== */}
-        <section className="bg-gray-50 py-14">
+
+        <section className="bg-gray-50 py-16 md:py-20">
           <div className="container">
             <ProductRow
               bare
-              title={deals.length > 0 ? "Pharmacy hot deals" : "Popular at our pharmacies"}
-              subtitle={deals.length > 0 ? "Reduced prices reported by our partner pharmacies." : "Health essentials stocked by many of our partner pharmacies."}
+              title={
+                deals.length > 0
+                  ? "Pharmacy hot deals"
+                  : "Popular at our pharmacies"
+              }
+              subtitle={
+                deals.length > 0
+                  ? "Reduced prices reported by our partner pharmacies."
+                  : "Explore healthcare products available through our pharmacy network."
+              }
               href="/pharmacy"
-              hrefLabel={deals.length > 0 ? "View all offers" : "Browse the pharmacy"}
+              hrefLabel={
+                deals.length > 0
+                  ? "View all offers"
+                  : "Browse the pharmacy"
+              }
               products={spotlight}
               loading={spotlightLoading}
             />
-            {!spotlightLoading && spotlight.length === 0 && feed.error && (
-              <p className="rounded-2xl border border-dashed border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
-                {feed.error} <button type="button" onClick={feed.retry} className="font-semibold text-primary">Try again</button>
-              </p>
-            )}
+
+            {!spotlightLoading &&
+              spotlight.length === 0 &&
+              feed.error && (
+                <p className="rounded-2xl border border-dashed border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+                  {feed.error}{" "}
+                  <button
+                    type="button"
+                    onClick={feed.retry}
+                    className="font-bold text-primary"
+                  >
+                    Try again
+                  </button>
+                </p>
+              )}
           </div>
         </section>
 
         {/* =====================================================
             CONNECTED HEALTHCARE
         ===================================================== */}
+
         <section className="bg-white py-20 md:py-28">
           <div className="container">
             <div className="grid items-center gap-14 lg:grid-cols-2">
+              {/* Visual */}
+
               <Reveal className="relative order-2 lg:order-1">
                 <div className="pointer-events-none absolute -inset-6 rounded-[40px] bg-primary/[0.05] blur-2xl" />
 
                 <div className="relative rounded-[28px] border border-gray-200 bg-white p-6 shadow-xl md:p-8">
                   <div className="flex items-center justify-between border-b border-gray-100 pb-5">
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-gray-400">ShifAI ecosystem</p>
-                      <h3 className="mt-1 text-lg font-bold text-secondary">One connected experience</h3>
+                      <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                        SHIFAI ECOSYSTEM
+                      </p>
+                      <h3 className="mt-1 text-lg font-bold text-secondary">
+                        One connected experience
+                      </h3>
                     </div>
+
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
                       <HeartPulse className="h-5 w-5 text-primary" />
                     </div>
@@ -712,18 +1125,45 @@ export default function Home() {
 
                   <div className="relative mt-7">
                     <div className="pointer-events-none absolute left-6 top-8 h-[calc(100%-64px)] w-px bg-primary/15" />
-                    <ConnectedItem icon={HeartPulse} title="Health Assessment" description="Explore symptoms and health information." active />
-                    <ConnectedItem icon={FlaskConical} title="Lab Results" description="Assess selected clinical measurements." />
-                    <ConnectedItem icon={ShoppingBag} title="Online Pharmacy" description="Compare real prices and availability across pharmacies." />
+
+                    <ConnectedItem
+                      icon={HeartPulse}
+                      title="Health Assessment"
+                      description="Explore symptoms and health information."
+                      active
+                    />
+
+                    <ConnectedItem
+                      icon={FlaskConical}
+                      title="Laboratory Results"
+                      description="Assess selected clinical measurements."
+                    />
+
+                    <ConnectedItem
+                      icon={ScanLine}
+                      title="Medical Image Analysis"
+                      description="Explore AI-assisted medical image screening."
+                    />
+
+                    <ConnectedItem
+                      icon={ShoppingBag}
+                      title="Online Pharmacy"
+                      description="Compare prices and availability across pharmacies."
+                    />
                   </div>
 
                   <div className="mt-5 rounded-2xl bg-gray-50 p-4">
                     <div className="flex items-start gap-3">
-                      <ShieldCheck className="mt-0.5 h-5 w-5 text-primary" />
+                      <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+
                       <div>
-                        <p className="text-sm font-semibold text-secondary">Designed as one platform</p>
+                        <p className="text-sm font-bold text-secondary">
+                          Designed as one platform
+                        </p>
+
                         <p className="mt-1 text-xs leading-5 text-gray-500">
-                          Move between health tools and pharmacy services without leaving the ShifAI experience.
+                          Move between health tools and pharmacy services
+                          without leaving the ShifAI experience.
                         </p>
                       </div>
                     </div>
@@ -731,28 +1171,62 @@ export default function Home() {
                 </div>
               </Reveal>
 
+              {/* Copy */}
+
               <div className="order-1 lg:order-2">
                 <Reveal>
-                  <p className="text-xs font-bold tracking-[0.16em] text-primary">CONNECTED CARE</p>
+                  <p className="text-xs font-bold tracking-[0.16em] text-primary">
+                    CONNECTED CARE
+                  </p>
+
                   <h2 className="mt-4 max-w-xl text-4xl font-bold leading-tight tracking-tight text-secondary md:text-5xl">
                     More than individual tools.
-                    <span className="block text-primary">A complete digital experience.</span>
+                    <span className="block text-primary">
+                      A connected digital experience.
+                    </span>
                   </h2>
+
                   <p className="mt-6 max-w-xl text-base leading-8 text-gray-600">
-                    ShifAI brings health assessments and pharmacy access into one organized platform, making it easier to
-                    find the right digital health service and the right price for the products you need.
+                    ShifAI brings health assessments and pharmacy access
+                    into one organized platform, making it easier to find
+                    relevant digital health services and compare prices
+                    for the products you need.
                   </p>
                 </Reveal>
 
                 <div className="mt-8 space-y-5">
-                  <Reveal delay={80}><BenefitRow icon={Brain} title="AI-assisted health tools" description="Use specialized AI-powered tools for symptoms, laboratory data and medical images." /></Reveal>
-                  <Reveal delay={160}><BenefitRow icon={ShoppingBag} title="Integrated online pharmacy" description="Browse medicines and healthcare products and compare prices across partner pharmacies." /></Reveal>
-                  <Reveal delay={240}><BenefitRow icon={ShieldCheck} title="Designed with privacy in mind" description="Keep the experience organized around secure access and responsible healthcare information." /></Reveal>
+                  <Reveal delay={80}>
+                    <BenefitRow
+                      icon={Brain}
+                      title="AI-assisted health tools"
+                      description="Explore specialized tools for symptoms, laboratory data and medical images."
+                    />
+                  </Reveal>
+
+                  <Reveal delay={160}>
+                    <BenefitRow
+                      icon={ShoppingBag}
+                      title="Integrated online pharmacy"
+                      description="Browse healthcare products and compare prices across participating pharmacies."
+                    />
+                  </Reveal>
+
+                  <Reveal delay={240}>
+                    <BenefitRow
+                      icon={ShieldCheck}
+                      title="Responsible health information"
+                      description="Understand the role and limitations of AI-assisted screening tools."
+                    />
+                  </Reveal>
                 </div>
 
                 <Reveal delay={300}>
                   <div className="mt-8">
-                    <Button asChild variant="outline" className="border-gray-300 text-secondary transition-transform hover:-translate-y-0.5 hover:border-primary hover:text-primary">
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="border-gray-300 text-secondary transition-transform hover:-translate-y-0.5 hover:border-primary hover:text-primary"
+                    >
                       <Link href="/services">
                         Explore ShifAI
                         <ArrowRight className="ml-2 h-4 w-4" />
@@ -768,6 +1242,7 @@ export default function Home() {
         {/* =====================================================
             HOW IT WORKS
         ===================================================== */}
+
         <section className="bg-secondary py-20 text-white md:py-24">
           <div className="container">
             <Reveal>
@@ -782,20 +1257,35 @@ export default function Home() {
             <div className="mt-14 grid gap-6 md:grid-cols-3">
               {steps.map((step, index) => {
                 const Icon = step.icon
+
                 return (
-                  <Reveal key={step.number} delay={index * 120} className="relative h-full">
+                  <Reveal
+                    key={step.number}
+                    delay={index * 120}
+                    className="relative h-full"
+                  >
                     {index < steps.length - 1 && (
                       <div className="pointer-events-none absolute left-[calc(100%-20px)] top-9 hidden h-px w-[40px] bg-white/10 md:block lg:w-[70px]" />
                     )}
+
                     <div className="h-full rounded-2xl border border-white/10 bg-white/[0.04] p-7 transition-all duration-300 hover:-translate-y-1 hover:bg-white/[0.07]">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold tracking-widest text-primary">{step.number}</span>
+                        <span className="text-sm font-bold tracking-widest text-primary">
+                          {step.number}
+                        </span>
+
                         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
                           <Icon className="h-5 w-5 text-primary" />
                         </div>
                       </div>
-                      <h3 className="mt-8 text-xl font-bold">{step.title}</h3>
-                      <p className="mt-3 text-sm leading-7 text-gray-400">{step.description}</p>
+
+                      <h3 className="mt-8 text-xl font-bold">
+                        {step.title}
+                      </h3>
+
+                      <p className="mt-3 text-sm leading-7 text-gray-400">
+                        {step.description}
+                      </p>
                     </div>
                   </Reveal>
                 )
@@ -807,6 +1297,7 @@ export default function Home() {
         {/* =====================================================
             FINAL CTA
         ===================================================== */}
+
         <section className="bg-white py-20 md:py-24">
           <div className="container">
             <Reveal>
@@ -816,21 +1307,38 @@ export default function Home() {
 
                 <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_auto]">
                   <div className="max-w-2xl">
-                    <p className="text-xs font-bold tracking-[0.18em] text-white/70">START WITH SHIFAI</p>
-                    <h2 className="mt-4 text-3xl font-bold leading-tight md:text-4xl">Take the next step toward understanding your health.</h2>
+                    <p className="text-xs font-bold tracking-[0.18em] text-white/70">
+                      START WITH SHIFAI
+                    </p>
+
+                    <h2 className="mt-4 text-3xl font-bold leading-tight md:text-4xl">
+                      Take the next step toward understanding your health.
+                    </h2>
+
                     <p className="mt-4 max-w-xl leading-7 text-white/80">
-                      Explore an assessment, compare prices in the online pharmacy, or simply start discovering what ShifAI can offer.
+                      Explore an assessment, compare prices in the online
+                      pharmacy, or start discovering what ShifAI can offer.
                     </p>
                   </div>
 
                   <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-                    <Button asChild size="lg" className="w-full bg-white text-primary transition-transform hover:-translate-y-0.5 hover:bg-gray-100 sm:w-auto lg:w-full">
+                    <Button
+                      asChild
+                      size="lg"
+                      className="w-full bg-white text-primary transition-transform hover:-translate-y-0.5 hover:bg-gray-100 sm:w-auto lg:w-full"
+                    >
                       <Link href="/symptom-checker">
                         Start Assessment
                         <ArrowRight className="ml-2 h-4 w-4" />
                       </Link>
                     </Button>
-                    <Button asChild size="lg" variant="outline" className="w-full border-white/30 bg-transparent text-white transition-transform hover:-translate-y-0.5 hover:bg-white hover:text-primary sm:w-auto">
+
+                    <Button
+                      asChild
+                      size="lg"
+                      variant="outline"
+                      className="w-full border-white/30 bg-transparent text-white transition-transform hover:-translate-y-0.5 hover:bg-white hover:text-primary sm:w-auto"
+                    >
                       <Link href="/pharmacy">
                         <ShoppingBag className="mr-2 h-4 w-4" />
                         Visit Pharmacy
@@ -844,24 +1352,150 @@ export default function Home() {
         </section>
 
         {/* =====================================================
-            TESTIMONIALS
+            TRUST, SAFETY AND FAQ
         ===================================================== */}
-        <section className="border-t border-gray-100 bg-gray-50 py-20">
-          <div className="container">
-            <Reveal>
-              <SectionHeading
-                eyebrow="USER EXPERIENCE"
-                title="Designed to feel simple"
-                description="A healthcare platform should make information easier to navigate, not harder."
-              />
-            </Reveal>
 
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {testimonials.map((t, i) => (
-                <Reveal key={t.name} delay={i * 100} className="h-full">
-                  <TestimonialCard name={t.name} role={t.role} content={t.content} rating={t.rating} avatar={t.avatar} />
-                </Reveal>
-              ))}
+        <section className="border-y border-gray-100 bg-[#f7f9fc] py-16 sm:py-20 lg:py-24">
+          <div className="container grid gap-12 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
+            {/* Trust information */}
+
+            <div>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-primary">
+                TRUST AND TRANSPARENCY
+              </p>
+
+              <h2 className="text-3xl font-bold leading-tight tracking-tight text-secondary sm:text-4xl">
+                Technology to inform. Professionals to guide care.
+              </h2>
+
+              <p className="mt-5 text-sm leading-8 text-gray-600">
+                ShifAI is designed to make health information and digital
+                healthcare services easier to access. AI-generated
+                screening outputs can support awareness, but they should
+                never be used alone to make decisions about diagnosis or
+                treatment.
+              </p>
+
+              <div className="mt-7 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+                <div className="flex gap-3">
+                  <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-amber-700" />
+
+                  <div>
+                    <h3 className="font-bold text-secondary">
+                      Important medical information
+                    </h3>
+
+                    <p className="mt-2 text-sm leading-7 text-gray-600">
+                      ShifAI is not an emergency service and does not
+                      replace professional medical advice, diagnosis, or
+                      treatment. Do not delay seeking medical attention
+                      because of an AI result. For severe or urgent
+                      symptoms, seek immediate medical care.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+                <LockKeyhole className="h-5 w-5 shrink-0 text-primary" />
+
+                <p className="text-xs leading-6 text-gray-600">
+                  Access personal dashboard information by signing in to
+                  your account. Never share your password.
+                </p>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-gray-200 bg-white p-4">
+                  <ShieldCheck className="h-5 w-5 text-primary" />
+                  <p className="mt-3 text-xs font-bold text-secondary">
+                    Responsible AI
+                  </p>
+                  <p className="mt-1 text-[11px] leading-5 text-gray-500">
+                    Screening support, not diagnosis.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-gray-200 bg-white p-4">
+                  <LockKeyhole className="h-5 w-5 text-primary" />
+                  <p className="mt-3 text-xs font-bold text-secondary">
+                    Account access
+                  </p>
+                  <p className="mt-1 text-[11px] leading-5 text-gray-500">
+                    Sign in to access your account.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* FAQ */}
+
+            <div>
+              <div className="mb-6">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+                  NEED TO KNOW
+                </p>
+
+                <h2 className="mt-2 text-2xl font-bold text-secondary sm:text-3xl">
+                  Frequently asked questions
+                </h2>
+
+                <p className="mt-3 text-sm leading-7 text-gray-600">
+                  Learn more about ShifAI, its health assessment tools and
+                  pharmacy services.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {faqs.map((faq, index) => {
+                  const isOpen = openFaq === index
+
+                  return (
+                    <div
+                      key={faq.question}
+                      className={`overflow-hidden rounded-2xl border bg-white transition-all ${isOpen
+                          ? "border-primary/30 shadow-sm"
+                          : "border-gray-200"
+                        }`}
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={`faq-answer-${index}`}
+                        onClick={() =>
+                          setOpenFaq(isOpen ? null : index)
+                        }
+                        className="flex w-full items-center justify-between gap-5 px-5 py-5 text-left"
+                      >
+                        <span className="text-sm font-bold leading-6 text-secondary sm:text-base">
+                          {faq.question}
+                        </span>
+
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${isOpen
+                              ? "bg-primary text-white"
+                              : "bg-gray-100 text-gray-500"
+                            }`}
+                        >
+                          <ChevronDown
+                            className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""
+                              }`}
+                          />
+                        </span>
+                      </button>
+
+                      {isOpen && (
+                        <div
+                          id={`faq-answer-${index}`}
+                          className="border-t border-gray-100 px-5 pb-5 pt-4 text-sm leading-7 text-gray-600"
+                        >
+                          {faq.answer}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </section>
@@ -870,22 +1504,28 @@ export default function Home() {
       {/* =====================================================
           FOOTER
       ===================================================== */}
+
       <footer className="bg-secondary text-white">
         <div className="container py-14">
           <div className="grid gap-10 md:grid-cols-[1.5fr_repeat(3,1fr)]">
             <div className="max-w-sm">
               <Logo />
+
               <p className="mt-5 text-sm leading-7 text-gray-400">
-                ShifAI brings AI-powered health assessments and online pharmacy access together in one digital healthcare experience.
+                ShifAI brings AI-assisted health assessments and online
+                pharmacy access together in one digital healthcare
+                experience.
               </p>
+
               <div className="mt-6 flex flex-wrap gap-3">
                 <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-gray-300">
                   <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                  Secure platform
+                  Responsible healthcare
                 </div>
+
                 <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-gray-300">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  AI-powered
+                  AI-assisted tools
                 </div>
               </div>
             </div>
@@ -893,6 +1533,7 @@ export default function Home() {
             <FooterColumn
               title="Health"
               links={[
+                ["Health Assessments", "/health-assessments"],
                 ["Symptom Checker", "/symptom-checker"],
                 ["X-ray Analysis", "/x-ray"],
                 ["Lab Assessments", "/lab-assessments"],
@@ -920,11 +1561,18 @@ export default function Home() {
           </div>
 
           <div className="mt-12 flex flex-col gap-5 border-t border-white/10 pt-7 md:flex-row md:items-center md:justify-between">
-            <p className="text-xs text-gray-500">© 2026 ShifAI. All rights reserved.</p>
+            <p className="text-xs text-gray-500">
+              © {new Date().getFullYear()} ShifAI. All rights reserved.
+            </p>
+
             <div className="max-w-2xl text-left text-[11px] leading-5 text-gray-500 md:text-right">
-              <strong className="text-gray-400">Medical Disclaimer:</strong>{" "}
-              ShifAI's digital health tools are intended to provide informational and AI-assisted assessments and are not a
-              substitute for professional medical advice, diagnosis, or treatment.
+              <strong className="text-gray-400">
+                Medical Disclaimer:
+              </strong>{" "}
+              ShifAI's digital health tools are intended to provide
+              informational and AI-assisted assessments and are not a
+              substitute for professional medical advice, diagnosis, or
+              treatment.
             </div>
           </div>
         </div>
@@ -934,21 +1582,30 @@ export default function Home() {
 }
 
 /* =========================================================
-   PRICE SHOWCASE — built from a real product's real offers
+   PRICE SHOWCASE
+   Built from a real product's real pharmacy offers.
 ========================================================= */
 
 function PriceShowcase({ product }: { product: MarketProduct }) {
   const [ref, seen] = useInView<HTMLDivElement>("0px")
 
   const offers = useMemo(
-    () => product.offers.filter((o) => o.price != null).sort((a, b) => (a.price as number) - (b.price as number)),
+    () =>
+      product.offers
+        .filter((offer) => offer.price != null)
+        .sort(
+          (a, b) =>
+            (a.price as number) - (b.price as number)
+        ),
     [product]
   )
+
   const shown = offers.slice(0, 5)
   const max = product.maxPrice ?? 0
   const min = product.minPrice ?? 0
   const save = max - min
   const pct = max > 0 ? Math.round((save / max) * 100) : 0
+
   if (shown.length < 2 || max <= 0) return null
 
   return (
@@ -956,15 +1613,26 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
       <div className="container">
         <div className="grid items-center gap-12 lg:grid-cols-[0.85fr_1.15fr]">
           <Reveal>
-            <p className="text-xs font-bold tracking-[0.16em] text-primary">SEE THE DIFFERENCE</p>
-            <h2 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-secondary md:text-4xl">
-              Same product. <span className="text-primary">Different prices.</span>
-            </h2>
-            <p className="mt-5 max-w-md leading-8 text-gray-600">
-              Pharmacies set their own prices. MediCheck lines them up so you can see where a product costs the least
-              before you go.
+            <p className="text-xs font-bold tracking-[0.16em] text-primary">
+              SEE THE DIFFERENCE
             </p>
-            <Button asChild size="lg" className="mt-7 bg-primary text-white shadow-lg shadow-primary/15 transition-transform hover:-translate-y-0.5 hover:bg-primary/90">
+
+            <h2 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-secondary md:text-4xl">
+              Same product.{" "}
+              <span className="text-primary">Different prices.</span>
+            </h2>
+
+            <p className="mt-5 max-w-md leading-8 text-gray-600">
+              Participating pharmacies may offer different prices for the
+              same product. ShifAI brings the available offers together
+              so you can compare them before choosing.
+            </p>
+
+            <Button
+              asChild
+              size="lg"
+              className="mt-7 bg-primary text-white shadow-lg shadow-primary/15 transition-transform hover:-translate-y-0.5 hover:bg-primary/90"
+            >
               <Link href={productHref(product)}>
                 Compare all {product.offerCount} pharmacies
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -973,40 +1641,77 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
           </Reveal>
 
           <Reveal delay={120} y={32}>
-            <div ref={ref} className="rounded-[28px] border border-gray-200 bg-white p-6 shadow-xl md:p-8">
+            <div
+              ref={ref}
+              className="rounded-[28px] border border-gray-200 bg-white p-6 shadow-xl md:p-8"
+            >
               <div className="flex items-center gap-4 border-b border-gray-100 pb-5">
                 <ProductImage
-                  src={product.imageUrl} name={product.name} category={product.category}
-                  isMedicine={product.isMedicine} isFridge={product.isFridge} className="h-16 w-16 shrink-0 rounded-2xl"
+                  src={product.imageUrl}
+                  name={product.name}
+                  category={product.category}
+                  isMedicine={product.isMedicine}
+                  isFridge={product.isFridge}
+                  className="h-16 w-16 shrink-0 rounded-2xl"
                 />
+
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
-                    {product.category ? friendlyCategory(product.category) : "Healthcare"}
+                    {product.category
+                      ? friendlyCategory(product.category)
+                      : "Healthcare"}
                   </p>
-                  <h3 className="mt-1 truncate text-lg font-bold text-secondary">{product.name}</h3>
-                  <p className="text-xs text-gray-500">Price at {product.offerCount} pharmacies</p>
+
+                  <h3 className="mt-1 truncate text-lg font-bold text-secondary">
+                    {product.name}
+                  </h3>
+
+                  <p className="text-xs text-gray-500">
+                    Price at {product.offerCount} pharmacies
+                  </p>
                 </div>
               </div>
 
               <ul className="mt-6 space-y-4">
-                {shown.map((o, i) => {
-                  const price = o.price as number
+                {shown.map((offer, index) => {
+                  const price = offer.price as number
+
                   return (
-                    <li key={`${o.pharmacyId}-${o.productId}`}>
+                    <li key={`${offer.pharmacyId}-${offer.productId}`}>
                       <div className="flex items-center justify-between gap-3 text-sm">
                         <span className="flex min-w-0 items-center gap-2 font-semibold text-secondary">
                           <Store className="h-4 w-4 shrink-0 text-gray-400" />
-                          <span className="truncate">{o.pharmacyName}</span>
-                          {i === 0 && <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Lowest</span>}
+
+                          <span className="truncate">
+                            {offer.pharmacyName}
+                          </span>
+
+                          {index === 0 && (
+                            <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                              Lowest
+                            </span>
+                          )}
                         </span>
-                        <span className={`shrink-0 font-bold ${i === 0 ? "text-primary" : "text-secondary"}`}>{formatEGP(price)} EGP</span>
+
+                        <span
+                          className={`shrink-0 font-bold ${index === 0
+                              ? "text-primary"
+                              : "text-secondary"
+                            }`}
+                        >
+                          {formatEGP(price)} EGP
+                        </span>
                       </div>
+
                       <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-gray-100">
                         <div
-                          className={`h-full rounded-full ${i === 0 ? "bg-primary" : "bg-gray-300"}`}
+                          className={`h-full rounded-full ${index === 0 ? "bg-primary" : "bg-gray-300"
+                            }`}
                           style={{
-                            width: seen ? `${Math.max(6, (price / max) * 100)}%` : "0%",
-                            transition: `width 900ms cubic-bezier(.2,.7,.2,1) ${i * 120}ms`,
+                            width: seen
+                              ? `${Math.max(6, (price / max) * 100)}%`
+                              : "0%",
+                            transition: `width 900ms cubic-bezier(.2,.7,.2,1) ${index * 120}ms`,
                           }}
                         />
                       </div>
@@ -1017,11 +1722,19 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
 
               <div className="mt-6 flex items-center gap-3 rounded-2xl bg-emerald-50 p-4">
                 <Tag className="h-5 w-5 shrink-0 text-emerald-600" />
+
                 <p className="text-sm font-semibold text-emerald-800">
-                  Choosing the lowest price saves up to {formatEGP(save)} EGP{pct >= 1 ? ` (${pct}%)` : ""}.
+                  Choosing the lowest price saves up to{" "}
+                  {formatEGP(save)} EGP
+                  {pct >= 1 ? ` (${pct}%)` : ""}.
                 </p>
               </div>
-              <p className="mt-3 text-[11px] text-gray-400">Prices as last synchronised by each pharmacy. Confirm availability with the pharmacy.</p>
+
+              <p className="mt-3 text-[11px] leading-5 text-gray-400">
+                Prices reflect the latest information received from each
+                pharmacy. Confirm current price and availability with the
+                pharmacy.
+              </p>
             </div>
           </Reveal>
         </div>
@@ -1031,7 +1744,7 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
 }
 
 /* =========================================================
-   SMALL REUSABLE COMPONENTS
+   REUSABLE COMPONENTS
 ========================================================= */
 
 function SectionHeading({
@@ -1047,20 +1760,48 @@ function SectionHeading({
 }) {
   return (
     <div className="mx-auto max-w-2xl text-center">
-      <p className="text-xs font-bold tracking-[0.18em] text-primary">{eyebrow}</p>
-      <h2 className={`mt-4 text-3xl font-bold tracking-tight md:text-4xl ${dark ? "text-white" : "text-secondary"}`}>{title}</h2>
-      <p className={`mt-4 leading-7 ${dark ? "text-gray-400" : "text-gray-600"}`}>{description}</p>
+      <p className="text-xs font-bold tracking-[0.18em] text-primary">
+        {eyebrow}
+      </p>
+
+      <h2
+        className={`mt-4 text-3xl font-bold tracking-tight md:text-4xl ${dark ? "text-white" : "text-secondary"
+          }`}
+      >
+        {title}
+      </h2>
+
+      <p
+        className={`mt-4 leading-7 ${dark ? "text-gray-400" : "text-gray-600"
+          }`}
+      >
+        {description}
+      </p>
     </div>
   )
 }
 
-function PlatformPoint({ number, title, description }: { number: string; title: string; description: string }) {
+function PlatformPoint({
+  number,
+  title,
+  description,
+}: {
+  number: string
+  title: string
+  description: string
+}) {
   return (
-    <div className="flex gap-4">
-      <span className="text-xs font-bold tracking-widest text-primary">{number}</span>
+    <div className="flex gap-4 md:px-5">
+      <span className="pt-0.5 text-xs font-bold tracking-widest text-primary">
+        {number}
+      </span>
+
       <div>
         <h3 className="font-bold text-secondary">{title}</h3>
-        <p className="mt-1 text-sm leading-6 text-gray-500">{description}</p>
+
+        <p className="mt-1 text-sm leading-6 text-gray-500">
+          {description}
+        </p>
       </div>
     </div>
   )
@@ -1071,7 +1812,7 @@ function BenefitRow({
   title,
   description,
 }: {
-  icon: React.ComponentType<{ className?: string }>
+  icon: ComponentType<{ className?: string }>
   title: string
   description: string
 }) {
@@ -1080,9 +1821,13 @@ function BenefitRow({
       <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10">
         <Icon className="h-5 w-5 text-primary" />
       </div>
+
       <div>
         <h3 className="font-bold text-secondary">{title}</h3>
-        <p className="mt-1 text-sm leading-6 text-gray-600">{description}</p>
+
+        <p className="mt-1 text-sm leading-6 text-gray-600">
+          {description}
+        </p>
       </div>
     </div>
   )
@@ -1094,7 +1839,7 @@ function ConnectedItem({
   description,
   active = false,
 }: {
-  icon: React.ComponentType<{ className?: string }>
+  icon: ComponentType<{ className?: string }>
   title: string
   description: string
   active?: boolean
@@ -1102,14 +1847,23 @@ function ConnectedItem({
   return (
     <div className="relative mb-5 flex gap-4 last:mb-0">
       <div
-        className={`relative z-10 flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl border ${active ? "border-primary/20 bg-primary/10" : "border-gray-200 bg-white"
+        className={`relative z-10 flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl border ${active
+            ? "border-primary/20 bg-primary/10"
+            : "border-gray-200 bg-white"
           }`}
       >
-        <Icon className={`h-5 w-5 ${active ? "text-primary" : "text-gray-400"}`} />
+        <Icon
+          className={`h-5 w-5 ${active ? "text-primary" : "text-gray-400"
+            }`}
+        />
       </div>
+
       <div className="pt-1">
         <h4 className="text-sm font-bold text-secondary">{title}</h4>
-        <p className="mt-1 text-xs leading-5 text-gray-500">{description}</p>
+
+        <p className="mt-1 text-xs leading-5 text-gray-500">
+          {description}
+        </p>
       </div>
     </div>
   )
@@ -1122,7 +1876,7 @@ function FooterColumn({
 }: {
   title: string
   links: [string, string][]
-  icon?: React.ReactNode
+  icon?: ReactNode
 }) {
   return (
     <div>
@@ -1130,10 +1884,14 @@ function FooterColumn({
         {icon}
         {title}
       </h3>
+
       <ul className="mt-5 space-y-3">
         {links.map(([label, href]) => (
           <li key={label}>
-            <Link href={href} className="text-sm text-gray-400 transition-colors hover:text-white">
+            <Link
+              href={href}
+              className="text-sm text-gray-400 transition-colors hover:text-white"
+            >
               {label}
             </Link>
           </li>

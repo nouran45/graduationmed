@@ -1,85 +1,48 @@
 "use client"
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
 import { getCachedUser, getToken } from "@/lib/auth-client"
+
+const baseClass = "inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+const outlineClass = `${baseClass} border border-primary bg-background text-primary hover:bg-primary hover:text-white`
+const primaryClass = `${baseClass} bg-primary text-white hover:bg-primary/90`
 
 export function AuthStateHandler() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [isClient, setIsClient] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
-    setIsClient(true)
     const loggedIn = Boolean(getToken())
     setIsLoggedIn(loggedIn)
-    // Navigation only: the /admin layout re-checks the role with the server.
+    // Navigation only: protected layouts re-check authorization on the server.
     setIsAdmin(loggedIn && getCachedUser()?.role === "admin")
   }, [])
 
-  if (!isClient) {
-    // Server render - show default state
-    return (
-      <div className="flex items-center gap-4">
-        <Link href="/login">
-          <Button
-            variant="outline"
-            size="sm"
-            className="inline-flex border-primary text-primary hover:bg-primary hover:text-white"
-          >
-            Sign In
-          </Button>
-        </Link>
-        <Link href="/symptom-checker">
-          <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
-            Get Started
-          </Button>
-        </Link>
-      </div>
-    )
-  }
-
-  // Client render - show based on auth state
-  if (isLoggedIn) {
-    return (
-      <div className="flex items-center gap-4">
-        <Link href="/dashboard">
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-primary text-primary hover:bg-primary hover:text-white"
-          >
-            Dashboard
-          </Button>
-        </Link>
-        {isAdmin && (
-          <Link href="/admin">
-            <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
-              Admin
-            </Button>
-          </Link>
-        )}
-      </div>
-    )
-  }
-
   return (
     <div className="flex items-center gap-4">
-      <Link href="/login">
-        <Button
-          variant="outline"
-          size="sm"
-          className="inline-flex border-primary text-primary hover:bg-primary hover:text-white"
-        >
-          Sign In
-        </Button>
-      </Link>
-      <Link href="/symptom-checker">
-        <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
-          Get Started
-        </Button>
-      </Link>
+      {isLoggedIn ? (
+        <>
+          <Link href="/dashboard" className={outlineClass}>
+            Dashboard
+          </Link>
+          {isAdmin && (
+            <Link href="/admin" className={primaryClass}>
+              Admin
+            </Link>
+          )}
+        </>
+      ) : (
+        <>
+          {/* Native navigation also works if the client router fails. */}
+          <a href="/login" className={outlineClass}>
+            Sign In
+          </a>
+          <Link href="/symptom-checker" className={primaryClass}>
+            Get Started
+          </Link>
+        </>
+      )}
     </div>
   )
 }

@@ -38,8 +38,10 @@ from routers.pharmacy_catalogue import router as pharmacy_catalogue_router
 from routers.pharmacy_orders import router as pharmacy_orders_router
 from routers.pharmacy_portal import router as pharmacy_portal_router
 from routers.prescriptions import router as prescriptions_router
+from routers.medical_documents import router as medical_documents_router
 from routers.security_events import router as security_events_router
 from routers.cart import router as cart_router
+from routers.saved_products import router as saved_products_router
 from routers.checkout import router as checkout_router
 from routers.orders import router as orders_router
 
@@ -124,9 +126,9 @@ app.add_middleware(
         "https://medical-symptom-checker-five.vercel.app",
     ],
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Branch-ID", "X-Pharmacy-ID"],
-    expose_headers=["X-Request-ID", "Retry-After"],
+    expose_headers=["X-Request-ID", "Retry-After", "Content-Disposition"],
 )
 app.add_exception_handler(Exception, unhandled_exception_handler)
 
@@ -134,6 +136,7 @@ app.add_exception_handler(Exception, unhandled_exception_handler)
 app.include_router(auth_router)
 app.include_router(diabetes_router)
 app.include_router(prescriptions_router)
+app.include_router(medical_documents_router)
 app.include_router(pharmacy_catalogue_router)
 app.include_router(pharmacy_applications_router)
 app.include_router(pharmacies_router)
@@ -142,6 +145,7 @@ app.include_router(inventory_router)
 app.include_router(security_events_router)
 app.include_router(admin_users_router)
 app.include_router(cart_router)
+app.include_router(saved_products_router)
 app.include_router(checkout_router)
 app.include_router(orders_router)
 app.include_router(pharmacy_orders_router)

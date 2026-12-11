@@ -1,59 +1,16 @@
-"use client"
-
-import Link from "next/link"
-import { useEffect, useState } from "react"
-import { PharmacyShell } from "@/components/pharmacy/shell"
-import { formatOrderTotal, getCheckoutHistory } from "@/lib/pharmacy/orders"
-import type { CheckoutHistoryItem } from "@/lib/pharmacy/orders"
-
-const checkoutDate = new Intl.DateTimeFormat("en-EG", {
-    dateStyle: "medium",
-    timeZone: "Africa/Cairo",
-})
+import Link from 'next/link';
+import { ArrowLeft, ShoppingCart } from 'lucide-react';
+import { PharmacyShell } from '@/components/pharmacy/shell';
+import OrderHistory from '@/components/pharmacy/order-history';
 
 export default function OrderHistoryPage() {
-    const [history, setHistory] = useState<CheckoutHistoryItem[] | null>(null)
-    const [failed, setFailed] = useState(false)
-
-    useEffect(() => {
-        const controller = new AbortController()
-        getCheckoutHistory(controller.signal)
-            .then((result) => {
-                if (!controller.signal.aborted) setHistory(result)
-            })
-            .catch(() => {
-                if (!controller.signal.aborted) setFailed(true)
-            })
-        return () => controller.abort()
-    }, [])
-
-    return (
-        <PharmacyShell>
-            <main className="container mx-auto max-w-3xl space-y-4 px-4 py-8">
-                <h1 className="text-2xl font-bold">My orders</h1>
-                <Link href="/pharmacy" className="underline">Continue browsing</Link>
-
-                {failed && <p role="alert">Couldn’t load your orders. Refresh to try again.</p>}
-                {!history && !failed && <p role="status">Loading your orders…</p>}
-                {history?.length === 0 && <p>You haven’t placed any orders yet.</p>}
-
-                {history && history.length > 0 && (
-                    <ul className="divide-y rounded-xl border bg-white">
-                        {history.map((checkout) => (
-                            <li key={checkout.checkout_reference}>
-                                <Link
-                                    href={`/pharmacy/orders/${encodeURIComponent(checkout.checkout_reference)}`}
-                                    className="block space-y-1 p-4 hover:bg-gray-50 focus-visible:outline"
-                                >
-                                    <p className="break-all font-semibold">{checkout.checkout_reference}</p>
-                                    <p>{checkoutDate.format(new Date(checkout.created_at))}</p>
-                                    <p>Original total {formatOrderTotal(checkout.original_total_piastres)}</p>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </main>
-        </PharmacyShell>
-    )
+  return <PharmacyShell>
+    <main className="container mx-auto max-w-5xl px-4 py-8 sm:py-12">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <Link href="/pharmacy" className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700"><ArrowLeft className="h-4 w-4" /> Continue browsing</Link>
+        <Link href="/pharmacy/cart" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold"><ShoppingCart className="h-4 w-4" /> View cart</Link>
+      </div>
+      <OrderHistory />
+    </main>
+  </PharmacyShell>;
 }

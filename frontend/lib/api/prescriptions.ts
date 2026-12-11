@@ -90,6 +90,7 @@ import {
   AUTO_BRANCH,
   ApiError,
   apiJson,
+  authFetch,
   branchHeader,
 } from "@/lib/auth-client";
 
@@ -149,6 +150,37 @@ export async function uploadPrescription(
     method: "POST",
     body: formData,
   });
+}
+
+
+export async function openPrescriptionFile(
+  prescriptionId: string,
+): Promise<{ url: string; filename: string; mimeType: string }> {
+  const response = await authFetch(
+    `/api/prescriptions/${encodeURIComponent(prescriptionId)}/file`,
+    { cache: "no-store" },
+  );
+
+  if (!response.ok) {
+    throw new ApiError(
+      response.status === 404
+        ? "The original prescription file is not available from the backend yet."
+        : "The original prescription file could not be opened.",
+      response.status,
+    );
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const encoded = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  const quoted = disposition.match(/filename="?([^";]+)"?/i)?.[1];
+  const filename = encoded ? decodeURIComponent(encoded) : quoted ?? "prescription";
+
+  return {
+    url: URL.createObjectURL(blob),
+    filename,
+    mimeType: response.headers.get("Content-Type") ?? blob.type,
+  };
 }
 
 export async function getPrescription(

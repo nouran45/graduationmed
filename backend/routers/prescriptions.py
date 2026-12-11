@@ -20,6 +20,8 @@ Why 404 (not 403) for someone else's prescription?
 import logging
 
 from starlette.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse
+from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
 from security import audit_events as audit
@@ -38,6 +40,7 @@ from services.prescription_service import (
     create_prescription,
     get_prescription,
     recent_patient_prescriptions,
+    get_prescription_file_for_patient,
     get_prescription_for_branch,
     list_pending_prescriptions,
     review_prescription,
@@ -241,6 +244,53 @@ def pharmacy_prescription_detail(
         target_ref=audit.ref("prescription", prescription_id),
     )
     return prescription
+
+
+
+
+# =========================================================
+# PRESCRIPTION ORIGINAL FILE (patient, owner only)
+# =========================================================
+
+@router.get("/{prescription_id}/file")
+def read_prescription_file(
+    prescription_id: str,
+    user: dict = Depends(get_current_user),
+):
+    patient_id = str(user["_id"])
+    stored = get_prescription_file_for_patient(prescription_id, patient_id)
+    if stored is None:
+        existing = get_prescription(prescription_id)
+        audit.emit(
+            "prescription.read.denied",
+            outcome="denied",
+            resource_type="prescription",
+            authorization_result="denied",
+            rule_id=audit.RULE_RX_OWN,
+            target_relation="other_patient" if existing is not None and existing.get("patient_id") != patient_id else "not_found",
+            target_ref=audit.ref("prescription", prescription_id),
+        )
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Prescription file not found.")
+
+    audit.emit(
+        "prescription.read.allowed",
+        outcome="success",
+        resource_type="prescription",
+        target_relation="self",
+        authorization_result="allowed",
+        rule_id=audit.RULE_RX_OWN,
+        target_ref=audit.ref("prescription", prescription_id),
+    )
+    filename = quote(stored["original_name"], safe="")
+    return FileResponse(
+        stored["path"],
+        media_type=stored["content_type"],
+        headers={
+            "Content-Disposition": f"inline; filename*=UTF-8''{filename}",
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 # =========================================================

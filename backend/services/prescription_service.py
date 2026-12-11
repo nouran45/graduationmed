@@ -249,6 +249,36 @@ def get_prescription(
         document
     )
 
+
+def get_prescription_file_for_patient(
+    prescription_id: str,
+    patient_id: str,
+) -> dict | None:
+    """Return only the private file metadata/path for the verified owner."""
+    document = prescriptions_collection.find_one({
+        "prescription_id": prescription_id,
+        "patient_id": patient_id,
+    })
+    if document is None:
+        return None
+
+    raw_path = document.get("storage_path")
+    if not isinstance(raw_path, str) or not raw_path:
+        return None
+
+    root = PRIVATE_UPLOAD_ROOT.resolve()
+    path = Path(raw_path).resolve()
+    if path.parent != root or not path.is_file():
+        return None
+
+    file_meta = document.get("file") or {}
+    return {
+        "path": path,
+        "original_name": file_meta.get("original_name") or "prescription",
+        "content_type": file_meta.get("content_type") or "application/octet-stream",
+    }
+
+
 def get_prescription_for_branch(
     prescription_id: str,
     branch_id: str,

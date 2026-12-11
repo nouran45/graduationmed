@@ -1,6 +1,9 @@
 import { Leaf } from 'lucide-react';
 import Link from 'next/link';
 
+// Icon-only mark used by compact navigation shells.
+export const LogoIcon = Leaf;
+
 interface LogoProps {
   asLink?: boolean;
   variant?: 'default' | 'dark';
