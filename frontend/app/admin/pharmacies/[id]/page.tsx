@@ -2,43 +2,50 @@
 
 import React, { useState } from "react"
 import Link from "next/link"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { postJson, useAdminQuery } from "@/lib/lib/admin-api"
-import {
-  Btn,
-  Empty,
-  KeyValue,
-  PageHeader,
-  Panel,
-  QueryState,
-  ReasonDialog,
-  StatusBadge,
-  formatDate,
-  humanize,
-  useNotify,
-} from "@/components/admin/ui"
+import { Btn, Empty, KeyValue, PageHeader, Panel, QueryState, ReasonDialog, StatusBadge, formatDate, humanize, useNotify } from "@/components/admin/ui"
 
 export default function PharmacyDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const router = useRouter()
   const notify = useNotify()
   const { data, error, loading, reload } = useAdminQuery<any>(`/admin/pharmacies/${id}`)
-  const [dialog, setDialog] = useState(false)
+  const [dialog, setDialog] = useState<null | "suspend" | "delete">(null)
   const [busy, setBusy] = useState(false)
   const p = data?.pharmacy
 
-  async function change(action: "suspend" | "reactivate", reason?: string) {
+  async function run(task: () => Promise<unknown>, message: string, after: () => void) {
     setBusy(true)
     try {
-      await postJson(`/admin/pharmacies/${id}/status`, { action, reason })
-      notify.ok(action === "suspend" ? "Pharmacy suspended" : "Pharmacy reactivated")
-      setDialog(false)
-      reload()
+      await task()
+      notify.ok(message)
+      setDialog(null)
+      after()
     } catch (e: any) {
       notify.fail(e.message)
     } finally {
       setBusy(false)
     }
+  }
+
+  function change(action: "suspend" | "reactivate", reason?: string) {
+    void run(
+      () => postJson(`/admin/pharmacies/${id}/status`, { action, reason }),
+      action === "suspend" ? "Pharmacy suspended" : "Pharmacy reactivated",
+      reload,
+    )
+  }
+
+  function remove(reason: string) {
+    const typed = window.prompt(`This cannot be undone. Type the pharmacy name to delete it:\n${p.pharmacy_name}`)
+    if (typed === null) return
+    void run(
+      () => postJson(`/admin/pharmacies/${id}/delete`, { confirm_name: typed, reason }),
+      "Pharmacy deleted",
+      () => router.push("/admin/pharmacies"),
+    )
   }
 
   return (
@@ -57,13 +64,12 @@ export default function PharmacyDetailPage() {
                 <>
                   <StatusBadge status={p.status} />
                   {p.status === "active" ? (
-                    <Btn variant="danger" onClick={() => setDialog(true)}>
-                      Suspend
-                    </Btn>
+                    <Btn variant="danger" disabled={busy} onClick={() => setDialog("suspend")}>Suspend</Btn>
                   ) : (
-                    <Btn variant="success" disabled={busy} onClick={() => change("reactivate")}>
-                      Reactivate
-                    </Btn>
+                    <>
+                      <Btn variant="success" disabled={busy} onClick={() => change("reactivate")}>Reactivate</Btn>
+                      <Btn variant="danger" disabled={busy} onClick={() => setDialog("delete")}>Delete permanently</Btn>
+                    </>
                   )}
                 </>
               }
@@ -97,9 +103,7 @@ export default function PharmacyDetailPage() {
                             {h.previous && h.new ? <span className="font-normal text-slate-500"> · {h.previous} → {h.new}</span> : null}
                           </p>
                           {h.reason && <p className="text-sm text-slate-600">{h.reason}</p>}
-                          <p className="text-xs text-slate-400">
-                            {h.actor_email} · {formatDate(h.created_at, true)}
-                          </p>
+                          <p className="text-xs text-slate-400">{h.actor_email} · {formatDate(h.created_at, true)}</p>
                         </li>
                       ))}
                     </ul>
@@ -118,9 +122,7 @@ export default function PharmacyDetailPage() {
                       <span className="text-slate-500">Last sync</span>
                       <span className="text-slate-800">{formatDate(p.last_sync_at, true)}</span>
                     </div>
-                    {p.last_error && (
-                      <p className="rounded-lg bg-red-50 p-3 text-xs text-red-700">Last error: {p.last_error}</p>
-                    )}
+                    {p.last_error && <p className="rounded-lg bg-red-50 p-3 text-xs text-red-700">Last error: {p.last_error}</p>}
                   </div>
                 </Panel>
 
@@ -142,14 +144,18 @@ export default function PharmacyDetailPage() {
             </div>
 
             <ReasonDialog
-              open={dialog}
+              open={dialog !== null}
               danger
               busy={busy}
-              title="Suspend pharmacy"
-              description="The pharmacist will lose access to the pharmacy dashboard until reactivated."
-              confirmLabel="Suspend"
-              onCancel={() => setDialog(false)}
-              onConfirm={(reason) => change("suspend", reason)}
+              title={dialog === "delete" ? "Delete pharmacy permanently" : "Suspend pharmacy"}
+              description={
+                dialog === "delete"
+                  ? "Removes the pharmacy, its branches, staff links and application. The owner becomes a patient account."
+                  : "The pharmacist will lose access to the pharmacy dashboard until reactivated."
+              }
+              confirmLabel={dialog === "delete" ? "Continue" : "Suspend"}
+              onCancel={() => setDialog(null)}
+              onConfirm={(reason) => (dialog === "delete" ? remove(reason) : change("suspend", reason))}
             />
           </>
         )}

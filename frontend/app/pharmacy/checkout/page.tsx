@@ -1,14 +1,29 @@
-
 "use client"
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
-import { PharmacyShell } from "@/components/pharmacy/shell"
+import { useEffect, useMemo, useRef, useState } from "react"
+import {
+    AlertTriangle,
+    ArrowLeft,
+    ArrowRight,
+    RefreshCw,
+    ShieldCheck,
+    ShoppingBag,
+    Store,
+} from "lucide-react"
+
+import { PharmacyShell, Breadcrumbs } from "@/components/pharmacy/shell"
+import { ProductImage } from "@/components/pharmacy/product-card"
 import { ApiError } from "@/lib/auth-client"
 import { getCart } from "@/lib/pharmacy/cart"
 import { requestCheckoutReview, submitCheckout } from "@/lib/pharmacy/checkout"
 import type { CheckoutReview } from "@/lib/pharmacy/checkout"
+import {
+    imageKey,
+    useProductImages,
+    type ImageLine,
+} from "@/lib/pharmacy/use-cart-images"
 
 const money = new Intl.NumberFormat("en-EG", {
     style: "currency",
@@ -127,133 +142,400 @@ export default function CheckoutPage() {
         }
     }
 
+    // Product images share the cart page's cache.
+    const imageLines = useMemo<ImageLine[]>(
+        () =>
+            state.kind === "loaded"
+                ? state.review.groups.flatMap((group) =>
+                    group.lines.map((line) => ({
+                        pharmacy_id: String(group.pharmacy_id),
+                        product_id: String(line.product_id),
+                        product_name: line.product_name,
+                    })),
+                )
+                : [],
+        [state],
+    )
+
+    const { images, loading: imageLoading } = useProductImages(imageLines)
+
+    const loaded = state.kind === "loaded" ? state.review : null
+
+    const totalItems =
+        loaded?.groups.reduce(
+            (sum, group) =>
+                sum + group.lines.reduce((inner, line) => inner + line.quantity, 0),
+            0,
+        ) ?? 0
+
+    const productCount =
+        loaded?.groups.reduce((sum, group) => sum + group.lines.length, 0) ?? 0
+
+    const productsSubtotal =
+        loaded && loaded.groups.every((group) => group.subtotal_piastres !== null)
+            ? loaded.groups.reduce((sum, group) => sum + (group.subtotal_piastres ?? 0), 0)
+            : null
+
+    const pickupFees =
+        loaded && loaded.groups.every((group) => group.pickup_fee_piastres !== null)
+            ? loaded.groups.reduce((sum, group) => sum + (group.pickup_fee_piastres ?? 0), 0)
+            : null
+
+    const blocked = loaded?.status === "blocked"
+    const ready = loaded?.status === "ready"
+
     return (
         <PharmacyShell>
-            <main className="container mx-auto max-w-3xl space-y-5 px-4 py-8">
-                <h1 className="text-2xl font-bold">Review checkout</h1>
+            <main className="container mx-auto max-w-7xl px-4 py-7 sm:py-10">
+                <Breadcrumbs
+                    items={[
+                        { label: "Pharmacy", href: "/pharmacy" },
+                        { label: "Your cart", href: "/pharmacy/cart" },
+                        { label: "Checkout" },
+                    ]}
+                />
 
-                <Link href="/pharmacy/cart" className="underline">
-                    Back to cart
-                </Link>
+                <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h1 className="text-3xl font-extrabold tracking-tight text-secondary sm:text-4xl">
+                            Review your order
+                        </h1>
 
-                {state.kind === "loading" && (
-                    <p role="status">Checking your pharmacy offers…</p>
-                )}
+                        <p className="mt-2 text-sm text-gray-500">
+                            Check prices and availability before you place your order.
+                        </p>
+                    </div>
 
-                {state.kind === "empty" && <p>Your cart is empty.</p>}
+                    <Link
+                        href="/pharmacy/cart"
+                        className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-secondary transition hover:border-primary hover:text-primary"
+                    >
+                        <ArrowLeft className="h-4 w-4" />
+                        Back to cart
+                    </Link>
+                </div>
 
                 {state.kind === "error" && (
-                    <p role="alert">{state.message}</p>
+                    <div
+                        role="alert"
+                        className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700"
+                    >
+                        <span>{state.message}</span>
+
+                        <button
+                            type="button"
+                            onClick={refreshReview}
+                            className="font-bold underline"
+                        >
+                            Check again
+                        </button>
+                    </div>
                 )}
 
-                {state.kind === "loaded" && (
-                    <>
-                        {state.review.status === "blocked" && (
-                            <p
-                                role="status"
-                                className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950"
-                            >
-                                Checkout can’t continue. Review the issues below or return to your cart.
-                            </p>
-                        )}
+                {state.kind === "loading" && (
+                    <div className="grid gap-6 lg:grid-cols-[1fr_350px]" role="status" aria-label="Checking your pharmacy offers">
+                        <div className="h-72 animate-pulse rounded-2xl bg-gray-200" />
+                        <div className="h-64 animate-pulse rounded-2xl bg-gray-200" />
+                    </div>
+                )}
 
-                        {state.review.groups.map((group) => (
-                            <section
-                                key={group.pharmacy_id}
-                                className="space-y-3 rounded-xl border bg-white p-4"
-                            >
-                                <h2 className="text-lg font-semibold">
-                                    {group.pharmacy_name}
-                                </h2>
+                {state.kind === "empty" && (
+                    <section className="rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center shadow-sm">
+                        <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 text-primary">
+                            <ShoppingBag className="h-11 w-11" />
+                        </div>
 
-                                <ul className="divide-y">
-                                    {group.lines.map((line) => (
-                                        <li
-                                            key={line.product_id}
-                                            className="space-y-1 py-3"
-                                        >
-                                            <p className="font-medium">
-                                                {line.product_name}
-                                            </p>
+                        <h2 className="mt-6 text-2xl font-bold text-secondary">
+                            Your cart is empty
+                        </h2>
 
-                                            <p>Quantity: {line.quantity}</p>
+                        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
+                            Add products from a pharmacy to start checkout.
+                        </p>
 
-                                            <p>
-                                                {line.current_unit_price_piastres === null
-                                                    ? "Current price unavailable"
-                                                    : `${formatPrice(line.current_unit_price_piastres)} per pack`}
-                                            </p>
+                        <Link
+                            href="/pharmacy"
+                            className="mt-7 inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-white transition hover:bg-secondary"
+                        >
+                            Explore products
+                            <ArrowRight className="h-4 w-4" />
+                        </Link>
+                    </section>
+                )}
 
-                                            {line.current_unit_price_piastres !== null &&
-                                                line.current_unit_price_piastres !== line.cart_unit_price_piastres && (
-                                                    <p className="text-sm text-amber-900">
-                                                        Price changed from {formatPrice(line.cart_unit_price_piastres)} per pack.
-                                                    </p>
-                                                )}
-                                        </li>
-                                    ))}
-                                </ul>
+                {loaded && (
+                    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_350px]">
+                        <div className="space-y-5">
+                            <div className="flex items-center justify-between rounded-2xl border border-gray-100 bg-white px-5 py-4 shadow-sm">
+                                <div className="flex items-center gap-3">
+                                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                        <ShoppingBag className="h-5 w-5" />
+                                    </div>
 
-                                {group.subtotal_piastres !== null && (
+                                    <div>
+                                        <p className="text-sm font-bold text-secondary">
+                                            {totalItems} {totalItems === 1 ? "item" : "items"} to review
+                                        </p>
+
+                                        <p className="text-xs text-gray-400">
+                                            From {loaded.groups.length}{" "}
+                                            {loaded.groups.length === 1 ? "pharmacy" : "pharmacies"}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {imageLoading && (
+                                    <span className="flex items-center gap-1.5 text-[11px] text-gray-400">
+                                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                                        Loading images
+                                    </span>
+                                )}
+                            </div>
+
+                            {blocked && (
+                                <div
+                                    role="status"
+                                    className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"
+                                >
+                                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
                                     <p>
-                                        Product subtotal: {formatPrice(group.subtotal_piastres)}
+                                        Checkout can’t continue yet. Fix the issues below or go back to your cart.
                                     </p>
-                                )}
+                                </div>
+                            )}
 
-                                {group.pickup_fee_piastres !== null && (
-                                    <p>
-                                        Pickup fee: {formatPrice(group.pickup_fee_piastres)}
-                                    </p>
-                                )}
+                            {loaded.groups.map((group) => (
+                                <section
+                                    key={group.pharmacy_id}
+                                    className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
+                                >
+                                    <div className="flex items-center justify-between gap-3 border-b border-gray-100 bg-gray-50/80 px-5 py-4">
+                                        <div className="flex min-w-0 items-center gap-2.5">
+                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-sm">
+                                                <Store className="h-4 w-4" />
+                                            </div>
 
-                                {group.total_piastres !== null && (
-                                    <p className="font-semibold">
-                                        Pharmacy total: {formatPrice(group.total_piastres)}
-                                    </p>
-                                )}
+                                            <div className="min-w-0">
+                                                <h2 className="truncate text-sm font-bold text-secondary">
+                                                    {group.pharmacy_name}
+                                                </h2>
 
-                                {group.issues.length > 0 && (
-                                    <ul className="list-disc space-y-1 pl-5 text-sm text-amber-950">
-                                        {group.issues.map((issue, index) => {
-                                            const product = group.lines.find(
-                                                (line) => line.product_id === issue.product_id
-                                            )
+                                                <p className="text-[11px] text-gray-400">
+                                                    {group.lines.length}{" "}
+                                                    {group.lines.length === 1 ? "product" : "products"}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {group.total_piastres !== null && (
+                                            <span className="shrink-0 text-xs font-bold text-secondary">
+                                                {formatPrice(group.total_piastres)}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <div className="divide-y divide-gray-100">
+                                        {group.lines.map((line) => {
+                                            const productImage =
+                                                images[
+                                                imageKey({
+                                                    pharmacy_id: String(group.pharmacy_id),
+                                                    product_id: String(line.product_id),
+                                                })
+                                                ]
+
+                                            const priceChanged =
+                                                line.current_unit_price_piastres !== null &&
+                                                line.current_unit_price_piastres !==
+                                                line.cart_unit_price_piastres
+
+                                            const lineTotal =
+                                                line.current_unit_price_piastres === null
+                                                    ? null
+                                                    : line.current_unit_price_piastres * line.quantity
 
                                             return (
-                                                <li
-                                                    key={`${issue.code}-${issue.product_id ?? "branch"}-${index}`}
+                                                <article
+                                                    key={line.product_id}
+                                                    className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5"
                                                 >
-                                                    {product && (
-                                                        <strong>
-                                                            {product.product_name}:{" "}
-                                                        </strong>
-                                                    )}
-                                                    {issue.message}
-                                                </li>
+                                                    <div className="h-28 w-full shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-gray-50 sm:w-28">
+                                                        <ProductImage
+                                                            src={productImage?.src}
+                                                            name={line.product_name}
+                                                            category={productImage?.category}
+                                                            isMedicine={productImage?.isMedicine}
+                                                            isFridge={productImage?.isFridge}
+                                                            className="h-full w-full"
+                                                        />
+                                                    </div>
+
+                                                    <div className="min-w-0 flex-1">
+                                                        <h3 className="text-sm font-bold leading-5 text-secondary sm:text-base">
+                                                            {line.product_name}
+                                                        </h3>
+
+                                                        <p className="mt-1 text-xs text-gray-500">
+                                                            Sold by {group.pharmacy_name}
+                                                        </p>
+
+                                                        <p className="mt-2 text-xs text-gray-400">
+                                                            {line.current_unit_price_piastres === null
+                                                                ? "Current price unavailable"
+                                                                : `${formatPrice(line.current_unit_price_piastres)} per pack`}
+                                                            {" · "}
+                                                            Quantity {line.quantity}
+                                                        </p>
+
+                                                        {priceChanged && (
+                                                            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
+                                                                <AlertTriangle className="h-3.5 w-3.5" />
+                                                                Price changed from {formatPrice(line.cart_unit_price_piastres)} per pack
+                                                            </p>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="flex items-center justify-between border-t border-dashed border-gray-100 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
+                                                        <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                                                            Item total
+                                                        </p>
+
+                                                        <p className="mt-1 text-base font-extrabold text-secondary">
+                                                            {lineTotal === null ? "—" : formatPrice(lineTotal)}
+                                                        </p>
+                                                    </div>
+                                                </article>
                                             )
                                         })}
-                                    </ul>
-                                )}
-                            </section>
-                        ))}
+                                    </div>
 
-                        {state.review.total_piastres !== null && (
-                            <p className="text-lg font-bold">
-                                Checkout total: {formatPrice(state.review.total_piastres)}
-                            </p>
-                        )}
+                                    {(group.subtotal_piastres !== null ||
+                                        group.pickup_fee_piastres !== null) && (
+                                            <dl className="space-y-2 border-t border-gray-100 bg-gray-50/50 px-5 py-4 text-sm">
+                                                {group.subtotal_piastres !== null && (
+                                                    <div className="flex justify-between gap-3">
+                                                        <dt className="text-gray-500">Product subtotal</dt>
+                                                        <dd className="font-semibold text-secondary">
+                                                            {formatPrice(group.subtotal_piastres)}
+                                                        </dd>
+                                                    </div>
+                                                )}
 
-                        {state.review.status === "ready" && (
-                            <section className="space-y-3 rounded-xl border bg-white p-4">
+                                                {group.pickup_fee_piastres !== null && (
+                                                    <div className="flex justify-between gap-3">
+                                                        <dt className="text-gray-500">Pickup fee</dt>
+                                                        <dd className="font-semibold text-secondary">
+                                                            {formatPrice(group.pickup_fee_piastres)}
+                                                        </dd>
+                                                    </div>
+                                                )}
 
-                                <p className="text-sm text-slate-600">
-                                    Pay cash on pickup. You can track your order status after placing your order.
+                                                {group.total_piastres !== null && (
+                                                    <div className="flex justify-between gap-3 border-t border-gray-100 pt-2">
+                                                        <dt className="font-semibold text-secondary">Pharmacy total</dt>
+                                                        <dd className="font-extrabold text-secondary">
+                                                            {formatPrice(group.total_piastres)}
+                                                        </dd>
+                                                    </div>
+                                                )}
+                                            </dl>
+                                        )}
+
+                                    {group.issues.length > 0 && (
+                                        <ul className="space-y-2 border-t border-amber-100 bg-amber-50 px-5 py-4 text-sm text-amber-950">
+                                            {group.issues.map((issue, index) => {
+                                                const product = group.lines.find(
+                                                    (line) => line.product_id === issue.product_id
+                                                )
+
+                                                return (
+                                                    <li
+                                                        key={`${issue.code}-${issue.product_id ?? "branch"}-${index}`}
+                                                        className="flex items-start gap-2"
+                                                    >
+                                                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                                                        <span>
+                                                            {product && (
+                                                                <strong>{product.product_name}: </strong>
+                                                            )}
+                                                            {issue.message}
+                                                        </span>
+                                                    </li>
+                                                )
+                                            })}
+                                        </ul>
+                                    )}
+                                </section>
+                            ))}
+                        </div>
+
+                        <aside className="lg:sticky lg:top-28">
+                            <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
+                                <h2 className="text-lg font-extrabold text-secondary">
+                                    Order summary
+                                </h2>
+
+                                <p className="mt-1 text-xs text-gray-400">
+                                    Based on the latest pharmacy prices
                                 </p>
+
+                                <div className="mt-6 space-y-4 border-b border-gray-100 pb-5 text-sm">
+                                    <div className="flex justify-between gap-3">
+                                        <span className="text-gray-500">Products</span>
+                                        <span className="font-semibold text-secondary">{productCount}</span>
+                                    </div>
+
+                                    <div className="flex justify-between gap-3">
+                                        <span className="text-gray-500">Total quantity</span>
+                                        <span className="font-semibold text-secondary">{totalItems}</span>
+                                    </div>
+
+                                    <div className="flex justify-between gap-3">
+                                        <span className="text-gray-500">Pharmacies</span>
+                                        <span className="font-semibold text-secondary">{loaded.groups.length}</span>
+                                    </div>
+
+                                    {productsSubtotal !== null && (
+                                        <div className="flex justify-between gap-3">
+                                            <span className="text-gray-500">Products subtotal</span>
+                                            <span className="font-semibold text-secondary">
+                                                {formatPrice(productsSubtotal)}
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {pickupFees !== null && (
+                                        <div className="flex justify-between gap-3">
+                                            <span className="text-gray-500">Pickup fees</span>
+                                            <span className="font-semibold text-secondary">
+                                                {formatPrice(pickupFees)}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {loaded.total_piastres !== null && (
+                                    <div className="flex items-center justify-between gap-3 py-5">
+                                        <span className="text-sm font-semibold text-secondary">
+                                            Checkout total
+                                        </span>
+
+                                        <span className="text-2xl font-extrabold tracking-tight text-secondary">
+                                            {formatPrice(loaded.total_piastres)}
+                                        </span>
+                                    </div>
+                                )}
+
+                                {ready && (
+                                    <p className="mb-5 text-[11px] leading-5 text-gray-500">
+                                        Pay cash on pickup. You can track your order after you place it.
+                                    </p>
+                                )}
 
                                 {submitError && (
                                     <p
                                         role="alert"
-                                        className="text-sm text-red-700"
+                                        className="mb-4 rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
                                     >
                                         {submitError}
                                     </p>
@@ -261,27 +543,46 @@ export default function CheckoutPage() {
 
                                 <button
                                     type="button"
-                                    disabled={submitting}
+                                    disabled={submitting || !ready}
                                     onClick={() => void placeOrder()}
-                                    className="rounded-lg bg-primary px-5 py-3 font-semibold text-white disabled:opacity-50"
+                                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary/15 transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    {submitting ? "Submitting…" : "Place order"}
+                                    {submitting
+                                        ? "Placing your order…"
+                                        : blocked
+                                            ? "Fix issues to continue"
+                                            : "Place order"}
+                                    {!submitting && !blocked && <ArrowRight className="h-4 w-4" />}
                                 </button>
 
-                            </section>
-                        )}
-                    </>
-                )}
+                                <button
+                                    type="button"
+                                    disabled={submitting}
+                                    onClick={refreshReview}
+                                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-secondary transition hover:bg-gray-50 disabled:opacity-50"
+                                >
+                                    <RefreshCw className="h-4 w-4" />
+                                    Check again
+                                </button>
 
-                {(state.kind === "loaded" || state.kind === "error") && (
-                    <button
-                        type="button"
-                        disabled={submitting}
-                        className="rounded-lg border px-4 py-2 font-medium"
-                        onClick={refreshReview}
-                    >
-                        Check again
-                    </button>
+                                <Link
+                                    href="/pharmacy/cart"
+                                    className="mt-3 flex w-full items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold text-gray-500 transition hover:text-primary"
+                                >
+                                    Back to cart
+                                </Link>
+
+                                <div className="mt-5 flex items-start gap-2 rounded-xl bg-primary/5 p-3">
+                                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+
+                                    <p className="text-[10px] leading-5 text-gray-500">
+                                        Prices and stock follow the latest pharmacy inventory. We recheck them
+                                        before your order is placed.
+                                    </p>
+                                </div>
+                            </section>
+                        </aside>
+                    </div>
                 )}
             </main>
         </PharmacyShell>

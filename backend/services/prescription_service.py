@@ -230,7 +230,7 @@ def create_prescription(
 # =========================================================
 
 def recent_patient_prescriptions(patient_id: str) -> list[dict]:
-    fields = {"_id": 0, "prescription_id": 1, "file.original_name": 1, "status": 1, "created_at": 1}
+    fields = {"_id": 0, "prescription_id": 1, "file.original_name": 1, "status": 1, "ocr_status": 1, "created_at": 1}
     rows = prescriptions_collection.find({"patient_id": patient_id}, fields).sort([("created_at", -1), ("_id", -1)]).limit(20)
     return [_serialize_prescription(row) for row in rows]
 
@@ -248,6 +248,37 @@ def get_prescription(
     return _serialize_prescription(
         document
     )
+
+def get_patient_prescription_file(
+    prescription_id: str,
+    patient_id: str,
+) -> tuple[Path, str] | None:
+    """
+    Return (path, content_type) of the stored file, but ONLY for the owning patient.
+    None for unknown ids, other people's prescriptions, or a missing file on disk.
+    """
+    document = prescriptions_collection.find_one(
+        {"prescription_id": prescription_id, "patient_id": patient_id},
+        {"_id": 0, "storage_path": 1, "file.content_type": 1},
+    )
+    if not document or not document.get("storage_path"):
+        return None
+
+    root = PRIVATE_UPLOAD_ROOT.resolve()
+    candidate = Path(document["storage_path"])
+    if not candidate.is_file():
+        # The stored absolute path may predate a move of PRIVATE_UPLOAD_ROOT;
+        # the generated file name is unchanged, so look for it under the current root.
+        candidate = root / candidate.name
+    candidate = candidate.resolve()
+
+    # Defence in depth: never serve anything outside the private upload folder.
+    if root not in candidate.parents or not candidate.is_file():
+        return None
+
+    content_type = (document.get("file") or {}).get("content_type") or "application/octet-stream"
+    return candidate, content_type
+
 
 def get_prescription_for_branch(
     prescription_id: str,

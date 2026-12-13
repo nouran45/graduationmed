@@ -71,6 +71,14 @@ export function PharmacyShell({
                         <Link href="/pharmacy#pharmacies" className="hidden transition hover:text-primary md:block">
                             Pharmacies
                         </Link>
+
+                        <Link
+                            href="/pharmacy/orders"
+                            className="inline-flex items-center gap-1.5 transition hover:text-primary"
+                        >
+                            Orders
+                        </Link>
+
                         <Link
                             href="/pharmacy/cart"
                             className="relative inline-flex shrink-0 items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-secondary transition hover:border-primary hover:bg-primary/5"
@@ -87,7 +95,7 @@ export function PharmacyShell({
                                 </span>
                             )}
                         </Link>
-                        
+
                     </nav>
                 </div>
             </header>

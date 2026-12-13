@@ -1,5 +1,4 @@
-﻿
-"use client"
+﻿"use client"
 
 import { Suspense, useMemo, useRef, useState } from "react"
 import Link from "next/link"
@@ -20,6 +19,7 @@ import {
 } from "@/lib/pharmacy/marketplace"
 import type { Availability, Offer } from "@/lib/pharmacy/types"
 import { getCart, setCartQuantity, type Cart } from "@/lib/pharmacy/cart"
+import { SaveProductButton } from "@/components/pharmacy/saved-products"
 
 const STATUS_DETAIL: Record<Availability, string> = {
     in_stock: "Stock confirmed by the pharmacy.",
@@ -331,6 +331,11 @@ function Details() {
                                     {cartBusy ? "Adding to cart…" : "Add best offer to cart"}
                                 </button>
                             )}
+
+                            <SaveProductButton product={{
+                                id, name: product.name, category: product.category, imageUrl: product.imageUrl,
+                                isMedicine: product.isMedicine, isFridge: product.isFridge,
+                            }} />
 
                             {cartError && (
                                 <p role="alert" className="mt-3 text-xs font-medium text-red-600">

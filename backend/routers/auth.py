@@ -3,17 +3,31 @@ Authentication endpoints.
 
 Paths /register, /login, /verify-token and /users/me are unchanged so the
 existing frontend keeps working. New: /logout, /logout-all, /auth/change-password.
+
+Fixes in this version
+- Login finds legacy accounts whose e-mail was stored with capital letters
+  (old /register in app.py stored the e-mail exactly as typed) and heals them
+  by lower-casing the stored value after a successful login.
+- Passwords hashed by the old passlib-bcrypt code verify even if
+  security.passwords does not accept that hash (legacy fallback).
+- Suspended / rejected accounts (account_status != "active") are blocked with
+  a clear 403 AFTER the password is verified, as the old login did.
+- Admin / super-admin logins write the "admin.login" audit entry again, so
+  /admin/login-history works.
 """
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pymongo.errors import DuplicateKeyError
+from passlib.context import CryptContext
+from pymongo.errors import DuplicateKeyError, PyMongoError
 
-from database import users
+from database import db, pharmacy_staff_collection, users
 from models import ChangePasswordRequest, UserInDB, UserLogin, UserSignup
+from routers.admin import write_audit
 from security import audit_events as audit
 from security.authorization import memberships_summary
 from security.config import get_settings
@@ -40,10 +54,95 @@ router = APIRouter(tags=["Authentication"])
 
 GENERIC_LOGIN_ERROR = "Incorrect email or password"
 
+# Legacy verifier: accounts created by the old app.py used passlib bcrypt.
+_legacy_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
+_DUMMY_HASH = _legacy_ctx.hash("not-a-real-password")
+
 
 def normalize_email(email: str) -> str:
     """One canonical form, so 'A@x.com' and 'a@x.com' are the same account."""
     return email.strip().lower()
+
+
+def find_user_by_email(email: str):
+    """Exact lower-case match first; fall back to case-insensitive for legacy accounts."""
+    user = users.find_one({"email": email})
+    if user:
+        return user
+    return users.find_one(
+        {"email": {"$regex": rf"^\s*{re.escape(email)}\s*$", "$options": "i"}}
+    )
+
+
+def verify_login_password(plain: str, hashed: str | None) -> bool:
+    """New verifier first, then passlib-bcrypt for legacy hashes.
+
+    Always does comparable work whether or not the account exists, so the
+    response time does not reveal which e-mails are registered.
+    """
+    if verify_password_or_dummy(plain, hashed):
+        return True
+    try:
+        matched = _legacy_ctx.verify(plain, hashed or _DUMMY_HASH)
+        return bool(matched and hashed)
+    except Exception:
+        return False
+
+
+def heal_legacy_email(user: dict, email: str) -> None:
+    """Store the canonical e-mail for an account found via the legacy fallback."""
+    if user.get("email") == email:
+        return
+    try:
+        if users.find_one({"email": email, "_id": {"$ne": user["_id"]}}):
+            logger.warning("Cannot normalise e-mail for %s: duplicate exists", user["_id"])
+            return
+        users.update_one({"_id": user["_id"]}, {"$set": {"email": email}})
+        user["email"] = email
+    except (PyMongoError, DuplicateKeyError):
+        logger.exception("Could not normalise legacy e-mail")
+
+
+def is_pharmacy_account(user: dict) -> bool:
+    """Chooses the landing page only. Pharmacy endpoints still check access."""
+    role = user.get("role", "patient")
+
+    # Approved owners / staff always belong in the portal.
+    if role in {"pharmacy_owner", "pharmacy_staff"}:
+        return True
+
+    # Only patients (applicants) and pharmacists can be routed to the portal.
+    if role not in {"patient", "pharmacist"}:
+        return False
+
+    try:
+        # Pending or approved application (patients) or approved (pharmacists).
+        statuses = ["pending", "approved"] if role == "patient" else ["approved"]
+        application = db["pharmacy_applications"].find_one(
+            {"user_id": str(user["_id"]), "status": {"$in": statuses}}
+        )
+        if application:
+            return True
+
+        # Active owner / pharmacist membership on an approved pharmacy.
+        membership = pharmacy_staff_collection.find_one(
+            {"user_id": user["_id"], "active": True,
+             "staff_role": {"$in": ["owner", "pharmacist"]}}
+        )
+        if membership is not None:
+            return True
+
+        # Pharmacists linked directly on the user record (legacy / manual accounts).
+        if role == "pharmacist":
+            # Imported lazily to avoid a circular import at startup.
+            from pharmacy_access import approved_owner_pharmacy_links
+            return bool(approved_owner_pharmacy_links(user))
+
+        return False
+    except Exception:
+        # A lookup problem must never block a successful login.
+        logger.exception("Pharmacy account lookup failed")
+        return False
 
 
 # --------------------------------------------------------------------------
@@ -72,7 +171,9 @@ def register(
         _reg_fail("weak_password")
         raise HTTPException(status.HTTP_400_BAD_REQUEST, " ".join(problems))
 
-    if users.find_one({"email": email}):
+    # Strict duplicate check, but case-insensitive so legacy mixed-case
+    # accounts cannot be registered a second time.
+    if find_user_by_email(email):
         _reg_fail("email_exists")
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email already registered")
 
@@ -121,10 +222,10 @@ def login(credentials: UserLogin, request: Request):
             headers={"Retry-After": str(wait)},
         )
 
-    user = users.find_one({"email": email})
+    user = find_user_by_email(email)
 
-    # Always costs one bcrypt verification, found or not (no timing oracle).
-    password_ok = verify_password_or_dummy(
+    # Always costs bcrypt work, found or not (no timing oracle).
+    password_ok = verify_login_password(
         credentials.password, user.get("hashed_password") if user else None
     )
 
@@ -136,19 +237,27 @@ def login(credentials: UserLogin, request: Request):
             else "disabled_account" if user.get("is_disabled")
             else "bad_password"
         )
+        logger.warning("Login failed for %s: %s", email, reason)
         audit.emit(
             "auth.login.failure", outcome="failure", resource_type="account",
             subject_email=email, details={"reason": reason},
         )
-        # Same status, same message, for: unknown e-mail, wrong password,
-        # disabled account.
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
             GENERIC_LOGIN_ERROR,
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    # Password is correct. Suspended / rejected accounts get a clear message.
+    if user.get("account_status", "active") != "active":
+        audit.emit(
+            "auth.login.failure", outcome="failure", resource_type="account",
+            subject_email=email, details={"reason": "inactive_account"},
+        )
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not active.")
+
     clear_login_failures(email)
+    heal_legacy_email(user, email)
 
     session = create_session(
         user_id=user["_id"],
@@ -169,10 +278,19 @@ def login(credentials: UserLogin, request: Request):
 
     role = user.get("role", "patient")
 
+    # Feeds /admin/login-history.
+    if role in {"admin", "super_admin"}:
+        write_audit(
+            db, user, "admin.login",
+            target_type="user", target_id=str(user["_id"]), target_label=user["email"],
+        )
+
     redirect_routes = {
         "super_admin": "/admin",
         "admin": "/admin",
         "pharmacist": "/pharmacy",
+        "pharmacy_owner": "/pharmacy/portal",
+        "pharmacy_staff": "/pharmacy/portal",
         "physician": "/physician",
         "patient": "/dashboard",
     }
@@ -188,7 +306,10 @@ def login(credentials: UserLogin, request: Request):
             "email": user["email"],
             "role": role,
         },
-        "redirectTo": redirect_routes.get(role, "/dashboard"),
+        "redirectTo": (
+            "/pharmacy/portal" if is_pharmacy_account(user)
+            else redirect_routes.get(role, "/dashboard")
+        ),
     }
 
 
@@ -260,7 +381,9 @@ def change_password(
             headers={"Retry-After": str(wait)},
         )
 
-    if not verify_password(body.current_password, principal.user.get("hashed_password")):
+    current_hash = principal.user.get("hashed_password")
+    if not (verify_password(body.current_password, current_hash)
+            or verify_login_password(body.current_password, current_hash)):
         record_login_failure(email, ip)
         _pw_fail("bad_current_password")
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect.")

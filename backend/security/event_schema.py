@@ -63,6 +63,7 @@ for _t, _c in [
     ("inference.request", "inference"),
     ("history.request", "history"),
     ("prescription.request", "prescription"),
+    ("vault.request", "vault"),
     ("pharmacy.request", "pharmacy"),
     ("inventory.request", "inventory"),
     ("admin.request", "admin"),
@@ -110,6 +111,12 @@ for _t in [
 ]:
     _reg(_t, "prescription")
 for _t in [
+    "vault.upload.accepted", "vault.upload.rejected",
+    "vault.read.allowed", "vault.read.denied",
+    "vault.delete.completed", "vault.delete.denied",
+]:
+    _reg(_t, "vault")
+for _t in [
     "pharmacy.created", "pharmacy.verification.submitted", "pharmacy.verification.reviewed",
     "pharmacy.staff.granted", "pharmacy.staff.revoked",
 ]:
@@ -134,7 +141,7 @@ _reg("pharmacy.catalogue_sync.denied", "pharmacy")
 @dataclass(frozen=True)
 class RouteInfo:
     service: str
-    group: str            # auth | inference | history | prescription | pharmacy | inventory | admin | security | other
+    group: str            # auth | inference | history | prescription | vault | pharmacy | inventory | admin | security | other
     sensitivity: str      # low | medium | high   (initial values, tuned in Phase 5)
     resource_type: Optional[str] = None
 
@@ -165,6 +172,7 @@ _STATIC: dict[str, RouteInfo] = {
     "/dashboard-history": RouteInfo("history_dashboard", "history", "high", "medical_history"),
     "/users": RouteInfo("user_directory", "admin", "high", "user_directory"),
     "/api/prescriptions": RouteInfo("prescription_upload", "prescription", "high", "prescription"),
+    "/api/medical-documents": RouteInfo("medical_document_vault", "vault", "high", "medical_document"),
     "/api/prescriptions/pharmacy/queue": RouteInfo("prescription_queue", "prescription", "high", "prescription"),
     "/api/pharmacies": RouteInfo("pharmacy_registration", "pharmacy", "high", "pharmacy"),
     "/api/branches/public": RouteInfo("public_branch_listing", "pharmacy", "low", "pharmacy_branch"),
@@ -182,6 +190,8 @@ _STATIC: dict[str, RouteInfo] = {
     "/api/admin/pharmacies": RouteInfo("admin_pharmacy_directory", "admin", "medium", "pharmacy"),
     "/api/cart": RouteInfo("cart_read", "pharmacy", "medium", "cart"),
     "/api/cart/items": RouteInfo("cart_update", "pharmacy", "medium", "cart"),
+    "/api/saved-products": RouteInfo("saved_products_list", "pharmacy", "high", "saved_product"),
+    "/api/saved-products/{product_id}": RouteInfo("saved_product_update", "pharmacy", "high", "saved_product"),
     "/api/checkout/quote": RouteInfo("checkout_quote", "pharmacy", "medium", "cart"),
     "/api/checkout/submit": RouteInfo("checkout_submit", "pharmacy", "medium", "order"),
     "/api/checkout/history": RouteInfo("checkout_history", "pharmacy", "medium", "order"),
@@ -221,6 +231,8 @@ def classify_route(template: str) -> RouteInfo:
     if template in _STATIC:
         return _STATIC[template]
 
+    if template.startswith("/api/medical-documents/"):
+        return RouteInfo("medical_document_vault_item", "vault", "high", "medical_document")
     if template.startswith("/api/prescriptions/"):
         if "/pharmacy/" in template or template.endswith("/review"):
             return RouteInfo("prescription_pharmacy", "prescription", "high", "prescription")

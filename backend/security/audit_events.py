@@ -41,6 +41,7 @@ RULE_AUTH = "AUTH-01"          # protected operation requires valid authenticate
 RULE_HISTORY = "HIST-01"       # patient may access only own history
 RULE_RX_OWN = "RX-01"          # patient may read only own prescriptions
 RULE_RX_BRANCH = "RX-02"       # pharmacist acts only for authorised branches
+RULE_VAULT = "VAULT-01"            # patients may access only their own medical documents
 RULE_PHARM_ADMIN = "PHARM-01"  # pharmacy verification requires an administrator
 RULE_PHARM_OWNER = "PHARM-02"  # pharmacy profile/branch/staff management requires an owner  (added in Phase 2)
 RULE_INV_BRANCH = "INV-01"     # inventory access/modification requires branch membership
@@ -161,6 +162,6 @@ def admin_rule_id() -> str:
 
 __all__ = [
     "emit", "ref", "token_invalid", "rate_limited", "authz", "admin_rule_id",
-    "RULE_AUTH", "RULE_HISTORY", "RULE_RX_OWN", "RULE_RX_BRANCH", "RULE_PHARM_ADMIN",
+    "RULE_AUTH", "RULE_HISTORY", "RULE_RX_OWN", "RULE_RX_BRANCH", "RULE_VAULT", "RULE_PHARM_ADMIN",
     "RULE_PHARM_OWNER", "RULE_INV_BRANCH", "RULE_INV_OPS", "RULE_ADMIN", "classify_route",
 ]

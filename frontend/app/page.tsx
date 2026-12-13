@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 
 import {
@@ -12,6 +11,7 @@ import {
   Check,
   CheckCircle,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   FlaskConical,
   HeartPulse,
@@ -30,7 +30,6 @@ import { Logo } from "@/components/logo"
 import { AuthStateHandler } from "@/components/auth-state-handler"
 
 import { SearchBox } from "@/components/pharmacy/search-box"
-import { ProductRow } from "@/components/pharmacy/product-carousel"
 import { ProductImage } from "@/components/pharmacy/product-card"
 import { Reveal, CountUp, Marquee, MotionStyles } from "@/components/pharmacy/motion"
 
@@ -73,10 +72,10 @@ import type { MarketProduct } from "@/lib/pharmacy/types"
 
 const assessmentServices = [
   {
-    title: "Symptom Checker",
+    title: "Skin Analysis Checker",
     description:
       "Describe your symptoms and receive an AI-assisted assessment to help you understand possible health concerns.",
-    href: "/symptom-checker",
+    href: "/skin-checker",
     icon: HeartPulse,
     label: "AI Assessment",
   },
@@ -227,7 +226,10 @@ export default function Home() {
     [sample]
   )
 
-  const spotlight = deals.length > 0 ? deals : topPicks
+  // Products with an image come first; the others follow.
+  const spotlight = [...(deals.length > 0 ? deals : topPicks)].sort(
+    (a, b) => Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl))
+  )
 
   const spotlightLoading =
     deals.length > 0 ? false : discounts.loading || feed.loading
@@ -439,10 +441,10 @@ export default function Home() {
                       <div className="mt-6 grid grid-cols-3 gap-2.5">
                         {[
                           {
-                            href: "/symptom-checker",
+                            href: "/skin-checker",
                             icon: HeartPulse,
-                            title: "Symptoms",
-                            subtitle: "Check",
+                            title: "Skin check",
+                            subtitle: "Analysis",
                           },
                           {
                             href: "/x-ray",
@@ -1056,8 +1058,7 @@ export default function Home() {
 
         <section className="bg-gray-50 py-16 md:py-20">
           <div className="container">
-            <ProductRow
-              bare
+            <HomeProductRow
               title={
                 deals.length > 0
                   ? "Pharmacy hot deals"
@@ -1327,7 +1328,7 @@ export default function Home() {
                       size="lg"
                       className="w-full bg-white text-primary transition-transform hover:-translate-y-0.5 hover:bg-gray-100 sm:w-auto lg:w-full"
                     >
-                      <Link href="/symptom-checker">
+                      <Link href="/health-assessments">
                         Start Assessment
                         <ArrowRight className="ml-2 h-4 w-4" />
                       </Link>
@@ -1454,8 +1455,8 @@ export default function Home() {
                     <div
                       key={faq.question}
                       className={`overflow-hidden rounded-2xl border bg-white transition-all ${isOpen
-                          ? "border-primary/30 shadow-sm"
-                          : "border-gray-200"
+                        ? "border-primary/30 shadow-sm"
+                        : "border-gray-200"
                         }`}
                     >
                       <button
@@ -1473,8 +1474,8 @@ export default function Home() {
 
                         <span
                           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${isOpen
-                              ? "bg-primary text-white"
-                              : "bg-gray-100 text-gray-500"
+                            ? "bg-primary text-white"
+                            : "bg-gray-100 text-gray-500"
                             }`}
                         >
                           <ChevronDown
@@ -1578,6 +1579,148 @@ export default function Home() {
         </div>
       </footer>
     </div>
+  )
+}
+
+/* =========================================================
+   PRODUCT SCROLL
+   Every card has the same fixed width and height.
+========================================================= */
+
+const CARD_SIZE = "h-[330px] w-[220px] shrink-0 snap-start rounded-2xl"
+
+function HomeProductRow({
+  title,
+  subtitle,
+  href,
+  hrefLabel,
+  products,
+  loading,
+}: {
+  title: string
+  subtitle: string
+  href: string
+  hrefLabel: string
+  products: MarketProduct[]
+  loading: boolean
+}) {
+  const track = useRef<HTMLDivElement>(null)
+
+  const scroll = (direction: number) =>
+    track.current?.scrollBy({
+      left: direction * track.current.clientWidth * 0.8,
+      behavior: "smooth",
+    })
+
+  if (!loading && products.length === 0) return null
+
+  return (
+    <div>
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-secondary md:text-3xl">
+            {title}
+          </h2>
+          <p className="mt-2 text-sm text-gray-600">{subtitle}</p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-3">
+          <Link
+            href={href}
+            className="inline-flex items-center gap-2 text-sm font-bold text-primary"
+          >
+            {hrefLabel}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+
+          <button
+            type="button"
+            aria-label="Scroll left"
+            onClick={() => scroll(-1)}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-secondary hover:border-primary hover:text-primary"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            aria-label="Scroll right"
+            onClick={() => scroll(1)}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-secondary hover:border-primary hover:text-primary"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <div ref={track} className="flex snap-x gap-4 overflow-x-auto py-2">
+        {loading
+          ? Array.from({ length: 6 }, (_, index) => (
+            <div
+              key={index}
+              className={`${CARD_SIZE} animate-pulse bg-gray-200`}
+            />
+          ))
+          : products.map((product) => (
+            <HomeProductCard key={productHref(product)} product={product} />
+          ))}
+      </div>
+    </div>
+  )
+}
+
+function HomeProductCard({ product }: { product: MarketProduct }) {
+  const price = product.bestOffer?.price ?? product.minPrice
+
+  return (
+    <Link
+      href={productHref(product)}
+      className={`${CARD_SIZE} flex flex-col overflow-hidden border border-gray-200 bg-white transition-all hover:border-primary/40 hover:shadow-lg`}
+    >
+      <div className="relative h-44 shrink-0 overflow-hidden border-b border-gray-100 p-3">
+        <ProductImage
+          src={product.imageUrl}
+          name={product.name}
+          category={product.category}
+          isMedicine={product.isMedicine}
+          isFridge={product.isFridge}
+          className="h-full w-full rounded-xl"
+        />
+
+        {product.maxDiscount ? (
+          <span className="absolute left-3 top-3 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">
+            -{Math.round(product.maxDiscount)}%
+          </span>
+        ) : null}
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col p-4">
+        <p className="truncate text-[10px] font-bold uppercase tracking-wider text-primary">
+          {product.category
+            ? friendlyCategory(product.category)
+            : "Healthcare"}
+        </p>
+
+        <h3
+          dir="auto"
+          title={product.name}
+          className="mt-1 line-clamp-2 h-10 text-sm font-bold leading-5 text-secondary"
+        >
+          {product.name}
+        </h3>
+
+        <div className="mt-auto flex items-end justify-between gap-2">
+          <p className="truncate text-base font-bold text-secondary">
+            {price != null ? `${formatEGP(price)} EGP` : "See price"}
+          </p>
+
+          <p className="shrink-0 text-[10px] text-gray-500">
+            {product.offerCount}{" "}
+            {product.offerCount === 1 ? "pharmacy" : "pharmacies"}
+          </p>
+        </div>
+      </div>
+    </Link>
   )
 }
 
@@ -1695,8 +1838,8 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
 
                         <span
                           className={`shrink-0 font-bold ${index === 0
-                              ? "text-primary"
-                              : "text-secondary"
+                            ? "text-primary"
+                            : "text-secondary"
                             }`}
                         >
                           {formatEGP(price)} EGP
@@ -1848,8 +1991,8 @@ function ConnectedItem({
     <div className="relative mb-5 flex gap-4 last:mb-0">
       <div
         className={`relative z-10 flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl border ${active
-            ? "border-primary/20 bg-primary/10"
-            : "border-gray-200 bg-white"
+          ? "border-primary/20 bg-primary/10"
+          : "border-gray-200 bg-white"
           }`}
       >
         <Icon

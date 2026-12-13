@@ -1,100 +1,106 @@
 "use client"
 
-import Link from "next/link"
-import { ArrowLeft, CheckCircle2, Info, ShieldCheck } from "lucide-react"
+import { AlertTriangle, CheckCircle2, Lock, Sun } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Logo } from "@/components/logo"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ImageUpload } from "@/components/image-upload"
+import { SiteHeader } from "@/components/site-header"
+import { PageHero } from "@/components/page-hero"
+
+const PHOTO_TIPS = [
+  "Use natural or bright, even lighting",
+  "Keep the area in sharp focus, 10–20 cm away",
+  "Include a small amount of surrounding skin",
+  "Avoid filters, heavy shadows, and flash glare",
+  "Remove creams or makeup from the area if possible",
+]
 
 export default function SkinCheckerPage() {
   return (
-    <div className="min-h-screen bg-muted">
-      <header className="sticky top-0 z-50 border-b border-gray-200 bg-white">
-        <div className="bg-primary py-2">
-          <div className="container flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm text-white">
-              <span>Patient Support: (800) 555-1234</span>
+    <div className="min-h-screen bg-muted/40">
+      <SiteHeader activeHref="/skin-checker" />
+
+      <PageHero
+        crumbs={[{ label: "Home", href: "/" }, { label: "Skin Assessment" }]}
+        badge="AI-assisted dermatology screening"
+        title="Skin Condition Assessment"
+        description="Upload a clear photo for a preliminary screening. Every image is validated for quality and integrity before analysis, so the result you receive is based on reliable input."
+        highlights={["Upload a photo", "Automated screening", "Review your result"]}
+      />
+
+      <main className="container mx-auto max-w-6xl px-4 py-10">
+        <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+          {/* Upload */}
+          <Card className="overflow-hidden rounded-2xl border shadow-sm">
+            <CardHeader className="border-b bg-muted/30">
+              <CardTitle className="text-lg text-secondary">Upload your photo</CardTitle>
+              <CardDescription>
+                Accepted formats: JPG and PNG. Your image is used only to generate this assessment.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-6">
+              <ImageUpload />
+            </CardContent>
+          </Card>
+
+          {/* Guidance */}
+          <aside className="space-y-6">
+            <Card className="rounded-2xl border shadow-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
+                    <Sun className="h-5 w-5 text-primary" />
+                  </div>
+                  <h2 className="font-semibold text-secondary">For the best results</h2>
+                </div>
+
+                <ul className="mt-4 space-y-2.5">
+                  {PHOTO_TIPS.map((tip) => (
+                    <li key={tip} className="flex gap-2.5 text-sm leading-5 text-gray-600">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      {tip}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-2xl border shadow-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
+                    <Lock className="h-5 w-5 text-primary" />
+                  </div>
+                  <h2 className="font-semibold text-secondary">Your privacy</h2>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-gray-600">
+                  Images are transmitted securely and stored privately in your account. They are never
+                  shared publicly.
+                </p>
+              </CardContent>
+            </Card>
+
+            <div role="note" className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+              <div className="flex gap-3">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                <div>
+                  <p className="text-sm font-semibold text-amber-900">When to seek urgent care</p>
+                  <p className="mt-1 text-sm leading-5 text-amber-800">
+                    If a skin change is bleeding, spreading quickly, very painful, or accompanied by
+                    fever or difficulty breathing, contact a healthcare professional or emergency
+                    services immediately instead of using this tool.
+                  </p>
+                </div>
+              </div>
             </div>
-            <div className="flex items-center gap-4">
-              <Link href="/login" className="text-sm text-white hover:underline">
-                Patient Portal
-              </Link>
-              <Link href="/about" className="text-sm text-white hover:underline">
-                About Us
-              </Link>
-              <Link href="/contact" className="text-sm text-white hover:underline">
-                Contact
-              </Link>
-            </div>
-          </div>
+          </aside>
         </div>
 
-        <div className="container py-4">
-          <div className="flex items-center justify-between">
-            <Logo />
-            <div className="flex items-center gap-4">
-              <Link
-                href="/"
-                className="flex items-center gap-2 text-secondary transition-colors hover:text-primary"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span>Back to Home</span>
-              </Link>
-
-              <Button
-                variant="outline"
-                size="sm"
-                className="hidden border-primary text-primary hover:bg-primary hover:text-white md:flex"
-              >
-                <Info className="mr-2 h-4 w-4" />
-                Need Help?
-              </Button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main className="container max-w-5xl py-8">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
-            <ShieldCheck className="h-7 w-7 text-primary" />
-          </div>
-
-          <h1 className="text-3xl font-bold text-secondary md:text-4xl">
-            Protected Skin Condition Analysis
-          </h1>
-
-          <p className="mx-auto mt-3 max-w-2xl text-gray-600">
-            Upload a clear photo for AI-powered dermatology screening. The workflow includes robust protection against invalid or manipulated image inputs before producing the result.
-          </p>
-        </div>
-
-        <div className="mb-6 grid gap-4 md:grid-cols-3">
-          {[
-            "Clear image validation before analysis",
-            "Robust protection against manipulated uploads",
-            "Result saved to your dashboard history",
-          ].map((item) => (
-            <div
-              key={item}
-              className="flex items-center gap-3 rounded-2xl border bg-white p-4 shadow-sm"
-            >
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" />
-              <span className="text-sm font-medium text-secondary">{item}</span>
-            </div>
-          ))}
-        </div>
-
-        <Card className="overflow-hidden border-0 shadow-md">
-          <CardContent className="p-6">
-            <ImageUpload />
-          </CardContent>
-        </Card>
-
-        <p className="mx-auto mt-6 max-w-3xl text-center text-xs text-gray-500">
-          <strong>Medical Disclaimer:</strong> This tool is for informational purposes only and is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare professional.
+        <p className="mx-auto mt-10 max-w-3xl text-center text-xs leading-5 text-gray-500">
+          <strong className="font-semibold text-gray-600">Medical disclaimer:</strong> This tool
+          provides a preliminary screening for informational purposes only. It is not a substitute for
+          professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare
+          professional about any concerns with your skin.
         </p>
       </main>
     </div>

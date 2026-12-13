@@ -1,6 +1,8 @@
 """Authenticated read-only owner access to the linked PharmaSync pharmacy."""
+import logging
 from datetime import date, datetime, timezone
 from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, ConfigDict, model_validator
 from pymongo import ReturnDocument
@@ -14,6 +16,8 @@ from pharmacy_access import (
 from database import db, pharmacy_staff_collection
 from security.authorization import STAFF_PERMISSIONS, require_pharmacy_permission
 from services.syncbridge_client import SyncBridgeClient, SyncBridgeError
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/pharmacy-portal", tags=["Pharmacy portal"])
 applications = db["pharmacy_applications"]
@@ -37,58 +41,6 @@ class PharmacyProfileUpdate(BaseModel):
         if self.pickup_enabled and self.pickup_fee_piastres is None:
             raise ValueError("A pickup fee must be set when pickup is enabled")
         return self
-
-
-def approved_owner(user: dict = Depends(current_pharmacy_user)) -> dict:
-    pharmacy_id = owner_pharmacy(user)
-    mapping = resolve_approved_pharmacy(pharmacy_id)
-    if mapping is None:
-        raise HTTPException(403, "An approved pharmacy owner account is required")
-    require_approved_owner_permission(user, mapping["pharmacy_id"], "pharmacy.manage")
-    return {**user, "pharmasync_id": pharmacy_id}
-
-
-def profile_for_owner(user: dict):
-    return applications.find_one({"user_id": str(user["_id"]), "pharmasync_id": user["pharmasync_id"], "status": "approved"})
-
-
-def profile_response(doc):
-    return {key: doc.get(key, default) for key, default in (
-        ("pharmacy_name", ""), ("pharmasync_id", ""), ("license_number", ""), ("email", ""),
-        ("phone", ""), ("address", ""), ("working_hours", ""), ("delivery_available", False),
-        ("delivery_area", ""), ("delivery_fee_piasters", None), ("pickup_enabled", False),
-        ("pickup_fee_piastres", None), ("profile_updated_at", None))}
-
-
-@router.get("/profile")
-def get_profile(user: dict = Depends(approved_owner)):
-    doc = profile_for_owner(user)
-    if not doc:
-        raise HTTPException(404, "Approved pharmacy profile not found")
-    return profile_response(doc)
-
-
-@router.patch("/profile")
-def update_profile(data: PharmacyProfileUpdate, user: dict = Depends(approved_owner)):
-    now = datetime.now(timezone.utc)
-    changes = data.model_dump()
-    event = {"action": "profile_updated", "actor": user["email"], "at": now, "fields": sorted(changes)}
-    doc = applications.find_one_and_update(
-        {"user_id": str(user["_id"]), "pharmasync_id": user["pharmasync_id"], "status": "approved"},
-        {"$set": {**changes, "profile_updated_at": now}, "$push": {"profile_audit": {"$each": [event], "$slice": -100}}},
-        return_document=ReturnDocument.AFTER,
-    )
-    if not doc:
-        raise HTTPException(404, "Approved pharmacy profile not found")
-    return profile_response(doc)
-
-
-@router.get("/profile/audit")
-def profile_audit(user: dict = Depends(approved_owner)):
-    doc = profile_for_owner(user)
-    if not doc:
-        raise HTTPException(404, "Approved pharmacy profile not found")
-    return list(reversed(doc.get("profile_audit", [])))
 
 
 def owner_pharmacy(user: dict = Depends(current_pharmacy_user)) -> str:
@@ -129,9 +81,74 @@ def owner_pharmacy(user: dict = Depends(current_pharmacy_user)) -> str:
         matches[mapping["pharmasync_id"]] = mapping
 
     if len(matches) != 1:
+        logger.warning(
+            "Portal access denied for user %s (role=%r, owner_links=%d, staff_matches=%d)",
+            user["_id"], user.get("role"), len(owner_links), len(matches),
+        )
         raise denied
     mapping = next(iter(matches.values()))
     return mapping["pharmasync_id"]
+
+
+def approved_owner(user: dict = Depends(current_pharmacy_user)) -> dict:
+    pharmacy_id = owner_pharmacy(user)
+    mapping = resolve_approved_pharmacy(pharmacy_id)
+    if mapping is None:
+        raise HTTPException(403, "An approved pharmacy owner account is required")
+    require_approved_owner_permission(user, mapping["pharmacy_id"], "pharmacy.manage")
+    return {
+        **user,
+        "pharmasync_id": pharmacy_id,
+        "application_id": mapping["application"]["_id"],
+    }
+
+
+def application_filter(user: dict) -> dict:
+    # The application was already verified as this owner's by approved_owner.
+    return {"_id": user["application_id"], "status": "approved"}
+
+
+def profile_for_owner(user: dict):
+    return applications.find_one(application_filter(user))
+
+
+def profile_response(doc):
+    return {key: doc.get(key, default) for key, default in (
+        ("pharmacy_name", ""), ("pharmasync_id", ""), ("license_number", ""), ("email", ""),
+        ("phone", ""), ("address", ""), ("working_hours", ""), ("delivery_available", False),
+        ("delivery_area", ""), ("delivery_fee_piasters", None), ("pickup_enabled", False),
+        ("pickup_fee_piastres", None), ("profile_updated_at", None))}
+
+
+@router.get("/profile")
+def get_profile(user: dict = Depends(approved_owner)):
+    doc = profile_for_owner(user)
+    if not doc:
+        raise HTTPException(404, "Approved pharmacy profile not found")
+    return profile_response(doc)
+
+
+@router.patch("/profile")
+def update_profile(data: PharmacyProfileUpdate, user: dict = Depends(approved_owner)):
+    now = datetime.now(timezone.utc)
+    changes = data.model_dump()
+    event = {"action": "profile_updated", "actor": user["email"], "at": now, "fields": sorted(changes)}
+    doc = applications.find_one_and_update(
+        application_filter(user),
+        {"$set": {**changes, "profile_updated_at": now}, "$push": {"profile_audit": {"$each": [event], "$slice": -100}}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if not doc:
+        raise HTTPException(404, "Approved pharmacy profile not found")
+    return profile_response(doc)
+
+
+@router.get("/profile/audit")
+def profile_audit(user: dict = Depends(approved_owner)):
+    doc = profile_for_owner(user)
+    if not doc:
+        raise HTTPException(404, "Approved pharmacy profile not found")
+    return list(reversed(doc.get("profile_audit", [])))
 
 
 def sync_client():
@@ -144,7 +161,8 @@ def sync_client():
 def fetch_data(operation):
     try:
         return operation()
-    except SyncBridgeError:
+    except SyncBridgeError as exc:
+        logger.warning("SyncBridge request failed (status=%s)", getattr(exc, "status_code", None))
         raise HTTPException(status_code=502, detail="Pharmacy data is temporarily unavailable")
 
 

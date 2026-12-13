@@ -21,6 +21,7 @@ import logging
 
 from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 
 from security import audit_events as audit
 from security import faults
@@ -36,6 +37,7 @@ from security.uploads import read_upload_limited
 from services.pharmacy_service import is_branch_eligible
 from services.prescription_service import (
     create_prescription,
+    get_patient_prescription_file,
     get_prescription,
     recent_patient_prescriptions,
     get_prescription_for_branch,
@@ -56,13 +58,42 @@ def _branch_relation(prescription_id: str) -> str:
     return "other_branch" if get_prescription(prescription_id) is not None else "not_found"
 
 
+def _normalize_rx_row(row) -> dict:
+    """
+    The patient list comes from recent_patient_prescriptions() with no response_model,
+    so rows can miss fields the frontend (PrescriptionResponse) requires, which crashed
+    the page with "Cannot read properties of undefined (reading 'replaceAll')".
+    Fill safe defaults; never overwrite a real value.
+    """
+    row = dict(row)
+    if not row.get("prescription_id") and row.get("_id") is not None:
+        row["prescription_id"] = str(row["_id"])
+    if not row.get("status"):
+        row["status"] = "uploaded"
+    if not row.get("ocr_status"):
+        row["ocr_status"] = "not_started"
+    if not isinstance(row.get("file"), dict):
+        row["file"] = {
+            "original_name": row.get("original_name") or row.get("filename") or "Prescription",
+            "content_type": row.get("content_type") or "application/octet-stream",
+            "size_bytes": row.get("size_bytes") or 0,
+        }
+    else:
+        row["file"].setdefault("original_name", "Prescription")
+    if row.get("ocr_items") is None:
+        row["ocr_items"] = []
+    if row.get("reviewed_items") is None:
+        row["reviewed_items"] = []
+    return row
+
+
 # =========================================================
 # PRESCRIPTION UPLOAD (patient)
 # =========================================================
 
 @router.get("")
 def patient_prescriptions(user: dict = Depends(get_current_user)):
-    rows = recent_patient_prescriptions(str(user["_id"]))
+    rows = [_normalize_rx_row(r) for r in recent_patient_prescriptions(str(user["_id"]))]
     audit.emit("prescription.read.allowed", outcome="success", resource_type="prescription",
                target_relation="self", authorization_result="allowed", rule_id=audit.RULE_RX_OWN)
     return rows
@@ -282,3 +313,44 @@ def read_prescription(
         target_ref=audit.ref("prescription", prescription_id),
     )
     return prescription
+
+
+# =========================================================
+# PRESCRIPTION FILE (patient, owner only)
+# =========================================================
+
+@router.get("/{prescription_id}/file")
+def read_prescription_file(
+    prescription_id: str,
+    user: dict = Depends(get_current_user),
+):
+    found = get_patient_prescription_file(prescription_id, str(user["_id"]))
+
+    if found is None:
+        # Same 404 whether the id is unknown, belongs to someone else, or the file is gone.
+        audit.emit(
+            "prescription.read.denied", outcome="denied", resource_type="prescription",
+            rule_id=audit.RULE_RX_OWN, authorization_result="denied",
+            target_relation="other_patient" if get_prescription(prescription_id) is not None else "not_found",
+            target_ref=audit.ref("prescription", prescription_id),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Prescription file not found.",
+        )
+
+    path, content_type = found
+    audit.emit(
+        "prescription.read.allowed", outcome="success", resource_type="prescription",
+        rule_id=audit.RULE_RX_OWN, authorization_result="allowed", target_relation="self",
+        target_ref=audit.ref("prescription", prescription_id),
+    )
+    return FileResponse(
+        path,
+        media_type=content_type,
+        headers={
+            "Content-Disposition": "inline",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )

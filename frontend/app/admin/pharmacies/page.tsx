@@ -27,7 +27,7 @@ export default function PharmaciesPage() {
         }
       />
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs
           value={status}
           onChange={setStatus}
@@ -37,7 +37,7 @@ export default function PharmaciesPage() {
             { value: "suspended", label: "Suspended", count: c.suspended },
           ]}
         />
-        <SearchBox value={q} onChange={setQ} placeholder="Search pharmacy, pharmacist, ID…" />
+        <SearchBox value={q} onChange={setQ} placeholder="Search pharmacy, email, ID…" />
       </div>
 
       <Panel padded={false}>
@@ -48,8 +48,8 @@ export default function PharmaciesPage() {
             onRowClick={(r: any) => router.push(`/admin/pharmacies/${r.id}`)}
             columns={[
               { key: "pharmacy_name", header: "Pharmacy", render: (r: any) => <span className="font-medium text-slate-900">{r.pharmacy_name || "—"}</span> },
-              { key: "pharmacist_name", header: "Pharmacist" },
               { key: "pharmasync_pharmacy_id", header: "PharmaSync ID" },
+              { key: "account_email", header: "Email" },
               { key: "connection_status", header: "Connection", render: (r: any) => <StatusBadge status={r.connection_status} /> },
               { key: "last_sync_at", header: "Last sync", render: (r: any) => formatDate(r.last_sync_at, true) },
               { key: "status", header: "Status", render: (r: any) => <StatusBadge status={r.status} /> },

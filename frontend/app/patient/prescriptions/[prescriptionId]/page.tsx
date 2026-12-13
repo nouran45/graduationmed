@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import {
+  ArrowLeft,
   CheckCircle2,
   Clock3,
   FileText,
@@ -99,10 +100,11 @@ export default function PatientPrescriptionResultPage() {
           </div>
 
           <Link
-            href="/patient/prescriptions/upload"
-            className="mt-5 inline-flex text-sm font-semibold text-primary"
+            href="/dashboard/prescriptions"
+            className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary"
           >
-            Back to prescription upload
+            <ArrowLeft className="h-4 w-4" />
+            Back to prescriptions
           </Link>
         </div>
       </main>
@@ -118,6 +120,17 @@ export default function PatientPrescriptionResultPage() {
   return (
     <main className="min-h-screen bg-muted/30">
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+
+        {/* Back button */}
+
+        <Link
+          href="/dashboard/prescriptions"
+          className="mb-6 inline-flex items-center gap-2 rounded-xl border bg-background px-4 py-2.5 text-sm font-semibold text-secondary shadow-sm transition hover:bg-muted"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to prescriptions
+        </Link>
+
 
         {/* Header */}
 
@@ -148,11 +161,10 @@ export default function PatientPrescriptionResultPage() {
             className="inline-flex items-center justify-center gap-2 rounded-xl border bg-background px-4 py-2.5 text-sm font-semibold text-secondary shadow-sm transition hover:bg-muted disabled:opacity-50"
           >
             <RefreshCw
-              className={`h-4 w-4 ${
-                isRefreshing
+              className={`h-4 w-4 ${isRefreshing
                   ? "animate-spin"
                   : ""
-              }`}
+                }`}
             />
 
             Refresh status
@@ -227,55 +239,55 @@ export default function PatientPrescriptionResultPage() {
 
         {prescription.status ===
           "pending_review" && (
-          <PendingPrescription
-            prescription={prescription}
-          />
-        )}
+            <PendingPrescription
+              prescription={prescription}
+            />
+          )}
 
 
         {/* REVIEWED STATE */}
 
         {prescription.status ===
           "reviewed" && (
-          <ReviewedPrescription
-            prescription={prescription}
-          />
-        )}
+            <ReviewedPrescription
+              prescription={prescription}
+            />
+          )}
 
 
         {/* REJECTED STATE */}
 
         {prescription.status ===
           "rejected" && (
-          <RejectedPrescription
-            prescription={prescription}
-          />
-        )}
+            <RejectedPrescription
+              prescription={prescription}
+            />
+          )}
 
 
         {/* Cancelled */}
 
         {prescription.status ===
           "cancelled" && (
-          <section className="mt-6 rounded-2xl border bg-background p-6 shadow-sm">
+            <section className="mt-6 rounded-2xl border bg-background p-6 shadow-sm">
 
-            <div className="flex gap-3">
-              <XCircle className="h-6 w-6 shrink-0 text-gray-500" />
+              <div className="flex gap-3">
+                <XCircle className="h-6 w-6 shrink-0 text-gray-500" />
 
-              <div>
-                <h2 className="font-semibold text-secondary">
-                  Prescription cancelled
-                </h2>
+                <div>
+                  <h2 className="font-semibold text-secondary">
+                    Prescription cancelled
+                  </h2>
 
-                <p className="mt-1 text-sm text-gray-500">
-                  This prescription is no longer
-                  active.
-                </p>
+                  <p className="mt-1 text-sm text-gray-500">
+                    This prescription is no longer
+                    active.
+                  </p>
+                </div>
               </div>
-            </div>
 
-          </section>
-        )}
+            </section>
+          )}
 
 
         <div className="mt-8">
@@ -515,8 +527,8 @@ function ReviewedPrescription({
                     item.quantity === null
                       ? "Not specified"
                       : String(
-                          item.quantity,
-                        )
+                        item.quantity,
+                      )
                   }
                 />
 

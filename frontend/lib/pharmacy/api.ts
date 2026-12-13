@@ -6,6 +6,7 @@ import type {
     PharmacyRef,
     ProductParams,
 } from "./types"
+import { toNumber } from "./marketplace"
 
 /* ---------- configuration ---------- */
 
@@ -604,6 +605,28 @@ async function rawPaginatedList<T>(
     }
 }
 
+/* ---------- stock filter ---------- */
+
+/**
+ * Keeps only listings with a stock quantity above zero,
+ * whatever their availability status says.
+ * available_packs is used first, quantity_packs when it is missing.
+ */
+function withStockCount(
+    result: ListResponse<ApiProduct>
+): ListResponse<ApiProduct> {
+    return {
+        ...result,
+        items: result.items.filter((item) => {
+            const packs =
+                toNumber(item.available_packs) ??
+                toNumber(item.quantity_packs)
+
+            return packs !== null && packs > 0
+        }),
+    }
+}
+
 /* ---------- raw products and discounts ---------- */
 
 async function rawProducts(
@@ -618,7 +641,7 @@ async function rawProducts(
 
     registerPharmacies(result.items)
 
-    return result
+    return withStockCount(result)
 }
 
 async function rawDiscounts(
@@ -633,7 +656,7 @@ async function rawDiscounts(
 
     registerPharmacies(result.items)
 
-    return result
+    return withStockCount(result)
 }
 
 async function rawCategories(
@@ -648,6 +671,68 @@ async function rawCategories(
     )
 
     return unwrapList<ApiCategory>(raw).items
+}
+
+/* ---------- empty categories ---------- */
+
+/** True as soon as one product with stock is found in the category. */
+async function categoryHasStock(
+    categoryKey: string,
+    pharmacyIds: Array<string | undefined>,
+    signal?: AbortSignal
+): Promise<boolean> {
+    for (const pharmacyId of pharmacyIds) {
+        let done = false
+
+        for (let page = 0; !done; page++) {
+            const result = await rawProducts(
+                {
+                    category_key: categoryKey,
+                    pharmacy_id: pharmacyId,
+                    limit: MAX_UPSTREAM_LIMIT,
+                    offset: page * MAX_UPSTREAM_LIMIT,
+                },
+                signal
+            )
+
+            if (result.items.length > 0) return true
+
+            done = result.done || page >= 499
+        }
+    }
+
+    return false
+}
+
+/** Removes categories that currently have no product in stock. */
+async function onlyStockedCategories(
+    categories: ApiCategory[],
+    pharmacyIds: Array<string | undefined>,
+    signal?: AbortSignal
+): Promise<ApiCategory[]> {
+    const keep = await Promise.all(
+        categories.map(async (category) => {
+            const key = String(
+                category.category_key ??
+                category.name ??
+                category.name_ar ??
+                ""
+            )
+
+            if (!key) return false
+
+            try {
+                return await categoryHasStock(key, pharmacyIds, signal)
+            } catch (error) {
+                if (isAbortError(error)) throw error
+
+                // If the check fails, keep the category visible.
+                return true
+            }
+        })
+    )
+
+    return categories.filter((_, index) => keep[index])
 }
 
 /* ---------- cross-pharmacy fan-out ---------- */
@@ -799,13 +884,21 @@ export async function fetchCategories(
     signal?: AbortSignal
 ): Promise<ApiCategory[]> {
     if (pharmacyId) {
-        return rawCategories(pharmacyId, signal)
+        return onlyStockedCategories(
+            await rawCategories(pharmacyId, signal),
+            [pharmacyId],
+            signal
+        )
     }
 
     const pharmacies = await discoverPharmacies(signal)
 
     if (pharmacies.length === 0) {
-        return rawCategories(undefined, signal)
+        return onlyStockedCategories(
+            await rawCategories(undefined, signal),
+            [undefined],
+            signal
+        )
     }
 
     const settled = await Promise.allSettled(
@@ -864,11 +957,17 @@ export async function fetchCategories(
         }
     }
 
-    return Array.from(merged.values()).sort(
+    const sorted = Array.from(merged.values()).sort(
         (a, b) =>
             (a.name ?? "").localeCompare(
                 b.name ?? ""
             )
+    )
+
+    return onlyStockedCategories(
+        sorted,
+        pharmacies.map((pharmacy) => pharmacy.id),
+        signal
     )
 }
 

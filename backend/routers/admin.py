@@ -167,6 +167,11 @@ class StatusChange(BaseModel):
     reason: Optional[str] = None
 
 
+class DeletePharmacy(BaseModel):
+    confirm_name: str
+    reason: str
+
+
 class NewAdmin(BaseModel):
     email: str
     firstName: str
@@ -499,7 +504,7 @@ def create_admin_router(
             query["status"] = status
         if q:
             rx = {"$regex": q, "$options": "i"}
-            query["$or"] = [{"pharmacy_name": rx}, {"pharmacist_name": rx}, {"pharmacy_email": rx}, {"pharmasync_pharmacy_id": rx}]
+            query["$or"] = [{"pharmacy_name": rx}, {"pharmacist_name": rx}, {"pharmacy_email": rx}, {"pharmasync_pharmacy_id": rx}, {"email": rx}, {"pharmasync_id": rx}]
         items = [ser_app(a) for a in applications.find(query).sort("created_at", -1).limit(200)]
         counts = {s: applications.count_documents({"status": s}) for s in ("pending", "under_review", "more_info", "approved", "rejected")}
         counts["all"] = sum(counts.values())
@@ -589,64 +594,14 @@ def create_admin_router(
             if u.get("role") in ADMIN_ROLES:
                 raise HTTPException(status_code=400, detail="Administrator accounts cannot be converted to pharmacies.")
 
-            pharmacy_ref = (
-                v.get("matched_pharmacy_id")
-                or a.get("pharmasync_id")
-                or a.get("pharmasync_pharmacy_id")
-                or a.get("pharmacy_name")
-            )
-            if not pharmacy_ref:
-                raise HTTPException(
-                    status_code=400,
-                    detail="A verified PharmaSync pharmacy reference is required.",
-                )
-            users.update_one(
-                {"_id": u["_id"]},
-                {
-                    "$set": {
-                        "role": "pharmacist",
-                        "account_status": "active",
-                        "pharmacy_id": pharmacy_ref,
-                        "pharmacist_id": a.get("pharmacist_id"),
-                        "approved_at": now,
-                        "updated_at": now,
-                    }
-                },
-            )
-            integrations.update_one(
-                {"pharmasync_pharmacy_id": pharmacy_ref},
-                {
-                    "$set": {
-                        "user_id": str(u["_id"]),
-                        "application_id": str(a["_id"]),
-                        "pharmacy_name": a.get("pharmacy_name"),
-                        "pharmasync_store_id": (
-                            v.get("matched_store_id")
-                            or a.get("pharmasync_store_id")
-                        ),
-                        "pharmacist_id": a.get("pharmacist_id"),
-                        "pharmacist_name": a.get("pharmacist_name"),
-                        "account_email": u.get("email"),
-                        "status": "active",
-                        "connection_status": "unknown",
-                        "verified_with_override": v["pharmasync"]["status"] != "verified",
-                        "updated_at": now,
-                    },
-                    "$setOnInsert": {"created_at": now},
-                },
-                upsert=True,
-            )
-            applications.update_one(
-                {"_id": a["_id"]},
-                {
-                    "$set": {
-                        "status": "approved",
-                        "reviewed_by": admin.get("email"),
-                        "reviewed_at": now,
-                        "updated_at": now,
-                    },
-                    "$push": {"review_history": entry},
-                },
+            # Imported here so routers/auth.py can import write_audit without a cycle.
+            from services.pharmacy_activation import activate_pharmacy_owner
+
+            activate_pharmacy_owner(
+                a["_id"],
+                admin.get("email"),
+                history_entry=entry,
+                verified_with_override=v["pharmasync"]["status"] != "verified",
             )
             write_audit(db, admin, "application.approve", "application", app_id, label, current, "approved", body.reason or body.note)
             return {"ok": True, "status": "approved"}
@@ -713,6 +668,24 @@ def create_admin_router(
         return {"ok": True, "status": new_status}
 
     # ── Users / physicians ────────────────────────────────────────────────────
+    @router.post("/pharmacies/{pharmacy_id}/delete")
+    def delete_pharmacy_endpoint(pharmacy_id: str, body: DeletePharmacy, admin=Depends(require_super_admin)):
+        i = integrations.find_one({"_id": to_oid(pharmacy_id, "Pharmacy")})
+        if not i:
+            raise HTTPException(status_code=404, detail="Pharmacy not found")
+        name = (i.get("pharmacy_name") or "").strip()
+        if body.confirm_name.strip() != name:
+            raise HTTPException(status_code=400, detail="The name does not match.")
+        if not body.reason.strip():
+            raise HTTPException(status_code=400, detail="A reason is required.")
+
+        from services.pharmacy_deletion import delete_pharmacy
+
+        delete_pharmacy(db, i["_id"])
+        write_audit(db, admin, "pharmacy.delete", "pharmacy", pharmacy_id, name,
+                    i.get("status"), "deleted", body.reason)
+        return {"ok": True}
+
     @router.get("/users")
     def list_users(
         role: Optional[str] = None,

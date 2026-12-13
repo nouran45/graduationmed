@@ -35,7 +35,7 @@ const aiModels = [
   {
     number: "01",
     name: "Heart disease risk",
-    
+
     category: "Cardiovascular screening",
     description:
       "Reviews submitted cardiovascular and health indicators to identify patterns associated with heart-disease risk. The result is presented as screening information to help users understand when further clinical discussion may be appropriate.",
@@ -46,7 +46,7 @@ const aiModels = [
   {
     number: "02",
     name: "Diabetes risk",
-    
+
     category: "Metabolic health",
     description:
       "Uses health and lifestyle information to estimate patterns associated with type 2 diabetes risk. It helps turn submitted information into an accessible screening result rather than a clinical diagnosis.",
@@ -57,7 +57,7 @@ const aiModels = [
   {
     number: "03",
     name: "Kidney health",
-    
+
     category: "Kidney screening",
     description:
       "Analyzes structured health and clinical indicators for patterns associated with kidney-health risk, organizing the output into an understandable result that can be discussed with a healthcare professional.",
@@ -68,7 +68,7 @@ const aiModels = [
   {
     number: "04",
     name: "Skin image analysis",
-    
+
     category: "Computer vision",
     description:
       "Processes an uploaded skin image to identify visual patterns that may be associated with selected skin conditions. The output is an AI-assisted screening result and should be interpreted with professional guidance.",
@@ -79,7 +79,7 @@ const aiModels = [
   {
     number: "05",
     name: "X-ray fracture screening",
-    
+
     category: "Medical image analysis",
     description:
       "Examines uploaded X-ray images for visual features that may indicate a fracture. The model provides an additional screening signal, not a replacement for radiologist interpretation.",
@@ -429,12 +429,6 @@ export default function ServicesPage() {
 
                     <h3 className="mt-6 text-xl font-bold leading-snug text-secondary">{model.name}</h3>
                     <p className="mt-2 min-h-[84px] text-sm leading-7 text-gray-600">{model.description}</p>
-
-                    <div className="mt-5 rounded-xl border border-primary/10 bg-[#f8fbff] p-4">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Underlying AI architecture</p>
-                      <p className="mt-2 break-words text-base font-bold leading-snug text-secondary">{model.model}</p>
-                      <p className="mt-1 text-xs leading-5 text-gray-500">{model.type}</p>
-                    </div>
 
                     <div className="mt-5 flex flex-wrap gap-2">
                       {model.tags.map((tag) => (

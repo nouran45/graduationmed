@@ -1,3 +1,11 @@
+import {
+  AUTO_BRANCH,
+  ApiError,
+  apiJson,
+  authFetch,
+  branchHeader,
+} from "@/lib/auth-client";
+
 export type PrescriptionStatus =
   | "uploaded"
   | "ocr_processing"
@@ -86,13 +94,6 @@ export interface PrescriptionResponse {
   updated_at: ISODateTime;
 }
 
-import {
-  AUTO_BRANCH,
-  ApiError,
-  apiJson,
-  branchHeader,
-} from "@/lib/auth-client";
-
 /**
  * Identity is now ONLY the bearer token (added by authFetch).
  *
@@ -158,6 +159,46 @@ export async function getPrescription(
     `/api/prescriptions/${encodeURIComponent(prescriptionId)}`,
     { cache: "no-store" },
   );
+}
+
+export interface OpenedPrescriptionFile {
+  url: string;
+  filename: string;
+  mimeType: string;
+}
+
+/**
+ * Fetches the uploaded prescription file with the bearer token and returns a
+ * blob URL. The caller opens it (or downloads it) and is responsible for
+ * calling URL.revokeObjectURL(url) when done. A plain <a href> would not work
+ * because the endpoint needs the Authorization header.
+ *
+ * Assumes the backend serves the file at GET /api/prescriptions/{id}/file.
+ */
+export async function openPrescriptionFile(
+  prescriptionId: string,
+): Promise<OpenedPrescriptionFile> {
+  const response = await authFetch(
+    `/api/prescriptions/${encodeURIComponent(prescriptionId)}/file`,
+    { cache: "no-store" },
+  );
+
+  if (!response.ok) {
+    throw new Error("The prescription file could not be opened.");
+  }
+
+  const blob = await response.blob();
+  const mimeType =
+    blob.type || response.headers.get("Content-Type") || "application/octet-stream";
+
+  // Use the filename from Content-Disposition when the server sends one.
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+  const filename = match
+    ? decodeURIComponent(match[1])
+    : `prescription-${prescriptionId}`;
+
+  return { url: URL.createObjectURL(blob), filename, mimeType };
 }
 
 export async function getPharmacyPrescriptionQueue(

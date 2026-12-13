@@ -59,15 +59,27 @@ def submit_application(data: Application, user: dict = Depends(current_pharmacy_
         raise HTTPException(503, "The pharmacy registry is temporarily unavailable. Please try again.")
     except ValueError:
         raise HTTPException(503, "The pharmacy registry is not configured")
-    if not isinstance(registry, dict) or not isinstance(registry.get("pharmacy"), dict) or str(registry["pharmacy"].get("id", "")) != requested_id:
+    if (
+        not isinstance(registry, dict)
+        or not isinstance(registry.get("pharmacy"), dict)
+        or str(registry["pharmacy"].get("id", "")) != requested_id
+    ):
         raise HTTPException(400, "Pharmacy ID could not be verified in PharmaSync")
     applications.create_index("user_id", unique=True)
     now = datetime.now(timezone.utc)
-    doc = {"application_id": uuid4().hex, "user_id": str(user["_id"]), "email": user["email"],
-           "pharmacy_name": data.pharmacy_name.strip(), "pharmasync_id": requested_id,
-           "license_number": data.license_number.strip(), "phone": data.phone.strip(),
-           "pickup_enabled": False, "pickup_fee_piastres": None,
-           "status": "pending", "created_at": now}
+    doc = {
+        "application_id": uuid4().hex,
+        "user_id": str(user["_id"]),
+        "email": user["email"],
+        "pharmacy_name": data.pharmacy_name.strip(),
+        "pharmasync_id": requested_id,
+        "license_number": data.license_number.strip(),
+        "phone": data.phone.strip(),
+        "pickup_enabled": False,
+        "pickup_fee_piastres": None,
+        "status": "pending",
+        "created_at": now,
+    }
     try:
         applications.insert_one(doc)
     except DuplicateKeyError:
@@ -128,7 +140,11 @@ def approve_application(application_id: str, user: dict = Depends(require_admin)
     # A unique index and transaction prevent concurrent approvals from granting
     # two owners the same external pharmacy or partially activating an account.
     try:
-        users.create_index("pharmasync_id", unique=True, partialFilterExpression={"pharmasync_id": {"$type": "string"}})
+        users.create_index(
+            "pharmasync_id",
+            unique=True,
+            partialFilterExpression={"pharmasync_id": {"$type": "string"}},
+        )
         pharmacies_collection.create_index(
             "pharmasync_id",
             unique=True,
@@ -136,7 +152,10 @@ def approve_application(application_id: str, user: dict = Depends(require_admin)
         )
         with db.client.start_session() as session:
             with session.start_transaction():
-                doc = applications.find_one({"application_id": application_id, "status": "pending"}, session=session)
+                doc = applications.find_one(
+                    {"application_id": application_id, "status": "pending"},
+                    session=session,
+                )
                 if not doc:
                     raise HTTPException(404, "Pending application not found")
                 user_id = ObjectId(doc["user_id"])
@@ -148,6 +167,21 @@ def approve_application(application_id: str, user: dict = Depends(require_admin)
                     raise HTTPException(409, "Account is no longer eligible for approval")
 
                 external_id = doc["pharmasync_id"]
+                if applications.count_documents(
+                    {
+                        "status": "approved",
+                        "$or": [
+                            {"pharmasync_id": external_id},
+                            {"pharmacy_id": external_id},
+                        ],
+                    },
+                    limit=1,
+                    session=session,
+                ) == 1:
+                    raise HTTPException(
+                        409,
+                        "This PharmaSync pharmacy already has an approved application. Review the existing link before approving another.",
+                    )
                 now = datetime.now(timezone.utc)
                 pharmacy = pharmacies_collection.find_one(
                     {"pharmasync_id": external_id},
@@ -273,8 +307,15 @@ def approve_application(application_id: str, user: dict = Depends(require_admin)
 
 @router.post("/{application_id}/reject")
 def reject_application(application_id: str, user: dict = Depends(require_admin)):
-    doc = applications.find_one_and_update({"application_id": application_id, "status": "pending"},
-        {"$set": {"status": "rejected", "reviewed_at": datetime.now(timezone.utc), "reviewed_by": user["email"]}}, return_document=ReturnDocument.AFTER)
+    doc = applications.find_one_and_update(
+        {"application_id": application_id, "status": "pending"},
+        {"$set": {
+            "status": "rejected",
+            "reviewed_at": datetime.now(timezone.utc),
+            "reviewed_by": user["email"],
+        }},
+        return_document=ReturnDocument.AFTER,
+    )
     if not doc:
         raise HTTPException(404, "Pending application not found")
     return public_application(doc)

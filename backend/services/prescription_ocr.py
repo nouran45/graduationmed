@@ -64,4 +64,3 @@ def _extract(data):
 if __name__ == "__main__":
     lines = [line.strip() for line in _extract(sys.stdin.buffer.read()) if line.strip()]
     print(json.dumps([line[:500] for line in lines[:100]]))
-

@@ -107,9 +107,9 @@ export default function Companion({
       : welcoming
         ? "welcome"
         : checkedIn && !inactive ? "celebration"
-        : inactive
-          ? "sleeping"
-          : "idle";
+          : inactive
+            ? "sleeping"
+            : "idle";
 
   function handleHello() {
     setInactive(false);

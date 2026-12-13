@@ -142,4 +142,3 @@ def test_legacy_scalar_does_not_break_either_history(client):
     dashboard = client.get("/dashboard-history", headers=headers).json()
     assert dashboard[0]["prediction"]["schema_version"] == "legacy"
     assert dashboard[0]["created_at"]
-

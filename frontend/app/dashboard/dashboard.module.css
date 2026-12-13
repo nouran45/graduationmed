@@ -1,5 +1,3 @@
-
-
 .app {
   --muted: #728497;
   font-size: 14px
@@ -9,11 +7,15 @@
   box-sizing: border-box
 }
 
-.app button,.app a,.app summary,.app select {
+.app button,
+.app a,
+.app summary,
+.app select {
   touch-action: manipulation
 }
 
-.app button,.app summary {
+.app button,
+.app summary {
   cursor: pointer
 }
 
@@ -48,7 +50,9 @@
   gap: 7px
 }
 
-.sidebar nav a,.sidebarBottom>a,.sidebarBottom>button {
+.sidebar nav a,
+.sidebarBottom>a,
+.sidebarBottom>button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -65,7 +69,8 @@
   background: #eaf7ef
 }
 
-.sidebar nav a:hover,.sidebarBottom>a:hover {
+.sidebar nav a:hover,
+.sidebarBottom>a:hover {
   background: #f1f6f7
 }
 
@@ -76,7 +81,7 @@
 }
 
 .support {
-  background: linear-gradient(135deg,#f0f8f2,#e9f3f8);
+  background: linear-gradient(135deg, #f0f8f2, #e9f3f8);
   border: 1px solid #e5eeeb;
   border-radius: 16px;
   padding: 20px 16px;
@@ -207,7 +212,7 @@
   overflow: hidden;
   border: 1px solid #dcece4;
   border-radius: 20px;
-  background: linear-gradient(115deg,#e9f5ef 15%,#edf5f8 100%);
+  background: linear-gradient(115deg, #e9f5ef 15%, #edf5f8 100%);
   padding: 30px 36px;
   margin-bottom: 22px;
   position: relative
@@ -243,7 +248,7 @@
   justify-content: center;
   gap: 12px;
   background: var(--green);
-  color: white!important;
+  color: white !important;
   border-radius: 9px;
   padding: 12px 16px;
   font-size: 12px;
@@ -265,7 +270,7 @@
   position: relative;
   margin-right: 45px;
   transform: rotate(-15deg);
-  box-shadow: 0 0 0 24px #ffffff30,0 0 0 25px #dce8e350
+  box-shadow: 0 0 0 24px #ffffff30, 0 0 0 25px #dce8e350
 }
 
 .orbit>div {
@@ -288,7 +293,7 @@
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
   margin: 22px 0
 }
@@ -414,7 +419,8 @@
   text-transform: capitalize
 }
 
-.screening small,.recordTitle small {
+.screening small,
+.recordTitle small {
   display: block;
   font-size: 11px;
   color: #8b9aaa;
@@ -436,7 +442,8 @@
   color: #22804a
 }
 
-.badge[data-risk=moderate],.badge[data-risk=high] {
+.badge[data-risk=moderate],
+.badge[data-risk=high] {
   background: #fff3e5;
   color: #a56210
 }
@@ -449,7 +456,7 @@
 }
 
 .companionInfo {
-  background: linear-gradient(145deg,#fff,#f4faf6)
+  background: linear-gradient(145deg, #fff, #f4faf6)
 }
 
 .companionInfo h2 {
@@ -570,7 +577,7 @@
 
 .inputs {
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px
 }
 
@@ -615,7 +622,8 @@
   color: var(--ink)
 }
 
-.empty a,.empty button {
+.empty a,
+.empty button {
   color: var(--green);
   font-weight: 600;
   font-size: 12px
@@ -715,7 +723,9 @@
   z-index: 25
 }
 
-.menuButton,.closeMenu,.scrim {
+.menuButton,
+.closeMenu,
+.scrim {
   display: none
 }
 
@@ -725,249 +735,250 @@
 
 @keyframes spin {
 
-to {
-  transform: rotate(360deg)
-}
+  to {
+    transform: rotate(360deg)
+  }
 }
 
 @media(min-width:1550px) {
 
-.content {
-  padding-top: 44px
-}
+  .content {
+    padding-top: 44px
+  }
 
-.welcome {
-  padding: 36px 42px
-}
+  .welcome {
+    padding: 36px 42px
+  }
 
-.welcome h2 {
-  font-size: 34px
-}
+  .welcome h2 {
+    font-size: 34px
+  }
 }
 
 @media(max-width:1100px) {
 
-.sidebar {
-  width: 205px;
-  padding: 25px 14px
-}
+  .sidebar {
+    width: 205px;
+    padding: 25px 14px
+  }
 
-.content {
-  padding: 26px 24px 210px
-}
+  .content {
+    padding: 26px 24px 210px
+  }
 
-.stats {
-  gap: 10px
-}
+  .stats {
+    gap: 10px
+  }
 
-.stats article {
-  padding: 17px 12px;
-  gap: 10px
-}
+  .stats article {
+    padding: 17px 12px;
+    gap: 10px
+  }
 
-.orbit {
-  margin-right: 5px;
-  width: 150px;
-  height: 150px
-}
+  .orbit {
+    margin-right: 5px;
+    width: 150px;
+    height: 150px
+  }
 
-.companionLane {
-  left: 225px
-}
+  .companionLane {
+    left: 225px
+  }
 
-.top {
-  padding: 0 24px
-}
+  .top {
+    padding: 0 24px
+  }
 }
 
 @media(max-width:800px) {
 
-.sidebar {
-  transform: translateX(-100%);
-  width: 245px;
-  transition: transform .2s
-}
+  .sidebar {
+    transform: translateX(-100%);
+    width: 245px;
+    transition: transform .2s
+  }
 
-.sidebar.open {
-  transform: translateX(0)
-}
+  .sidebar.open {
+    transform: translateX(0)
+  }
 
-.menuButton,.closeMenu {
-  display: block
-}
+  .menuButton,
+  .closeMenu {
+    display: block
+  }
 
-.closeMenu {
-  position: absolute;
-  right: 12px;
-  top: 33px
-}
+  .closeMenu {
+    position: absolute;
+    right: 12px;
+    top: 33px
+  }
 
-.scrim {
-  display: block;
-  position: fixed;
-  inset: 0;
-  background: #082e4c50;
-  z-index: 35
-}
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #082e4c50;
+    z-index: 35
+  }
 
-.top {
-  height: 66px;
-  gap: 14px
-}
+  .top {
+    height: 66px;
+    gap: 14px
+  }
 
-.top>span {
-  flex: 1
-}
+  .top>span {
+    flex: 1
+  }
 
-.private {
-  display: none
-}
+  .private {
+    display: none
+  }
 
-.content {
-  padding: 24px 18px 205px
-}
+  .content {
+    padding: 24px 18px 205px
+  }
 
-.twoColumns {
-  grid-template-columns: 1fr
-}
+  .twoColumns {
+    grid-template-columns: 1fr
+  }
 
-.companionLane {
-  left: 18px;
-  right: 18px
-}
+  .companionLane {
+    left: 18px;
+    right: 18px
+  }
 
-.heading h1 {
-  font-size: 26px
-}
+  .heading h1 {
+    font-size: 26px
+  }
 
-.welcome {
-  padding: 25px
-}
+  .welcome {
+    padding: 25px
+  }
 
-.welcome h2 {
-  font-size: 25px
-}
+  .welcome h2 {
+    font-size: 25px
+  }
 
-.orbit {
-  width: 110px;
-  height: 110px;
-  margin-left: 25px
-}
+  .orbit {
+    width: 110px;
+    height: 110px;
+    margin-left: 25px
+  }
 
-.orbit>div {
-  padding: 18px
-}
+  .orbit>div {
+    padding: 18px
+  }
 
-.orbit>span {
-  padding: 9px
-}
+  .orbit>span {
+    padding: 9px
+  }
 
-.stats article {
-  display: block
-}
+  .stats article {
+    display: block
+  }
 
-.statIcon {
-  margin-bottom: 12px
-}
+  .statIcon {
+    margin-bottom: 12px
+  }
 
-.stats article strong.date {
-  font-size: 12px
-}
+  .stats article strong.date {
+    font-size: 12px
+  }
 
-.panel {
-  padding: 20px
-}
+  .panel {
+    padding: 20px
+  }
 }
 
 @media(max-width:480px) {
 
-.orbit {
-  display: none
-}
+  .orbit {
+    display: none
+  }
 
-.heading {
-  align-items: flex-start
-}
+  .heading {
+    align-items: flex-start
+  }
 
-.heading .refresh {
-  font-size: 0;
-  padding: 10px
-}
+  .heading .refresh {
+    font-size: 0;
+    padding: 10px
+  }
 
-.stats {
-  grid-template-columns: 1fr
-}
+  .stats {
+    grid-template-columns: 1fr
+  }
 
-.stats article {
-  display: flex
-}
+  .stats article {
+    display: flex
+  }
 
-.stats article strong {
-  font-size: 24px
-}
+  .stats article strong {
+    font-size: 24px
+  }
 
-.stats article strong.date {
-  font-size: 15px
-}
+  .stats article strong.date {
+    font-size: 15px
+  }
 
-.statIcon {
-  margin: 0
-}
+  .statIcon {
+    margin: 0
+  }
 
-.filters {
-  flex-direction: column
-}
+  .filters {
+    flex-direction: column
+  }
 
-.filters select {
-  max-width: none
-}
+  .filters select {
+    max-width: none
+  }
 
-.panelHeading {
-  flex-wrap: wrap
-}
+  .panelHeading {
+    flex-wrap: wrap
+  }
 
-.lookup>div {
-  flex-direction: column
-}
+  .lookup>div {
+    flex-direction: column
+  }
 
-.inputs {
-  grid-template-columns: 1fr
-}
+  .inputs {
+    grid-template-columns: 1fr
+  }
 
-.recordBody {
-  padding-left: 0
-}
+  .recordBody {
+    padding-left: 0
+  }
 
-.record summary {
-  gap: 8px
-}
+  .record summary {
+    gap: 8px
+  }
 
-.recordIcon {
-  padding: 7px
-}
+  .recordIcon {
+    padding: 7px
+  }
 
-.top {
-  padding: 0 18px
-}
+  .top {
+    padding: 0 18px
+  }
 
-.eyebrow {
-  font-size: 8px
-}
+  .eyebrow {
+    font-size: 8px
+  }
 
-.cartList>div {
-  flex-wrap: wrap
-}
+  .cartList>div {
+    flex-wrap: wrap
+  }
 }
 
 @media(prefers-reduced-motion:reduce) {
 
-.spin {
-  animation: none
-}
+  .spin {
+    animation: none
+  }
 
-.sidebar {
-  transition: none
-}
+  .sidebar {
+    transition: none
+  }
 }
 
 /* Compact clinical workspace, inspired by the supplied dashboard references. */
@@ -1021,7 +1032,7 @@ to {
 
 .compactStats {
   display: grid;
-  grid-template-columns: repeat(4,1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 14px;
   margin-bottom: 20px
 }
@@ -1088,7 +1099,7 @@ to {
 
 .bodyFigure {
   text-align: center;
-  background: radial-gradient(ellipse,#ecf8f5,transparent 70%)
+  background: radial-gradient(ellipse, #ecf8f5, transparent 70%)
 }
 
 .bodyFigure svg {
@@ -1159,7 +1170,8 @@ to {
   background: #42af91
 }
 
-.statusDot[data-risk=high],.statusDot[data-risk=moderate] {
+.statusDot[data-risk=high],
+.statusDot[data-risk=moderate] {
   background: #e6a057
 }
 
@@ -1204,7 +1216,7 @@ to {
 
 .calendar {
   display: grid;
-  grid-template-columns: repeat(7,1fr);
+  grid-template-columns: repeat(7, 1fr);
   gap: 3px;
   text-align: center
 }
@@ -1330,7 +1342,7 @@ to {
   gap: 16px;
   align-items: end;
   padding: 4px 10px 0;
-  background: repeating-linear-gradient(to top,transparent 0,transparent 28px,#f1f5f7 29px,transparent 30px)
+  background: repeating-linear-gradient(to top, transparent 0, transparent 28px, #f1f5f7 29px, transparent 30px)
 }
 
 .bars>div {
@@ -1472,152 +1484,152 @@ to {
 
 @media(min-width:1500px) {
 
-.content {
-  padding-top: 26px
-}
+  .content {
+    padding-top: 26px
+  }
 
-.clinicalGrid {
-  grid-template-columns: 1.1fr 1fr
-}
+  .clinicalGrid {
+    grid-template-columns: 1.1fr 1fr
+  }
 
-.bodyFigure svg {
-  height: 255px
-}
+  .bodyFigure svg {
+    height: 255px
+  }
 }
 
 @media(max-width:1100px) {
 
-.sidebar {
-  width: 180px;
-  padding: 25px 12px
-}
+  .sidebar {
+    width: 180px;
+    padding: 25px 12px
+  }
 
-.content {
-  padding: 22px 20px
-}
+  .content {
+    padding: 22px 20px
+  }
 
-.compactStats {
-  gap: 10px
-}
+  .compactStats {
+    gap: 10px
+  }
 
-.compactStats article {
-  padding: 12px;
-  gap: 9px
-}
+  .compactStats article {
+    padding: 12px;
+    gap: 9px
+  }
 
-.compactStats article>span {
-  width: 30px;
-  height: 30px
-}
+  .compactStats article>span {
+    width: 30px;
+    height: 30px
+  }
 
-.compactStats small {
-  font-size: 9px
-}
+  .compactStats small {
+    font-size: 9px
+  }
 
-.analyticsGrid {
-  gap: 12px;
-  grid-template-columns: 1.1fr 1fr .9fr
-}
+  .analyticsGrid {
+    gap: 12px;
+    grid-template-columns: 1.1fr 1fr .9fr
+  }
 
-.panel {
-  padding: 16px
-}
+  .panel {
+    padding: 16px
+  }
 
-.bodyOverview {
-  gap: 8px
-}
+  .bodyOverview {
+    gap: 8px
+  }
 
-.bodyFigure svg {
-  height: 225px
-}
+  .bodyFigure svg {
+    height: 225px
+  }
 
-.petSurface {
-  min-width: 170px
-}
+  .petSurface {
+    min-width: 170px
+  }
 }
 
 @media(max-width:800px) {
 
-.sidebar {
-  width: 230px
-}
+  .sidebar {
+    width: 230px
+  }
 
-.content {
-  padding: 20px 16px
-}
+  .content {
+    padding: 20px 16px
+  }
 
-.analyticsGrid {
-  grid-template-columns: 1fr 1fr
-}
+  .analyticsGrid {
+    grid-template-columns: 1fr 1fr
+  }
 
-.petHome {
-  grid-column: 1/-1;
-  max-width: 250px;
-  justify-self: end;
-  width: 100%
-}
+  .petHome {
+    grid-column: 1/-1;
+    max-width: 250px;
+    justify-self: end;
+    width: 100%
+  }
 
-.compactStats strong {
-  font-size: 21px
-}
+  .compactStats strong {
+    font-size: 21px
+  }
 
-.clinicalGrid {
-  gap: 14px
-}
+  .clinicalGrid {
+    gap: 14px
+  }
 
-.bodyOverview {
-  grid-template-columns: .8fr 1fr
-}
+  .bodyOverview {
+    grid-template-columns: .8fr 1fr
+  }
 }
 
 @media(max-width:580px) {
 
-.clinicalGrid {
-  grid-template-columns: 1fr
-}
+  .clinicalGrid {
+    grid-template-columns: 1fr
+  }
 
-.compactStats {
-  grid-template-columns: 1fr 1fr
-}
+  .compactStats {
+    grid-template-columns: 1fr 1fr
+  }
 
-.analyticsGrid {
-  grid-template-columns: 1fr 1fr
-}
+  .analyticsGrid {
+    grid-template-columns: 1fr 1fr
+  }
 
-.analyticsGrid>.panel:first-child {
-  grid-column: 1/-1
-}
+  .analyticsGrid>.panel:first-child {
+    grid-column: 1/-1
+  }
 
-.petHome {
-  grid-column: auto;
-  min-width: 0;
-  max-width: none
-}
+  .petHome {
+    grid-column: auto;
+    min-width: 0;
+    max-width: none
+  }
 
-.petSurface {
-  min-width: 150px
-}
+  .petSurface {
+    min-width: 150px
+  }
 
-.panel {
-  padding: 16px
-}
+  .panel {
+    padding: 16px
+  }
 
-.top {
-  padding: 0 16px
-}
+  .top {
+    padding: 0 16px
+  }
 
-.bodyFigure svg {
-  height: 230px
-}
+  .bodyFigure svg {
+    height: 230px
+  }
 
-.heading h1 {
-  font-size: 23px
-}
+  .heading h1 {
+    font-size: 23px
+  }
 
-.coverageRing {
-  width: 100px;
-  height: 100px
-}
+  .coverageRing {
+    width: 100px;
+    height: 100px
+  }
 }
 
 /* Profile-led composition reflecting the supplied references and ShifAI brand. */
@@ -1657,7 +1669,7 @@ to {
 }
 
 .clinicalGrid {
-  grid-template-columns: minmax(185px,.8fr) minmax(325px,1.5fr) minmax(260px,1.15fr);
+  grid-template-columns: minmax(185px, .8fr) minmax(325px, 1.5fr) minmax(260px, 1.15fr);
   gap: 22px;
   align-items: start
 }
@@ -1683,7 +1695,8 @@ to {
   margin: 0
 }
 
-.profileCard .eyebrow,.latestCard .eyebrow {
+.profileCard .eyebrow,
+.latestCard .eyebrow {
   font-size: 9px;
   letter-spacing: 1.5px
 }
@@ -1700,7 +1713,7 @@ to {
   height: 58px;
   margin: 0 auto 12px;
   border-radius: 50%;
-  background: linear-gradient(140deg,#e0f3e8,#dbeff1);
+  background: linear-gradient(140deg, #e0f3e8, #dbeff1);
   border: 4px solid #fff;
   outline: 1px solid #e7f0eb;
   color: #13854c;
@@ -1798,7 +1811,7 @@ to {
 }
 
 .bodyFigure {
-  background: radial-gradient(ellipse,#edf7f3 0,transparent 68%)
+  background: radial-gradient(ellipse, #edf7f3 0, transparent 68%)
 }
 
 .domainList {
@@ -1885,191 +1898,195 @@ to {
 
 @media(max-width:1250px) {
 
-.clinicalGrid {
-  grid-template-columns: minmax(160px,.75fr) minmax(285px,1.3fr) minmax(235px,1fr);
-  gap: 14px
-}
+  .clinicalGrid {
+    grid-template-columns: minmax(160px, .75fr) minmax(285px, 1.3fr) minmax(235px, 1fr);
+    gap: 14px
+  }
 
-.content {
-  padding: 24px 20px
-}
+  .content {
+    padding: 24px 20px
+  }
 
-.panel {
-  padding: 17px
-}
+  .panel {
+    padding: 17px
+  }
 
-.bodyOverview {
-  gap: 7px
-}
+  .bodyOverview {
+    gap: 7px
+  }
 
-.bodyFigure svg {
-  height: 250px
-}
+  .bodyFigure svg {
+    height: 250px
+  }
 
-.domainList button {
-  padding: 12px 7px
-}
+  .domainList button {
+    padding: 12px 7px
+  }
 
-.domainIcon {
-  width: 24px;
-  font-size: 19px
-}
+  .domainIcon {
+    width: 24px;
+    font-size: 19px
+  }
 
-.domainList strong {
-  font-size: 11px
-}
+  .domainList strong {
+    font-size: 11px
+  }
 
-.monthControls {
-  gap: 5px
-}
+  .monthControls {
+    gap: 5px
+  }
 
-.sidebar {
-  width: 175px
-}
+  .sidebar {
+    width: 175px
+  }
 
-.profileIdentity h2 {
-  font-size: 13px
-}
+  .profileIdentity h2 {
+    font-size: 13px
+  }
 }
 
 @media(max-width:1080px) {
 
-.clinicalGrid {
-  grid-template-columns: 1.1fr 1fr
-}
+  .clinicalGrid {
+    grid-template-columns: 1.1fr 1fr
+  }
 
-.profileColumn {
-  grid-column: 1/-1;
-  grid-template-columns: 1fr 1fr
-}
+  .profileColumn {
+    grid-column: 1/-1;
+    grid-template-columns: 1fr 1fr
+  }
 
-.profileIdentity {
-  padding: 10px 0
-}
+  .profileIdentity {
+    padding: 10px 0
+  }
 
-.profileIdentity>span {
-  width: 43px;
-  height: 43px;
-  margin-bottom: 8px
-}
+  .profileIdentity>span {
+    width: 43px;
+    height: 43px;
+    margin-bottom: 8px
+  }
 
-.profileCard dl {
-  padding-top: 5px
-}
+  .profileCard dl {
+    padding-top: 5px
+  }
 
-.profileCard dl>div {
-  padding: 4px 0
-}
+  .profileCard dl>div {
+    padding: 4px 0
+  }
 
-.latestCard {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start
-}
+  .latestCard {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start
+  }
 
-.latestCard>a {
-  margin-top: auto
-}
+  .latestCard>a {
+    margin-top: auto
+  }
 
-.profileColumn {
-  margin-bottom: 4px
-}
+  .profileColumn {
+    margin-bottom: 4px
+  }
 
-.clinicalGrid>.panel {
-  height: 100%
-}
+  .clinicalGrid>.panel {
+    height: 100%
+  }
 
-.analyticsGrid {
-  margin-top: 22px;
-  gap: 15px
-}
+  .analyticsGrid {
+    margin-top: 22px;
+    gap: 15px
+  }
 }
 
 @media(max-width:800px) {
 
-.sidebar {
-  width: 230px
-}
+  .sidebar {
+    width: 230px
+  }
 
-.content {
-  padding: 22px 16px
-}
+  .content {
+    padding: 22px 16px
+  }
 
-.analyticsGrid {
-  grid-template-columns: 1fr 1fr
-}
+  .analyticsGrid {
+    grid-template-columns: 1fr 1fr
+  }
 
-.petHome {
-  grid-column: 1/-1;
-  max-width: 230px;
-  justify-self: end
-}
+  .petHome {
+    grid-column: 1/-1;
+    max-width: 230px;
+    justify-self: end
+  }
 
-.top {
-  padding: 0 17px
-}
+  .top {
+    padding: 0 17px
+  }
 
-.compactStats article {
-  padding: 12px
-}
+  .compactStats article {
+    padding: 12px
+  }
 }
 
 @media(max-width:580px) {
 
-.clinicalGrid {
-  grid-template-columns: 1fr
+  .clinicalGrid {
+    grid-template-columns: 1fr
+  }
+
+  .profileColumn {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px
+  }
+
+  .profileCard dl>div {
+    display: block
+  }
+
+  .profileCard dd {
+    text-align: left;
+    margin-top: 3px
+  }
+
+  .profileIdentity h2 {
+    font-size: 12px
+  }
+
+  .profileColumn .panel {
+    padding: 13px
+  }
+
+  .clinicalGrid>.panel {
+    height: auto
+  }
+
+  .analyticsGrid {
+    grid-template-columns: 1fr 1fr
+  }
+
+  .petHome {
+    grid-column: auto;
+    max-width: none
+  }
+
+  .compactStats {
+    gap: 10px
+  }
+
+  .heading h1 {
+    font-size: 23px
+  }
+
+  .bodyFigure svg {
+    height: 260px
+  }
 }
 
-.profileColumn {
-  grid-template-columns: 1fr 1fr;
-  gap: 10px
-}
-
-.profileCard dl>div {
-  display: block
-}
-
-.profileCard dd {
-  text-align: left;
-  margin-top: 3px
-}
-
-.profileIdentity h2 {
-  font-size: 12px
-}
-
-.profileColumn .panel {
-  padding: 13px
-}
-
-.clinicalGrid>.panel {
-  height: auto
-}
-
-.analyticsGrid {
-  grid-template-columns: 1fr 1fr
-}
-
-.petHome {
-  grid-column: auto;
-  max-width: none
-}
-
-.compactStats {
-  gap: 10px
-}
-
-.heading h1 {
-  font-size: 23px
-}
-
-.bodyFigure svg {
-  height: 260px
-}
-}
 /* Consistent typography, less visual weight, and clear interactive targets. */
 
-.app button,.app input,.app select,.app summary {
+.app button,
+.app input,
+.app select,
+.app summary {
   font-family: inherit
 }
 
@@ -2241,7 +2258,7 @@ to {
 .bars {
   height: 130px;
   gap: 12px;
-  background: repeating-linear-gradient(to top,transparent 0,transparent 28px,#eaf0f4 29px,transparent 30px)
+  background: repeating-linear-gradient(to top, transparent 0, transparent 28px, #eaf0f4 29px, transparent 30px)
 }
 
 .bars>button {
@@ -2323,7 +2340,7 @@ to {
   margin-top: 10px;
   border: 0;
   border-radius: 0;
-  background: radial-gradient(ellipse 45% 5% at 50% 82%,#cedbd2a0,transparent)
+  background: radial-gradient(ellipse 45% 5% at 50% 82%, #cedbd2a0, transparent)
 }
 
 .petHome>small {
@@ -2355,12 +2372,12 @@ to {
   padding: 0;
   border: 1px solid #e3e9ed;
   border-radius: 16px;
-  width: min(650px,calc(100vw - 32px));
+  width: min(650px, calc(100vw - 32px));
   max-height: 85vh;
   color: #12344c;
   background: white;
   box-shadow: 0 24px 100px #092b4a30;
-  font-family: Arial,Helvetica,sans-serif
+  font-family: Arial, Helvetica, sans-serif
 }
 
 .recordDialog::backdrop {
@@ -2407,7 +2424,8 @@ to {
   font-size: 13px
 }
 
-.dialogContent p,.dialogContent li {
+.dialogContent p,
+.dialogContent li {
   font-size: 12px;
   line-height: 1.8;
   color: #718595
@@ -2441,44 +2459,45 @@ to {
 
 @media(max-width:1080px) {
 
-.clinicalGrid {
-  gap: 15px
-}
+  .clinicalGrid {
+    gap: 15px
+  }
 
-.bodyFigure svg {
-  height: 230px
-}
+  .bodyFigure svg {
+    height: 230px
+  }
 
-.content {
-  padding: 22px 18px
-}
+  .content {
+    padding: 22px 18px
+  }
 }
 
 @media(max-width:800px) {
 
-.sidebar {
-  width: 230px
-}
+  .sidebar {
+    width: 230px
+  }
 
-.content {
-  padding: 20px 16px
-}
+  .content {
+    padding: 20px 16px
+  }
 
-.petHome {
-  min-height: 275px
-}
+  .petHome {
+    min-height: 275px
+  }
 
-.profileColumn {
-  gap: 12px
-}
+  .profileColumn {
+    gap: 12px
+  }
 }
 
 @media(prefers-reduced-motion:reduce) {
 
-.calendarEvents>button:hover {
-  transform: none
+  .calendarEvents>button:hover {
+    transform: none
+  }
 }
-}
+
 /* Patient workspace */
 
 .sidebar {
@@ -2486,7 +2505,9 @@ to {
   padding-top: 31px
 }
 
-.sidebar nav a,.sidebarBottom>a,.sidebarBottom>button {
+.sidebar nav a,
+.sidebarBottom>a,
+.sidebarBottom>button {
   color: #3e5661;
   font-size: 14px;
   min-height: 44px;
@@ -2532,7 +2553,8 @@ to {
   gap: 8px
 }
 
-.refresh,.primary {
+.refresh,
+.primary {
   border-radius: 6px;
   min-height: 40px;
   font-size: 13px
@@ -2551,7 +2573,10 @@ to {
   font-size: 15px
 }
 
-.recordTitle small,.panel .note,.recordBody small,.panel .eyebrow {
+.recordTitle small,
+.panel .note,
+.recordBody small,
+.panel .eyebrow {
   font-size: 12px;
   color: #506473
 }
@@ -2567,111 +2592,114 @@ to {
 
 @media(max-width:1100px) {
 
-.content {
-  padding: 24px 20px
-}
+  .content {
+    padding: 24px 20px
+  }
 
-.headingActions {
-  flex-wrap: wrap;
-  justify-content: flex-end
-}
+  .headingActions {
+    flex-wrap: wrap;
+    justify-content: flex-end
+  }
 }
 
 @media(max-width:800px) {
 
-.content {
-  padding: 20px 16px 32px
-}
+  .content {
+    padding: 20px 16px 32px
+  }
 
-.sidebar:not(.open) {
-  visibility: hidden
-}
+  .sidebar:not(.open) {
+    visibility: hidden
+  }
 
-.sidebar.open {
-  visibility: visible
-}
+  .sidebar.open {
+    visibility: visible
+  }
 
-.top .menuButton {
-  display: flex
-}
+  .top .menuButton {
+    display: flex
+  }
 
-.heading {
-  align-items: flex-start
-}
+  .heading {
+    align-items: flex-start
+  }
 
-.top {
-  padding: 0 16px
-}
+  .top {
+    padding: 0 16px
+  }
 }
 
 @media(max-width:600px) {
 
-.heading {
-  flex-direction: column;
-  gap: 12px
-}
+  .heading {
+    flex-direction: column;
+    gap: 12px
+  }
 
-.headingActions {
-  justify-content: flex-start
-}
+  .headingActions {
+    justify-content: flex-start
+  }
 
-.panel {
-  padding: 16px
-}
+  .panel {
+    padding: 16px
+  }
 
-.panelHeading {
-  flex-wrap: wrap
-}
+  .panelHeading {
+    flex-wrap: wrap
+  }
 
-.analyticsGrid {
-  grid-template-columns: 1fr
-}
+  .analyticsGrid {
+    grid-template-columns: 1fr
+  }
 
-.heading h1 {
-  letter-spacing: -1px
-}
+  .heading h1 {
+    letter-spacing: -1px
+  }
 
-.filters {
-  flex-wrap: wrap
-}
+  .filters {
+    flex-wrap: wrap
+  }
 
-.filters label,.filters select {
-  min-width: 0;
-  max-width: 100%
-}
+  .filters label,
+  .filters select {
+    min-width: 0;
+    max-width: 100%
+  }
 
-.raw pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere
-}
+  .raw pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere
+  }
 
-.top>div {
-  gap: 8px
-}
+  .top>div {
+    gap: 8px
+  }
 
-.content .inputs {
-  overflow-wrap: anywhere
-}
+  .content .inputs {
+    overflow-wrap: anywhere
+  }
 }
 
 @media(min-width:801px) {
 
-.sidebar {
-  width: 216px
+  .sidebar {
+    width: 216px
+  }
+
+  .sidebar nav a,
+  .sidebarBottom>a {
+    padding-left: 10px;
+    padding-right: 6px;
+    gap: 10px
+  }
+
+  .sidebar nav svg {
+    flex-shrink: 0
+  }
 }
 
-.sidebar nav a,.sidebarBottom>a {
-  padding-left: 10px;
-  padding-right: 6px;
-  gap: 10px
-}
-
-.sidebar nav svg {
-  flex-shrink: 0
-}
-}
-
-.app .primary,.recordDialog .primary {
+.app .primary,
+.recordDialog .primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2684,14 +2712,16 @@ to {
   padding: 10px 16px;
   font-weight: 600;
   font-size: 14px;
-  box-shadow: inset 0 1px 0 #ffffff24,0 2px 3px #173d2814
+  box-shadow: inset 0 1px 0 #ffffff24, 0 2px 3px #173d2814
 }
 
-.app .primary:hover,.recordDialog .primary:hover {
+.app .primary:hover,
+.recordDialog .primary:hover {
   background: #0b5837
 }
 
-.app .primary:active,.recordDialog .primary:active {
+.app .primary:active,
+.recordDialog .primary:active {
   transform: translateY(1px);
   box-shadow: none
 }
@@ -2723,7 +2753,8 @@ to {
   overflow: auto
 }
 
-.recordDialog .dialogContent p,.recordDialog .dialogContent li {
+.recordDialog .dialogContent p,
+.recordDialog .dialogContent li {
   font-size: 14px;
   color: #465d68
 }
@@ -2868,7 +2899,7 @@ to {
 }
 
 .panelHeading h2,
-.panel > h2 {
+.panel>h2 {
   color: #252c28;
   font-family: Manrope, Inter, sans-serif;
   font-weight: 800;
@@ -2943,31 +2974,31 @@ to {
 
 @media (max-width: 800px) {
 
-.sidebar {
-  transform: translateX(-100%);
-}
+  .sidebar {
+    transform: translateX(-100%);
+  }
 
-.sidebar.open {
-  transform: translateX(0);
-}
+  .sidebar.open {
+    transform: translateX(0);
+  }
 
-.content {
-  padding: 18px 14px 88px;
-}
+  .content {
+    padding: 18px 14px 88px;
+  }
 
-.heading {
-  align-items: flex-start;
-  flex-direction: column;
-}
+  .heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 
-.headingActions {
-  width: 100%;
-}
+  .headingActions {
+    width: 100%;
+  }
 
-.headingActions > * {
-  flex: 1;
-  justify-content: center;
-}
+  .headingActions>* {
+    flex: 1;
+    justify-content: center;
+  }
 }
 
 /* =========================================
@@ -3006,8 +3037,8 @@ to {
 }
 
 .sidebar nav a,
-.sidebarBottom > a,
-.sidebarBottom > button {
+.sidebarBottom>a,
+.sidebarBottom>button {
   font-size: 13px;
   font-weight: 500;
   letter-spacing: -0.01em;
@@ -3093,8 +3124,8 @@ to {
 }
 
 .sidebar nav a,
-.sidebarBottom > a,
-.sidebarBottom > button {
+.sidebarBottom>a,
+.sidebarBottom>button {
   color: #E2E8F0;
   border-radius: 10px;
   font-size: 13px;
@@ -3102,8 +3133,8 @@ to {
 }
 
 .sidebar nav a:hover,
-.sidebarBottom > a:hover,
-.sidebarBottom > button:hover {
+.sidebarBottom>a:hover,
+.sidebarBottom>button:hover {
   color: #FFFFFF;
   background: rgba(255, 255, 255, 0.08);
 }
@@ -3166,7 +3197,7 @@ to {
 
 .heading h1,
 .panelHeading h2,
-.panel > h2 {
+.panel>h2 {
   font-family: inherit;
   color: #002855;
   font-weight: 700;
@@ -3297,21 +3328,21 @@ to {
 
 @media (max-width: 800px) {
 
-.sidebar {
-  width: 245px;
-}
+  .sidebar {
+    width: 245px;
+  }
 
-.content {
-  padding: 18px 14px 36px;
-}
+  .content {
+    padding: 18px 14px 36px;
+  }
 
-.sidebar {
-  position: fixed;
-  inset: 0 auto 0 0;
-  height: 100dvh;
-}
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    height: 100dvh;
+  }
 
-.content {
-  padding: 18px 16px 32px;
-}
+  .content {
+    padding: 18px 16px 32px;
+  }
 }

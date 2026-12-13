@@ -2,24 +2,33 @@
 
 // app/pharmacy/category/[key]/page.tsx
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
-import { useParams } from "next/navigation"
-import { ImageIcon, LayoutGrid, Search, X } from "lucide-react"
+import { useParams, useRouter } from "next/navigation"
+import { Search } from "lucide-react"
 import { PharmacyShell, Breadcrumbs } from "@/components/pharmacy/shell"
-import { ProductBrowser } from "@/components/pharmacy/product-browser"
 import { Shelf } from "@/components/pharmacy/product-card"
 import { ErrorState } from "@/components/pharmacy/states"
-import { fetchCategories } from "@/lib/pharmacy/api"
+import { discoverPharmacies, fetchCategories, fetchProducts } from "@/lib/pharmacy/api"
 import {
-    categoryIcon, categoryKeyOf, categoryNameOf, friendlyCategory, hue, isRealProduct, sortCategories,
+    categoryIcon,
+    categoryKeyOf,
+    categoryNameOf,
+    friendlyCategory,
+    hue,
+    isRealProduct,
+    sortCategories,
 } from "@/lib/pharmacy/categories"
-import { useAsync, useProductFeed } from "@/lib/pharmacy/hooks"
-import { getImageUrl, hasImage, imagesFirst } from "@/lib/pharmacy/images"
-import { safeDecode, savingsPct } from "@/lib/pharmacy/marketplace"
+import { useAsync } from "@/lib/pharmacy/hooks"
+import { getImageUrl, imagesFirst } from "@/lib/pharmacy/images"
+import { groupProducts, safeDecode, savingsPct } from "@/lib/pharmacy/marketplace"
+import type { ApiProduct } from "@/lib/pharmacy/types"
 
-const BATCH = 176
-const STEP = 24
+const PAGE_SIZE = 100 // Backend maximum per request.
+const MAX_PAGES = 500 // Safety stop per pharmacy.
+const STEP = 96 // Cards added as the user nears the bottom.
+const SKELETONS = 24
+const CATEGORY_SCROLL_KEY = "pharmacy-category-nav-scroll"
 
 type SortKey = "recommended" | "price_asc" | "price_desc" | "pharmacies" | "savings"
 
@@ -34,108 +43,395 @@ const SORTS: { value: SortKey; label: string }[] = [
 /** Collects names and barcodes from a product group for in-page search. */
 function searchText(value: unknown, depth = 0): string {
     if (!value || typeof value !== "object" || depth > 3) return ""
+
     return Object.entries(value as Record<string, unknown>)
-        .map(([k, v]) => {
-            if (typeof v === "string") return /name|barcode|title/i.test(k) ? v : ""
-            return searchText(v, depth + 1)
+        .map(([key, nested]) => {
+            if (typeof nested === "string") {
+                return /name|barcode|title/i.test(key) ? nested : ""
+            }
+            return searchText(nested, depth + 1)
         })
         .join(" ")
         .toLowerCase()
 }
 
+/**
+ * Loads the first page from each pharmacy concurrently and adds each result
+ * as soon as that pharmacy responds. Remaining pages are fetched in the
+ * background, without blocking the first usable render.
+ *
+ * Stock filtering (quantity above 0) happens in lib/pharmacy/api.ts.
+ */
+function useCategoryProducts(categoryKey: string) {
+    const [items, setItems] = useState<ApiProduct[]>([])
+    const [loading, setLoading] = useState(true)
+    const [complete, setComplete] = useState(false)
+    const [error, setError] = useState("")
+    const [attempt, setAttempt] = useState(0)
+
+    useEffect(() => {
+        const controller = new AbortController()
+        const { signal } = controller
+
+        setItems([])
+        setError("")
+        setLoading(true)
+        setComplete(false)
+
+        async function loadRemainingPages(
+            pharmacyId: string | undefined,
+            firstOffset: number,
+        ) {
+            for (
+                let offset = firstOffset;
+                offset < PAGE_SIZE * MAX_PAGES;
+                offset += PAGE_SIZE
+            ) {
+                if (signal.aborted) return
+
+                const result = await fetchProducts(
+                    {
+                        category_key: categoryKey,
+                        pharmacy_id: pharmacyId,
+                        limit: PAGE_SIZE,
+                        offset,
+                    },
+                    signal,
+                )
+
+                if (signal.aborted) return
+
+                if (result.items.length > 0) {
+                    setItems(previous => previous.concat(result.items))
+                }
+
+                if (result.done) return
+            }
+        }
+
+        async function load() {
+            try {
+                const pharmacies = await discoverPharmacies(signal)
+                if (signal.aborted) return
+
+                const pharmacyIds: (string | undefined)[] = pharmacies.length
+                    ? pharmacies.map(pharmacy => pharmacy.id)
+                    : [undefined]
+
+                // Fetch each pharmacy's first page concurrently. Each response
+                // is rendered immediately instead of waiting for the slowest.
+                const firstPageResults = await Promise.allSettled(
+                    pharmacyIds.map(async pharmacyId => {
+                        const result = await fetchProducts(
+                            {
+                                category_key: categoryKey,
+                                pharmacy_id: pharmacyId,
+                                limit: PAGE_SIZE,
+                                offset: 0,
+                            },
+                            signal,
+                        )
+
+                        if (!signal.aborted && result.items.length > 0) {
+                            setItems(previous => previous.concat(result.items))
+                        }
+
+                        return {
+                            pharmacyId,
+                            done: result.done,
+                        }
+                    }),
+                )
+
+                if (signal.aborted) return
+
+                const remaining: {
+                    pharmacyId: string | undefined
+                    offset: number
+                }[] = []
+
+                let firstPageFailed = false
+
+                firstPageResults.forEach(result => {
+                    if (result.status === "rejected") {
+                        firstPageFailed = true
+                        return
+                    }
+
+                    if (!result.value.done) {
+                        remaining.push({
+                            pharmacyId: result.value.pharmacyId,
+                            offset: PAGE_SIZE,
+                        })
+                    }
+                })
+
+                if (firstPageFailed) {
+                    setError("Some products could not be loaded.")
+                }
+
+                // The page is now usable. Further pages continue in background.
+                setLoading(false)
+
+                const backgroundResults = await Promise.allSettled(
+                    remaining.map(({ pharmacyId, offset }) =>
+                        loadRemainingPages(pharmacyId, offset),
+                    ),
+                )
+
+                if (signal.aborted) return
+
+                if (backgroundResults.some(result => result.status === "rejected")) {
+                    setError("Some additional products could not be loaded.")
+                }
+            } catch {
+                if (!signal.aborted) {
+                    setError("Products could not be loaded.")
+                }
+            } finally {
+                if (!signal.aborted) {
+                    setLoading(false)
+                    setComplete(true)
+                }
+            }
+        }
+
+        void load()
+
+        return () => controller.abort()
+    }, [categoryKey, attempt])
+
+    return {
+        items,
+        loading,
+        complete,
+        error,
+        retry: () => setAttempt(current => current + 1),
+    }
+}
+
 export default function CategoryPage() {
     const params = useParams<{ key: string }>()
     const key = safeDecode(String(params.key ?? ""))
-    // key={key} resets search and filters when the category changes.
+
+    // The category view resets its local search and sort when the category changes.
     return <CategoryView key={key} categoryKey={key} />
 }
 
 function CategoryView({ categoryKey }: { categoryKey: string }) {
-    const { data: categories } = useAsync((s) => fetchCategories(undefined, s), "categories")
-    const base = useMemo(() => ({ category_key: categoryKey }), [categoryKey])
-    const feed = useProductFeed(base, BATCH)
+    const router = useRouter()
+    const { data: categories } = useAsync(
+        signal => fetchCategories(undefined, signal),
+        "categories",
+    )
+    const { items, loading, complete, error, retry } =
+        useCategoryProducts(categoryKey)
 
-    const [view, setView] = useState<"featured" | "all">("featured")
     const [query, setQuery] = useState("")
     const [sort, setSort] = useState<SortKey>("recommended")
-    const [photosOnly, setPhotosOnly] = useState(false)
-    const [inStock, setInStock] = useState(false)
-    const [compareOnly, setCompareOnly] = useState(false)
     const [count, setCount] = useState(STEP)
 
-    const cats = useMemo(() => sortCategories(categories ?? []), [categories])
-    const current = categories?.find((c) => categoryKeyOf(c) === categoryKey)
-    const name = friendlyCategory(current ? categoryNameOf(current) : categoryKey)
+    const sentinel = useRef<HTMLDivElement>(null)
+    const categoryNavRef = useRef<HTMLElement>(null)
+
+    const current = categories?.find(
+        category => categoryKeyOf(category) === categoryKey,
+    )
+    const name = friendlyCategory(
+        current ? categoryNameOf(current) : categoryKey,
+    )
     const h = hue(current ? categoryNameOf(current) : categoryKey)
 
-    const sample = useMemo(() => feed.groups.filter(isRealProduct), [feed.groups])
-    const photoCount = useMemo(() => sample.filter(hasImage).length, [sample])
+    const products = useMemo(
+        () => groupProducts(items).filter(isRealProduct),
+        [items],
+    )
+
+    // A category is empty only after every page has finished successfully.
+    // A failed request must not cause a false empty-category redirect.
+    const isEmpty = complete && !error && products.length === 0
+
+    // The API's product_count is expected to represent currently available
+    // products (not total catalogue records). Unknown counts are retained
+    // rather than accidentally hiding every category if the field is absent.
+    const cats = useMemo(
+        () =>
+            sortCategories(categories ?? []).filter(category => {
+                const rawCount = (
+                    category as typeof category & { product_count?: number | string }
+                ).product_count
+
+                if (rawCount === undefined || rawCount === null) return true
+
+                const productCount = Number(rawCount)
+                return Number.isFinite(productCount) && productCount > 0
+            }),
+        [categories],
+    )
+
+    // Never leave the user on a category that has no available products.
+    useEffect(() => {
+        if (isEmpty) {
+            router.replace("/pharmacy#categories")
+        }
+    }, [isEmpty, router])
+
+    // Persist the horizontal position continuously. This also works with
+    // browser back/forward navigation, not only clicks on category links.
+    useEffect(() => {
+        const nav = categoryNavRef.current
+        if (!nav) return
+
+        const savePosition = () => {
+            sessionStorage.setItem(
+                CATEGORY_SCROLL_KEY,
+                String(nav.scrollLeft),
+            )
+        }
+
+        nav.addEventListener("scroll", savePosition, { passive: true })
+
+        const savedPosition = sessionStorage.getItem(CATEGORY_SCROLL_KEY)
+        if (savedPosition !== null) {
+            requestAnimationFrame(() => {
+                if (categoryNavRef.current) {
+                    categoryNavRef.current.scrollLeft = Number(savedPosition)
+                }
+            })
+        }
+
+        return () => {
+            nav.removeEventListener("scroll", savePosition)
+        }
+    }, [categories])
+
     const covers = useMemo(
-        () => Array.from(new Set(sample.map((p) => getImageUrl(p)).filter((u): u is string => !!u))).slice(0, 3),
-        [sample])
+        () =>
+            Array.from(
+                new Set(
+                    products
+                        .map(product => getImageUrl(product))
+                        .filter((url): url is string => Boolean(url)),
+                ),
+            ).slice(0, 3),
+        [products],
+    )
 
     const results = useMemo(() => {
         const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-        const list = sample.filter((p) => {
-            if (photosOnly && !hasImage(p)) return false
-            if (inStock && p.availability.status !== "in_stock") return false
-            if (compareOnly && p.offerCount < 2) return false
+
+        const list = products.filter(product => {
             if (!words.length) return true
-            const text = searchText(p)
-            return words.every((w) => text.includes(w))
+            const text = searchText(product)
+            return words.every(word => text.includes(word))
         })
-        const price = (p: (typeof list)[number], fallback: number) => Number(p.bestOffer?.price ?? fallback)
+
+        const price = (
+            product: (typeof list)[number],
+            fallback: number,
+        ) => Number(product.bestOffer?.price ?? fallback)
+
         list.sort((a, b) => {
-            if (sort === "price_asc") return price(a, Infinity) - price(b, Infinity)
-            if (sort === "price_desc") return price(b, -1) - price(a, -1)
-            if (sort === "savings") return savingsPct(b) - savingsPct(a)
+            if (sort === "price_asc") {
+                return price(a, Infinity) - price(b, Infinity)
+            }
+            if (sort === "price_desc") {
+                return price(b, -1) - price(a, -1)
+            }
+            if (sort === "savings") {
+                return savingsPct(b) - savingsPct(a)
+            }
             return b.offerCount - a.offerCount
         })
-        // Photos always lead; the chosen sort applies inside each group.
+
+        // Photos always lead; the selected sort applies inside each group.
         return imagesFirst(list)
-    }, [sample, query, sort, photosOnly, inStock, compareOnly])
+    }, [products, query, sort])
 
     const visible = results.slice(0, count)
-    const filtered = !!query || photosOnly || inStock || compareOnly || sort !== "recommended"
+    const hasMore = results.length > visible.length
 
-    const reset = () => {
-        setQuery(""); setSort("recommended"); setPhotosOnly(false)
-        setInStock(false); setCompareOnly(false); setCount(STEP)
-    }
+    // Reveal more cards automatically as the user approaches the bottom.
+    useEffect(() => {
+        const node = sentinel.current
+        if (!node || !hasMore) return
 
-    const chip = (active: boolean) =>
-        `h-10 shrink-0 rounded-xl border px-4 text-xs font-semibold transition ${active
-            ? "border-primary bg-primary text-white"
-            : "border-gray-200 bg-white text-gray-600 hover:border-primary hover:text-primary"}`
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    observer.disconnect()
+                    setCount(currentCount => currentCount + STEP)
+                }
+            },
+            { rootMargin: "600px" },
+        )
+
+        observer.observe(node)
+        return () => observer.disconnect()
+    }, [count, hasMore])
+
+    // Render nothing while redirecting away from a confirmed empty category.
+    if (isEmpty) return null
 
     return (
         <PharmacyShell>
             <div className="container py-7 sm:py-10">
-                <Breadcrumbs items={[{ label: "Pharmacy", href: "/pharmacy" }, { label: "Categories", href: "/pharmacy#categories" }, { label: name }]} />
+                <Breadcrumbs
+                    items={[
+                        { label: "Pharmacy", href: "/pharmacy" },
+                        { label: "Categories", href: "/pharmacy#categories" },
+                        { label: name },
+                    ]}
+                />
 
-                <header className="relative overflow-hidden rounded-3xl px-6 py-8 sm:px-10 sm:py-11" style={{ background: `linear-gradient(120deg, hsl(${h} 45% 18%), hsl(${h} 55% 34%))` }}>
+                <header
+                    className="relative overflow-hidden rounded-3xl px-6 py-8 sm:px-10 sm:py-11"
+                    style={{
+                        background: `linear-gradient(120deg, hsl(${h} 45% 18%), hsl(${h} 55% 34%))`,
+                    }}
+                >
                     <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+
                     <div className="relative flex items-center justify-between gap-8">
                         <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/60">Category</p>
-                            <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">{name}</h1>
+                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/60">
+                                Category
+                            </p>
+                            <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                                {name}
+                            </h1>
                             <p className="mt-3 max-w-xl text-sm leading-6 text-white/80">
                                 Compare prices and availability across partner pharmacies before you choose.
                             </p>
+
                             <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-white">
                                 {typeof current?.pharmacy_count === "number" && (
-                                    <span className="rounded-full bg-white/15 px-3 py-1">{current.pharmacy_count} pharmacies</span>
+                                    <span className="rounded-full bg-white/15 px-3 py-1">
+                                        {current.pharmacy_count} pharmacies
+                                    </span>
                                 )}
-                                {typeof current?.product_count === "number" && (
-                                    <span className="rounded-full bg-white/15 px-3 py-1">{current.product_count.toLocaleString()} pharmacy listings</span>
+
+                                {complete && !error && (
+                                    <span className="rounded-full bg-white/15 px-3 py-1">
+                                        {products.length.toLocaleString()} products available
+                                    </span>
                                 )}
                             </div>
                         </div>
+
                         {covers.length > 0 && (
                             <div className="hidden shrink-0 gap-3 lg:flex" aria-hidden>
-                                {covers.map((src, i) => (
-                                    <div key={src} className={`h-32 w-32 overflow-hidden rounded-2xl bg-white p-3 shadow-xl ${i === 1 ? "-translate-y-3" : "translate-y-2"}`}>
-                                        <img src={src} alt="" className="h-full w-full object-contain" />
+                                {covers.map((src, index) => (
+                                    <div
+                                        key={src}
+                                        className={`h-32 w-32 overflow-hidden rounded-2xl bg-white p-3 shadow-xl ${index === 1 ? "-translate-y-3" : "translate-y-2"
+                                            }`}
+                                    >
+                                        <img
+                                            src={src}
+                                            alt=""
+                                            className="h-full w-full object-contain"
+                                        />
                                     </div>
                                 ))}
                             </div>
@@ -143,95 +439,154 @@ function CategoryView({ categoryKey }: { categoryKey: string }) {
                     </div>
                 </header>
 
-                {cats.length > 1 && (
-                    <nav className="mt-5 flex gap-2 overflow-x-auto pb-2" aria-label="Categories">
-                        {cats.map((c) => {
-                            const k = categoryKeyOf(c)
-                            const Icon = categoryIcon(categoryNameOf(c))
-                            const active = k === categoryKey
+                {cats.length > 0 && (
+                    <nav
+                        ref={categoryNavRef}
+                        className="mt-5 flex gap-2 overflow-x-auto overscroll-x-contain pb-2"
+                        aria-label="Categories"
+                        style={{
+                            scrollbarWidth: "thin",
+                            WebkitOverflowScrolling: "touch",
+                        }}
+                    >
+                        {cats.map(category => {
+                            const key = categoryKeyOf(category)
+                            const Icon = categoryIcon(categoryNameOf(category))
+                            const active = key === categoryKey
+
                             return (
-                                <Link key={k} href={`/pharmacy/category/${encodeURIComponent(k)}`} aria-current={active ? "page" : undefined}
-                                    className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${active ? "border-primary bg-primary text-white" : "border-gray-200 bg-white text-gray-600 hover:border-primary hover:text-primary"}`}>
-                                    <Icon className="h-3.5 w-3.5" />{friendlyCategory(categoryNameOf(c))}
+                                <Link
+                                    key={key}
+                                    href={`/pharmacy/category/${encodeURIComponent(key)}`}
+                                    aria-current={active ? "page" : undefined}
+                                    onClick={() => {
+                                        if (categoryNavRef.current) {
+                                            sessionStorage.setItem(
+                                                CATEGORY_SCROLL_KEY,
+                                                String(categoryNavRef.current.scrollLeft),
+                                            )
+                                        }
+                                    }}
+                                    className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${active
+                                            ? "border-primary bg-primary text-white"
+                                            : "border-gray-200 bg-white text-gray-600 hover:border-primary hover:text-primary"
+                                        }`}
+                                >
+                                    <Icon className="h-3.5 w-3.5" />
+                                    {friendlyCategory(categoryNameOf(category))}
                                 </Link>
                             )
                         })}
                     </nav>
                 )}
 
-                <div className="mt-5 inline-flex gap-2" role="group" aria-label="View">
-                    <button type="button" aria-pressed={view === "featured"} onClick={() => setView("featured")} className={`inline-flex items-center gap-2 ${chip(view === "featured")}`}>
-                        <ImageIcon className="h-4 w-4" />Photos first
-                    </button>
-                    <button type="button" aria-pressed={view === "all"} onClick={() => setView("all")} className={`inline-flex items-center gap-2 ${chip(view === "all")}`}>
-                        <LayoutGrid className="h-4 w-4" />Full catalogue
-                    </button>
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm text-gray-500" aria-live="polite">
+                        {loading
+                            ? `Loading products… ${products.length.toLocaleString()} so far`
+                            : !complete
+                                ? `${products.length.toLocaleString()} products loaded · loading more in background`
+                                : `${results.length.toLocaleString()} ${results.length === 1 ? "product" : "products"
+                                }`}
+                    </p>
+
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <label className="relative sm:w-72">
+                            <span className="sr-only">Search in {name}</span>
+                            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                            <input
+                                value={query}
+                                onChange={event => {
+                                    setQuery(event.target.value)
+                                    setCount(STEP)
+                                }}
+                                placeholder="Search by name or barcode"
+                                className="h-10 w-full rounded-xl border border-gray-200 bg-white pl-10 pr-3 text-sm outline-none focus:border-primary"
+                            />
+                        </label>
+
+                        <select
+                            value={sort}
+                            onChange={event => {
+                                setSort(event.target.value as SortKey)
+                                setCount(STEP)
+                            }}
+                            aria-label="Sort products"
+                            className="h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold outline-none focus:border-primary"
+                        >
+                            {SORTS.map(option => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
 
-                {view === "all" ? (
-                    <div className="mt-5">
-                        <ProductBrowser baseParams={base} showPharmacyFilter emptyTitle={`No products in ${name}`} emptyMessage="This category has no products matching your filters." />
+                {error && products.length > 0 && (
+                    <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                        {error}{" "}
+                        <button
+                            type="button"
+                            onClick={retry}
+                            className="font-bold underline"
+                        >
+                            Try again
+                        </button>
+                    </p>
+                )}
+
+                {error && complete && products.length === 0 ? (
+                    <div className="mt-6">
+                        <ErrorState message={error} onRetry={retry} />
                     </div>
-                ) : feed.error && feed.items.length === 0 ? (
-                    <div className="mt-6"><ErrorState message={feed.error} onRetry={feed.retry} /></div>
-                ) : (
+                ) : !complete || results.length > 0 ? (
                     <>
-                        <div className="mt-4 rounded-2xl border border-gray-100 bg-white p-3 shadow-sm">
-                            <div className="flex flex-col gap-3 sm:flex-row">
-                                <label className="relative flex-1">
-                                    <span className="sr-only">Search in {name}</span>
-                                    <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-gray-400" />
-                                    <input value={query} onChange={(e) => { setQuery(e.target.value); setCount(STEP) }}
-                                        placeholder="Search these products by name or barcode"
-                                        className="h-11 w-full rounded-xl border border-gray-200 pl-10 pr-3 text-sm outline-none focus:border-primary" />
-                                </label>
-                                <select value={sort} onChange={(e) => { setSort(e.target.value as SortKey); setCount(STEP) }} aria-label="Sort products"
-                                    className="h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold outline-none focus:border-primary">
-                                    {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                                </select>
-                            </div>
-                            <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <button type="button" aria-pressed={photosOnly} onClick={() => { setPhotosOnly((v) => !v); setCount(STEP) }} className={chip(photosOnly)}>With photos only</button>
-                                <button type="button" aria-pressed={inStock} onClick={() => { setInStock((v) => !v); setCount(STEP) }} className={chip(inStock)}>In stock</button>
-                                <button type="button" aria-pressed={compareOnly} onClick={() => { setCompareOnly((v) => !v); setCount(STEP) }} className={chip(compareOnly)}>2+ pharmacies</button>
-                                {filtered && (
-                                    <button type="button" onClick={reset} className="inline-flex h-10 items-center gap-1 px-2 text-xs font-semibold text-gray-500 hover:text-primary">
-                                        <X className="h-3.5 w-3.5" />Clear
-                                    </button>
-                                )}
-                            </div>
+                        {/* Display the full product image instead of cropping it. */}
+                        <div className="[&_img]:!object-contain">
+                            <Shelf
+                                title={name}
+                                eyebrow="Available now"
+                                href="/pharmacy#categories"
+                                hrefLabel="All categories"
+                                products={visible}
+                                loading={!complete && results.length === 0}
+                                limit={
+                                    !complete && results.length === 0
+                                        ? SKELETONS
+                                        : visible.length
+                                }
+                            />
                         </div>
 
-                        {!feed.loading && (
-                            <p className="mt-4 text-xs text-gray-500" aria-live="polite">
-                                Showing {visible.length} of {results.length} matches from the first {sample.length} products loaded ({photoCount} with photos).
-                            </p>
-                        )}
-
-                        {feed.loading || results.length > 0 ? (
-                            <Shelf title={name} eyebrow="Photos first" href="/pharmacy#categories" hrefLabel="All categories"
-                                products={visible} loading={feed.loading} limit={feed.loading ? 8 : visible.length} />
-                        ) : (
-                            <div className="mt-5 rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center">
-                                <p className="text-sm font-bold">No matches here</p>
-                                <p className="mt-1 text-xs text-gray-500">Clear the filters, or search the full catalogue.</p>
-                                <div className="mt-4 flex justify-center gap-2">
-                                    <button type="button" onClick={reset} className={chip(false)}>Clear filters</button>
-                                    <button type="button" onClick={() => setView("all")} className={chip(true)}>Full catalogue</button>
-                                </div>
+                        {/* Additional placeholders while the first batch is loading. */}
+                        {loading && results.length > 0 && !hasMore && (
+                            <div
+                                className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
+                                aria-hidden
+                            >
+                                {Array.from({ length: 8 }, (_, index) => (
+                                    <div
+                                        key={index}
+                                        className="h-64 animate-pulse rounded-2xl bg-gray-100"
+                                    />
+                                ))}
                             </div>
                         )}
 
-                        {!feed.loading && results.length > 0 && (
-                            <div className="mt-6 text-center">
-                                {results.length > count ? (
-                                    <button type="button" onClick={() => setCount((c) => c + STEP)} className={chip(false)}>Show more products</button>
-                                ) : (
-                                    <button type="button" onClick={() => setView("all")} className={chip(false)}>Browse the full catalogue</button>
-                                )}
-                            </div>
-                        )}
+                        <div ref={sentinel} className="h-1" />
                     </>
+                ) : (
+                    <div className="mt-5 rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center">
+                        <p className="text-sm font-bold">No matches</p>
+                        <button
+                            type="button"
+                            onClick={() => setQuery("")}
+                            className="mt-3 text-sm font-semibold text-primary"
+                        >
+                            Clear search
+                        </button>
+                    </div>
                 )}
             </div>
         </PharmacyShell>

@@ -4,114 +4,97 @@
 # database.py read MONGO_URI at import time.
 load_dotenv()
 
+import importlib
+import logging
+import os
+import tempfile
+import traceback
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List
+
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
+from fastapi.middleware.cors import CORSMiddleware
+from passlib.context import CryptContext
 from pymongo.mongo_client import MongoClient
 from pymongo.server_api import ServerApi
-from models import UserSignup, MedicalHistory, UserLogin, UserWithHistoryResponse, UserWithHistoryResponse
 
-from dotenv import load_dotenv
-from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, status, Request
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from jose import JWTError, jwt
-from passlib.context import CryptContext
-from datetime import datetime, timedelta, timezone
-from typing import Optional, Dict, Any
-
-from fastapi import HTTPException, Depends
-from typing import List, Dict, Any
-
-from fastapi import HTTPException, Depends
-from typing import List, Dict, Any
-
-from routers.prescriptions import router as prescriptions_router
-from routers.pharmacy_catalogue import router as pharmacy_catalogue_router
-from routers.cart import router as cart_router
+from models import (
+    AnemiaInput,
+    AnemiaResponse,
+    DiabetesInput,
+    HeartDiseaseInput,
+    HeartDiseaseResponse,
+    KidneyDiseaseInput,
+    MedicalHistory,
+)
+from routers.admin import create_admin_router
 from routers.auth import router as auth_router
-from routers.admin import create_admin_router, write_audit
+from routers.cart import router as cart_router
+from routers.checkout import router as checkout_router
+from routers.orders import router as orders_router
+from routers.pharmacy_applications import router as pharmacy_applications_router
+from routers.pharmacy_catalogue import router as pharmacy_catalogue_router
+from routers.prescriptions import router as prescriptions_router
+from routers.saved_products import router as saved_products_router
 from security.identity import get_current_principal
 
-
-import os
-import logging
-import tempfile
-
-# ── Skin disease predictors ──────────────────────────────────────────────────
+# ── Predictors ───────────────────────────────────────────────────────────────
 # predict.py:              base ViT model  → /predict  (clean images)
 # predict_skin_defense.py: Phase F pipeline → /predict-skin-defense (any image)
-from utils.predict import predict_skin_disease
-from utils.predict_skin_defense import predict_skin_defense, get_pipeline_status
-# ─────────────────────────────────────────────────────────────────────────────
-
-import requests
-from typing import Optional
-import tempfile
-from fastapi import UploadFile, File, Depends, HTTPException
-from datetime import datetime, timezone
-from fastapi import FastAPI, Request
-from pydantic import BaseModel
-from fastapi import APIRouter, Depends, HTTPException, status
-from models import DiabetesInput
-from utils.predict_diabetes import predict_diabetes
-from models import KidneyDiseaseInput  
-from utils.predict_kidney import predict_kidney_disease  
-from utils.predict_fracture import predict_fracture
-from models import HeartDiseaseInput, HeartDiseaseResponse
-from utils.predict_heart import predict_heart_disease
-from models import DiabetesInput, AnemiaInput, AnemiaResponse
-from utils.predict_anemia import predict_anemia, generate_anemia_recommendations
-import traceback
 from utils.normalize import normalize_prediction_response
-
-
-from fastapi import HTTPException, Depends
-from typing import List, Dict, Any
-from bson import ObjectId
-from fastapi.middleware.cors import CORSMiddleware
+from utils.predict import predict_skin_disease
+from utils.predict_anemia import generate_anemia_recommendations, predict_anemia
+from utils.predict_diabetes import predict_diabetes
+from utils.predict_fracture import predict_fracture
+from utils.predict_heart import predict_heart_disease
+from utils.predict_kidney import predict_kidney_disease
+from utils.predict_skin_defense import get_pipeline_status, predict_skin_defense
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-load_dotenv()
-
 app = FastAPI()
 
-
-
-SECRET_KEY = os.getenv("SECRET_KEY")
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 120
-
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
-
 
 uri = os.getenv("MONGO_URI")
-client = MongoClient(uri, server_api=ServerApi('1'), serverSelectionTimeoutMS=5000)
+client = MongoClient(uri, server_api=ServerApi("1"), serverSelectionTimeoutMS=5000)
 db = client["database"]
 users = db["users"]
 history_collection = db["history"]
 try:
-    client.admin.command('ping')
+    client.admin.command("ping")
     print("✅ MongoDB Atlas connection established.")
 except Exception as e:
     print(f"❌ Failed to connect to MongoDB Atlas: {e}")
 
 # CORS Configuration
+# Extra origins can be added without editing code:
+#   EXTRA_CORS_ORIGINS=http://localhost:5173,https://my-site.com
+_extra_origins = [
+    o.strip() for o in os.getenv("EXTRA_CORS_ORIGINS", "").split(",") if o.strip()
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "https://medical-symptom-checker-five.vercel.app"
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+        "https://medical-symptom-checker-five.vercel.app",
+        *_extra_origins,
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Password and Token Functions
+
+# Password helpers (also handed to the admin router)
 def verify_password(plain_password: str, hashed_password: str):
     return pwd_context.verify(plain_password, hashed_password)
+
 
 def get_password_hash(password: str):
     return pwd_context.hash(password)
@@ -137,14 +120,10 @@ def create_initial_super_admin():
 
     password_bytes = len(password.encode("utf-8"))
     if password_bytes < 12:
-        raise RuntimeError(
-            "SUPERADMIN_PASSWORD must contain at least 12 bytes."
-        )
+        raise RuntimeError("SUPERADMIN_PASSWORD must contain at least 12 bytes.")
     if password_bytes > 72:
         # bcrypt only uses the first 72 bytes
-        raise RuntimeError(
-            "SUPERADMIN_PASSWORD must not exceed 72 bytes (bcrypt limit)."
-        )
+        raise RuntimeError("SUPERADMIN_PASSWORD must not exceed 72 bytes (bcrypt limit).")
 
     try:
         client.admin.command("ping")
@@ -164,17 +143,18 @@ def create_initial_super_admin():
         return
 
     now = datetime.now(timezone.utc)
-    admin_document = {
-        "firstName": "Super",
-        "lastName": "Admin",
-        "email": email,
-        "hashed_password": get_password_hash(password),
-        "role": "super_admin",
-        "account_status": "active",
-        "created_at": now,
-        "updated_at": now,
-    }
-    users.insert_one(admin_document)
+    users.insert_one(
+        {
+            "firstName": "Super",
+            "lastName": "Admin",
+            "email": email,
+            "hashed_password": get_password_hash(password),
+            "role": "super_admin",
+            "account_status": "active",
+            "created_at": now,
+            "updated_at": now,
+        }
+    )
     logger.info("Initial Super Admin account created.")
 
 
@@ -183,28 +163,25 @@ async def initialize_super_admin():
     create_initial_super_admin()
 
 
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
-    to_encode = data.copy()
-    if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
-    else:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
-
-async def get_current_user(
-    principal=Depends(get_current_principal),
-):
+async def get_current_user(principal=Depends(get_current_principal)):
     return principal.user
 
 
-# Routes
-
-# Register session-based authentication BEFORE legacy app-level routes.
+# =============================================================================
+# Routers
+# /register, /login, /verify-token, /users/me, /logout, /logout-all and
+# /auth/change-password all live in routers/auth.py (session-based).
+# The old app-level copies were removed: they were shadowed by the auth router
+# and the old /login issued tokens the new session system rejects.
+# =============================================================================
 app.include_router(auth_router)
 app.include_router(prescriptions_router)
 app.include_router(pharmacy_catalogue_router)
 app.include_router(cart_router)
+app.include_router(checkout_router)
+app.include_router(orders_router)
+app.include_router(pharmacy_applications_router)
+app.include_router(saved_products_router)
 app.include_router(
     create_admin_router(
         get_current_user=get_current_user,
@@ -215,122 +192,124 @@ app.include_router(
     )
 )
 
+
+# =============================================================================
+# ADDED (from the newer app layout) - purely additive, nothing above/below changed.
+# Each router is included only if its module exists and imports cleanly, and it is
+# added AFTER the original routers, so on any path conflict the original wins.
+# =============================================================================
+_ADDED_ROUTERS = (
+    "routers.diabetes",            # Diabetes Health Center
+    "routers.medical_documents",
+    "routers.security_events",
+    "routers.admin_users",
+    "routers.pharmacies",
+    "routers.pharmacy_portal",
+    "routers.inventory",
+    "routers.pharmacy_orders",
+)
+for _module_name in _ADDED_ROUTERS:
+    try:
+        _added_router = getattr(importlib.import_module(_module_name), "router", None)
+        if _added_router is not None:
+            app.include_router(_added_router)
+            logger.info("Registered added router: %s", _module_name)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Added router not loaded (%s): %s", _module_name, exc)
+
+
+# Background pieces the added security_events / audit routers rely on.
+# Extra startup/shutdown hooks only; the existing Super Admin startup hook is untouched.
+@app.on_event("startup")
+async def _start_added_services():
+    try:
+        from security.indexes import ensure_indexes
+
+        problems = ensure_indexes()
+        if problems:
+            logger.error("%d index(es) could not be created: %s", len(problems), problems)
+    except ImportError:
+        pass
+    except Exception:  # noqa: BLE001
+        logger.exception("ensure_indexes failed")
+    try:
+        from security.event_sink import get_sink
+
+        get_sink().start()
+    except ImportError:
+        pass
+    except Exception:  # noqa: BLE001
+        logger.exception("Security event sink failed to start")
+
+
+@app.on_event("shutdown")
+async def _stop_added_services():
+    try:
+        from security.event_sink import get_sink
+
+        get_sink().stop(timeout=5.0)
+    except ImportError:
+        pass
+    except Exception:  # noqa: BLE001
+        logger.exception("Security event sink failed to stop")
+
+
+# =============================================================================
+# Remaining pharmacy routers (owner dashboard: /api/pharmacy-portal, /api/pharmacy)
+# Finds router files in this project and registers any whose routes are missing.
+# =============================================================================
+def register_missing_pharmacy_routers():
+    root = Path(__file__).resolve().parent
+    skip = {"venv", ".venv", "env", "node_modules", "site-packages",
+            "__pycache__", ".git", "tests", "scripts"}
+
+    def registered():
+        app.openapi_schema = None
+        found = {(path, method.upper())
+                 for path, operations in app.openapi()["paths"].items()
+                 for method in operations}
+        app.openapi_schema = None
+        return found
+
+    for file in sorted(root.rglob("*.py")):
+        relative = file.relative_to(root)
+        if file == Path(__file__).resolve() or skip & set(relative.parts):
+            continue
+        source = file.read_text(encoding="utf-8-sig", errors="ignore")
+        if "APIRouter(" not in source:
+            continue
+        if "pharmacy-portal" not in source and "/api/pharmacy" not in source:
+            continue
+        name = ".".join(relative.with_suffix("").parts)
+        try:
+            router = getattr(importlib.import_module(name), "router", None)
+            if router is None:
+                continue
+            wanted = {(route.path, method)
+                      for route in router.routes
+                      for method in (getattr(route, "methods", None) or [])
+                      if route.path.startswith("/api/pharmacy")}
+            if wanted and not wanted & registered():
+                app.include_router(router)
+                logger.info("Registered pharmacy router: %s", name)
+        except Exception:
+            logger.exception("Could not load pharmacy router: %s", name)
+
+    paths = {path for path, _ in registered()}
+    for required in ("/api/pharmacy-portal/inventory",
+                     "/api/pharmacy-portal/categories",
+                     "/api/pharmacy-portal/sync-status",
+                     "/api/pharmacy/orders"):
+        if required not in paths:
+            logger.error("MISSING ROUTE: %s", required)
+
+
+register_missing_pharmacy_routers()
+
+
 @app.get("/")
 def home():
     return {"message": "Skin Disease Detection API is running!"}
-
-@app.post("/register")
-async def register(user_data: UserSignup):
-
-
-    if users.find_one({"email": user_data.email}):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered"
-        )
-    
-    # Create user document
-    user_dict = user_data.dict()
-    user_dict["hashed_password"] = get_password_hash(user_data.password)
-    user_dict.pop("confirmPassword", None)
-    user_dict["created_at"] = datetime.now(timezone.utc)
-    user_dict["updated_at"] = datetime.now(timezone.utc)
-    user_dict["role"] = "patient" 
-
-
-    result = users.insert_one(user_dict)
-    return {
-        "message": "User registered successfully",
-        "user_id": str(result.inserted_id)
-    }
-
-@app.get("/verify-token")
-async def verify_token(current_user: dict = Depends(get_current_user)):
-    """Verify JWT token validity"""
-    logger.info(f"Token verified for user: {current_user['email']}")
-    return {
-        "valid": True,
-        "user": current_user["email"],
-        "userId": str(current_user["_id"])
-    }
-
-@app.post("/login")
-async def login(credentials: UserLogin):
-    """Login endpoint - returns access_token"""
-    logger.info(f"Login attempt for: {credentials.email}")
-    
-    user = users.find_one({"email": credentials.email})
-    if not user:
-        logger.warning(f"Login failed - user not found: {credentials.email}")
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    
-    if not verify_password(credentials.password, user["hashed_password"]):
-        logger.warning(f"Login failed - incorrect password: {credentials.email}")
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    
-    account_status = user.get("account_status", "active")
-    if account_status != "active":
-        logger.warning(f"Login blocked - account not active: {credentials.email}")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account is not active."
-        )
-
-    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    access_token = create_access_token(
-        data={"sub": user["email"]},
-        expires_delta=access_token_expires
-    )
-    
-    logger.info(f"Login successful for: {credentials.email}")
-
-    role = user.get("role", "patient")
-
-    if role in {"admin", "super_admin"}:
-        write_audit(
-            db, user, "admin.login",
-            target_type="user", target_id=str(user["_id"]), target_label=user["email"],
-        )
-
-    redirect_routes = {
-        "super_admin": "/admin",
-        "admin": "/admin",
-        "pharmacist": "/pharmacy",
-        "physician": "/physician",
-        "patient": "/dashboard",
-    }
-
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "expires_in": ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-        "user": {
-            "id": str(user["_id"]),
-            "firstName": user.get("firstName", ""),
-            "lastName": user.get("lastName", ""),
-            "email": user["email"],
-            "role": role,
-        },
-        "redirectTo": redirect_routes.get(role, "/dashboard"),
-    }
-
-@app.get("/users/me")
-async def read_users_me(current_user: Dict[str, Any] = Depends(get_current_user)):
-    return {
-        "id": str(current_user["_id"]),
-        "email": current_user["email"],
-        "firstName": current_user.get("firstName", ""),
-        "lastName": current_user.get("lastName", ""),
-        "role": current_user.get("role", "patient")
-    }
 
 
 @app.get("/public/pharmacies")
@@ -355,36 +334,25 @@ def get_public_pharmacies():
     seen_ids = set()
 
     for record in records:
-        pharmacy_id = (
-            record.get("pharmasync_pharmacy_id")
-            or record.get("pharmasync_store_id")
-        )
-
+        pharmacy_id = record.get("pharmasync_pharmacy_id") or record.get("pharmasync_store_id")
         if pharmacy_id is None:
             continue
 
         pharmacy_id = str(pharmacy_id)
-
         if pharmacy_id in seen_ids:
             continue
-
         seen_ids.add(pharmacy_id)
 
         pharmacies.append({
             "id": pharmacy_id,
             "name": record.get("pharmacy_name") or "Pharmacy",
-            "address": (
-                record.get("pharmacy_address")
-                or record.get("address")
-            ),
+            "address": record.get("pharmacy_address") or record.get("address"),
             "city": record.get("city"),
             "logo_url": record.get("logo_url"),
         })
 
-    return {
-        "pharmacies": pharmacies,
-        "total": len(pharmacies),
-    }
+    return {"pharmacies": pharmacies, "total": len(pharmacies)}
+
 
 # =============================================================================
 # /predict  — Base ViT skin disease endpoint (clean images)
@@ -455,18 +423,11 @@ async def predict_skin_defense_endpoint(
     """
     Full Phase F adversarial defense pipeline.
 
-    Automatically detects whether the image has been attacked (clean, sparse,
-    or dense adversarial attack), routes it to the correct denoiser, then
-    classifies the denoised image with the ViT.
-
     Pipeline: DenseNet121 detector → [skip | SUNet v1 sparse | SUNet v3] → ViT
 
-    Response includes:
-      - disease / diagnosis / confidence: classification result
-      - route_used: which denoiser was applied
-      - detector_class: 0=Clean, 1=Sparse, 2=Dense
-      - detector_confidence: DenseNet121 routing confidence
-      - pipeline_version: phase_f_v1
+    Response includes disease / diagnosis / confidence, route_used,
+    detector_class (0=Clean, 1=Sparse, 2=Dense), detector_confidence and
+    pipeline_version (phase_f_v1).
     """
     temp_path = None
     try:
@@ -546,20 +507,14 @@ async def skin_defense_health():
     """
     Health check for the Phase F pipeline.
     Does NOT load models — safe to call at any time.
-    Returns model file paths and whether models are currently loaded.
     """
     status_info = get_pipeline_status()
-    return {
-        "status": "ok",
-        "pipeline": "phase_f_v1",
-        **status_info
-    }
+    return {"status": "ok", "pipeline": "phase_f_v1", **status_info}
 
 
 # =============================================================================
-# Remaining existing endpoints (unchanged)
+# History
 # =============================================================================
-
 @app.post("/save-history")
 async def save_history(
     history: MedicalHistory,
@@ -577,19 +532,19 @@ async def save_history(
             detail=str(e)
         )
 
+
 @app.get("/history")
 async def get_history(current_user: Dict[str, Any] = Depends(get_current_user)):
     try:
         user_history = history_collection.find({"user_id": current_user["_id"]})
         history_list = []
         for h in user_history:
-            history_item = {
+            history_list.append({
                 "id": str(h.get("_id")),
                 "user_id": str(h.get("user_id")),
                 "prediction": h.get("prediction"),
                 "created_at": h.get("created_at").isoformat() if h.get("created_at") else None
-            }
-            history_list.append(history_item)
+            })
         return history_list
     except Exception as e:
         raise HTTPException(
@@ -598,8 +553,6 @@ async def get_history(current_user: Dict[str, Any] = Depends(get_current_user)):
         )
 
 
-from datetime import datetime  # add this at the top of app.py
-
 # helper: safe date formatting from dt or ISO string
 def _fmt_date(dt) -> str:
     if not dt:
@@ -607,10 +560,10 @@ def _fmt_date(dt) -> str:
     if isinstance(dt, datetime):
         return dt.strftime("%B %d, %Y")
     try:
-        # try ISO 8601 string
         return datetime.fromisoformat(str(dt).replace("Z", "+00:00")).strftime("%B %d, %Y")
     except Exception:
         return "Unknown date"
+
 
 @app.get("/dashboard-history")
 async def get_dashboard_history(
@@ -637,7 +590,7 @@ async def get_dashboard_history(
         if rtype == "diabetes":
             flag = pred.get("diabetes_prediction")
             risk_level = pred.get("risk_level")
-            
+
             if risk_level:
                 condition = f"Diabetes Risk: {risk_level}"
             elif flag is not None:
@@ -660,13 +613,13 @@ async def get_dashboard_history(
         conf = pred.get("confidence")
         if conf is None:
             conf = (
-                pred.get("probability") 
-                or pred.get("confidence_score") 
+                pred.get("probability")
+                or pred.get("confidence_score")
                 or pred.get("diabetes_probability")
-                or pred.get("score") 
+                or pred.get("score")
                 or 0
             )
-        
+
         try:
             conf = float(conf)
             if 0 <= conf <= 1:
@@ -683,7 +636,7 @@ async def get_dashboard_history(
             risk_factors = []
             if pred.get("diabetes_prediction"):
                 risk_factors.append("High diabetes prediction from model")
-        
+
         recommendations = pred.get("recommendations") or []
         if rtype == "diabetes" and not recommendations:
             recommendations = ["Consult your healthcare provider"]
@@ -726,19 +679,13 @@ async def get_dashboard_history(
     return formatted
 
 
-
-
 @app.get("/users")
 async def get_all_users(current_user: Dict[str, Any] = Depends(get_current_user)):
     if current_user.get("role") not in {"admin", "super_admin"}:
-        raise HTTPException(
-            status_code=403,
-            detail="Not authorized"
-        )
+        raise HTTPException(status_code=403, detail="Not authorized")
 
-    all_users = users.find()
     user_list = []
-    for user in all_users:
+    for user in users.find():
         user_histories = list(history_collection.find({"user_id": user["_id"]}))
         formatted_histories = []
         for h in user_histories:
@@ -761,33 +708,36 @@ async def get_all_users(current_user: Dict[str, Any] = Depends(get_current_user)
         })
     return user_list
 
+
+# =============================================================================
+# Prediction endpoints
+# =============================================================================
 @app.post("/predict-diabetes")
 async def predict_diabetes_endpoint(
-    data: DiabetesInput, 
+    data: DiabetesInput,
     current_user: dict = Depends(get_current_user)
 ):
-    print("🔍 Diabetes prediction request received")
-    
+    logger.info("🔍 Diabetes prediction request received")
+
     try:
         input_data = data.dict()
         result = predict_diabetes(input_data)
-        
+
         if not result.get("success", False):
             raise HTTPException(
                 status_code=400,
                 detail=result.get("error", "Diabetes prediction failed")
             )
-        
-        history_record = {
+
+        history_collection.insert_one({
             "user_id": current_user["_id"],
             "prediction": result,
             "type": "diabetes",
             "created_at": datetime.now(timezone.utc)
-        }
-        history_collection.insert_one(history_record)
-        
+        })
+
         return result
-        
+
     except HTTPException:
         raise
     except Exception as e:
@@ -795,36 +745,36 @@ async def predict_diabetes_endpoint(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Server error: {str(e)}"
         )
-    
+
+
 @app.post("/predict-kidney")
 async def predict_kidney_endpoint(
-    data: KidneyDiseaseInput, 
+    data: KidneyDiseaseInput,
     current_user: dict = Depends(get_current_user)
 ):
     """Predict chronic kidney disease based on patient data"""
     logger.info("🔍 Kidney disease prediction request received")
-    
+
     try:
         input_data = data.dict()
         result = predict_kidney_disease(input_data)
-        
+
         if not result.get("success", False):
             raise HTTPException(
                 status_code=400,
                 detail=result.get("error", "Kidney disease prediction failed")
             )
-        
+
         result = normalize_prediction_response(result, "kidney")
-        history_record = {
+        history_collection.insert_one({
             "user_id": current_user["_id"],
             "prediction": result,
             "type": "kidney",
             "created_at": datetime.now(timezone.utc)
-        }
-        history_collection.insert_one(history_record)
-        
+        })
+
         return result
-        
+
     except HTTPException:
         raise
     except Exception as e:
@@ -833,7 +783,8 @@ async def predict_kidney_endpoint(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Server error: {str(e)}"
         )
-    
+
+
 @app.post("/predict-fracture")
 async def predict_fracture_endpoint(
     file: UploadFile = File(...),
@@ -841,70 +792,65 @@ async def predict_fracture_endpoint(
 ):
     """
     Predict fracture from X-ray image
-    Accepts: .jpg, .jpeg, .png, .JPG, .JPEG, .PNG
+    Accepts: .jpg, .jpeg, .png (any letter case)
     """
+    temp_path = None
     try:
-        valid_extensions = ['.jpg', '.jpeg', '.png', '.JPG', '.JPEG', '.PNG']
-        file_ext = os.path.splitext(file.filename)[1]
-        
-        if file_ext not in valid_extensions:
+        file_ext = os.path.splitext(file.filename)[1].lower()
+
+        if file_ext not in {".jpg", ".jpeg", ".png"}:
             raise HTTPException(
                 status_code=400,
-                detail=f"Invalid file format. Supported formats: {', '.join(valid_extensions)}"
+                detail="Invalid file format. Supported formats: .jpg, .jpeg, .png"
             )
-        
+
         logger.info(f"🩻 Fracture detection request from user: {current_user['email']}")
         logger.info(f"📁 File: {file.filename}, Type: {file.content_type}")
-        
+
         with tempfile.NamedTemporaryFile(delete=False, suffix=file_ext) as temp_file:
             content = await file.read()
             temp_file.write(content)
             temp_path = temp_file.name
-        
+
         logger.info(f"💾 Saved temp file: {temp_path}")
-        
+
         result = predict_fracture(temp_path)
-        
+
         if not result.get("success", False):
             raise HTTPException(
                 status_code=400,
                 detail=result.get("error", "Fracture prediction failed")
             )
-        
+
         result = normalize_prediction_response(result, "fracture")
-        
+
         conf_value = float(result.get("confidence", 0))
         conf_percent = conf_value * 100 if 0 <= conf_value <= 1 else conf_value
         logger.info(
             f"✅ Prediction successful: {result.get('diagnosis', 'Unknown')} "
             f"(confidence: {conf_percent:.1f}%)"
         )
-        
-        history_record = {
+
+        history_collection.insert_one({
             "user_id": current_user["_id"],
             "prediction": result,
             "type": "fracture",
             "filename": file.filename,
             "created_at": datetime.now(timezone.utc)
-        }
-        history_collection.insert_one(history_record)
+        })
         logger.info("💾 Saved to history")
-        
+
         return result
-        
+
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"❌ Fracture prediction error: {str(e)}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Server error: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Server error: {str(e)}")
     finally:
-        if 'temp_path' in locals() and os.path.exists(temp_path):
+        if temp_path and os.path.exists(temp_path):
             os.unlink(temp_path)
-            logger.info(f"🗑️ Cleaned up temp file")
-
+            logger.info("🗑️ Cleaned up temp file")
 
 
 @app.post("/predict-heart", response_model=HeartDiseaseResponse)
@@ -913,39 +859,38 @@ async def predict_heart_endpoint(
     current_user: dict = Depends(get_current_user)
 ):
     logger.info("❤️ Heart disease prediction request received")
- 
+
     try:
         input_data = data.dict()
         result = predict_heart_disease(input_data)
- 
+
         if not result.get("success", False):
             raise HTTPException(
                 status_code=400,
                 detail=result.get("error", "Heart disease prediction failed")
             )
- 
+
         logger.info(
             f"✅ Prediction: {result['disease']} "
             f"(confidence: {result['confidence']}% | "
             f"threshold: {result.get('threshold_used', 'N/A')})"
         )
- 
+
         result = normalize_prediction_response(result, "heart")
- 
+
         if "threshold_used" not in result:
             result["threshold_used"] = 0.415
- 
-        history_record = {
-            "user_id":    current_user["_id"],
+
+        history_collection.insert_one({
+            "user_id": current_user["_id"],
             "prediction": result,
-            "type":       "heart",
+            "type": "heart",
             "created_at": datetime.now(timezone.utc)
-        }
-        history_collection.insert_one(history_record)
+        })
         logger.info("💾 Saved to history")
- 
+
         return result
- 
+
     except HTTPException:
         raise
     except Exception as e:
@@ -954,38 +899,36 @@ async def predict_heart_endpoint(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Server error: {str(e)}"
         )
-    
+
 
 @app.post("/predict-anemia")
 async def predict_anemia_endpoint(
-    data: AnemiaInput, 
+    data: AnemiaInput,
     current_user: dict = Depends(get_current_user)
 ) -> AnemiaResponse:
     """Predict anemia based on blood work parameters"""
     logger.info("🩸 Anemia prediction request received")
-    
+
     try:
         input_data = data.dict()
         result = predict_anemia(input_data)
-        
+
         if not result.get("success", False):
             raise HTTPException(status_code=400, detail=result.get("error", "Anemia prediction failed"))
-        
+
         logger.info(f"✅ Prediction successful: {result['disease']}")
-        
-        recommendations = generate_anemia_recommendations(result['has_anemia'], input_data)
-        result['recommendations'] = recommendations
-        
-        history_record = {
+
+        result["recommendations"] = generate_anemia_recommendations(result["has_anemia"], input_data)
+
+        history_collection.insert_one({
             "user_id": current_user["_id"],
             "prediction": result,
             "type": "anemia",
             "created_at": datetime.now(timezone.utc)
-        }
-        history_collection.insert_one(history_record)
-        
+        })
+
         return result
-        
+
     except HTTPException:
         raise
     except Exception as e:

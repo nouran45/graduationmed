@@ -1,26 +1,60 @@
 "use client"
 
 import { useState } from "react"
+import type { ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { ChevronLeft, Heart, AlertTriangle, CheckCircle } from "lucide-react"
+import { AlertTriangle, CheckCircle2, ClipboardList, Heart, Lock } from "lucide-react"
+
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Logo } from "@/components/logo"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { SiteHeader } from "@/components/site-header"
+import { PageHero } from "@/components/page-hero"
 import {
   predictHeartDisease,
   HeartPredictionInput,
   HeartPredictionResult,
 } from "@/components/heart-disease-predictor"
 
-// ── What changed vs old version ──────────────────────────────────────
-//   REMOVED fields:  ca (major vessels), thal (thalassemia)
-//   REMOVED from formData default state: ca, thal
-//   FIXED probability display: was results.probability (undefined)
-//                               now results.probability_disease
-//   REMOVED the "fixedResult" swap hack — backend returns correct values
-//   REMOVED ca and thal form fields from the JSX
-// ─────────────────────────────────────────────────────────────────────
+const inputClass =
+  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-secondary shadow-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
+
+const BEFORE_YOU_BEGIN = [
+  "Have your recent blood pressure and cholesterol results nearby",
+  "Use your maximum heart rate from a recent stress or exercise test if available",
+  "Enter values exactly as they appear on your report",
+  "All fields marked with * are required",
+]
+
+function Field({
+  id,
+  label,
+  children,
+}: {
+  id: string
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-secondary">
+        {label} *
+      </label>
+      {children}
+    </div>
+  )
+}
+
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="space-y-4">
+      <legend className="mb-1 w-full border-b pb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+        {title}
+      </legend>
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">{children}</div>
+    </fieldset>
+  )
+}
 
 export default function HeartAssessment() {
   const router = useRouter()
@@ -28,7 +62,7 @@ export default function HeartAssessment() {
   const [error, setError] = useState("")
   const [results, setResults] = useState<HeartPredictionResult | null>(null)
 
-  // Default form state — 11 features, no ca, no thal
+  // Default form state: 11 features, no ca, no thal
   const [formData, setFormData] = useState<HeartPredictionInput>({
     age: 50,
     trestbps: 120,
@@ -43,10 +77,7 @@ export default function HeartAssessment() {
     slope: 1,
   })
 
-  const handleInputChange = (
-    field: keyof HeartPredictionInput,
-    value: number
-  ) => {
+  const handleInputChange = (field: keyof HeartPredictionInput, value: number) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
@@ -55,7 +86,6 @@ export default function HeartAssessment() {
     setLoading(true)
     setError("")
     try {
-      // Send directly — no swap hack needed, backend returns correct values
       const result = await predictHeartDisease(formData)
       setResults(result)
       sessionStorage.setItem("heartResults", JSON.stringify(result))
@@ -72,343 +102,332 @@ export default function HeartAssessment() {
 
   // ── Results summary screen ─────────────────────────────────────────
   if (results) {
-    return (
-      <div className="min-h-screen bg-muted">
-        <Header />
-        <div className="container max-w-4xl py-8">
-          <div className="flex flex-col items-center text-center mb-8">
-            <div className="bg-green-100 p-4 rounded-full mb-4">
-              <Heart className="h-12 w-12 text-green-600" />
-            </div>
-            <h1 className="text-3xl font-bold text-secondary mb-4">
-              Assessment Complete
-            </h1>
-            <p className="text-gray-600">Heart disease risk analysis results</p>
-          </div>
+    const highRisk = results.prediction === 1
 
-          <Card className="border-0 shadow-md mb-6">
-            <CardContent className="p-6 text-center">
-              <div className="flex justify-center mb-4">
-                {results.prediction === 1 ? (
-                  <AlertTriangle className="h-12 w-12 text-red-600" />
-                ) : (
-                  <CheckCircle className="h-12 w-12 text-green-600" />
-                )}
-              </div>
-              <h3
-                className={`text-2xl font-bold mb-2 ${results.prediction === 1 ? "text-red-600" : "text-green-600"
+    return (
+      <div className="min-h-screen bg-muted/40">
+        <SiteHeader />
+        <PageHero
+          crumbs={[
+            { label: "Home", href: "/" },
+            { label: "Heart Assessment", href: "/heart-assessment" },
+            { label: "Summary" },
+          ]}
+          badge="Assessment complete"
+          title="Your heart risk summary"
+          description="A quick overview of your result. Open the detailed report for probabilities and personalised recommendations."
+        />
+
+        <main className="container mx-auto max-w-3xl px-4 py-10">
+          <Card className="overflow-hidden rounded-2xl border shadow-sm">
+            <CardContent className="p-8 text-center">
+              <div
+                className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full ${highRisk ? "bg-red-100" : "bg-green-100"
                   }`}
               >
-                {results.prediction === 1
-                  ? "High Risk of Heart Disease"
-                  : "Low Risk of Heart Disease"}
-              </h3>
+                {highRisk ? (
+                  <AlertTriangle className="h-8 w-8 text-red-600" />
+                ) : (
+                  <CheckCircle2 className="h-8 w-8 text-green-600" />
+                )}
+              </div>
 
-              {/* FIXED: was results.probability (undefined field) */}
-              <div className="text-3xl font-bold text-primary my-4">
+              <h2 className={`text-2xl font-bold ${highRisk ? "text-red-600" : "text-green-600"}`}>
+                {highRisk ? "High risk of heart disease" : "Low risk of heart disease"}
+              </h2>
+
+              <div className="my-5 text-5xl font-bold tracking-tight text-secondary">
                 {(results.probability_disease * 100).toFixed(1)}%
               </div>
-              <p className="text-gray-600 mb-2">Probability of heart disease</p>
-              <p className="text-sm text-gray-500 mb-4">
-                Risk level: <strong>{results.risk_level}</strong>
+              <p className="text-sm text-gray-600">Probability of heart disease</p>
+              <p className="mt-2 text-sm text-gray-500">
+                Risk level: <strong className="text-secondary">{results.risk_level}</strong>
               </p>
 
-              <Button
-                onClick={handleViewResults}
-                className="bg-green-600 hover:bg-green-700"
-              >
-                View Detailed Results
-              </Button>
+              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+                <Button onClick={handleViewResults} className="bg-primary text-white hover:bg-primary/90">
+                  View detailed results
+                </Button>
+                <Button variant="outline" onClick={() => setResults(null)}>
+                  New assessment
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href="/services">Back to services</Link>
+                </Button>
+              </div>
             </CardContent>
           </Card>
-
-          <div className="flex justify-center gap-4">
-            <Button variant="outline" onClick={() => setResults(null)}>
-              New Assessment
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/services">Back to Services</Link>
-            </Button>
-          </div>
-        </div>
+        </main>
       </div>
     )
   }
 
   // ── Form screen ────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-muted">
-      <Header />
-      <div className="container max-w-4xl py-8">
-        <div className="flex flex-col items-center text-center mb-8">
-          <div className="bg-green-100 p-4 rounded-full mb-4">
-            <Heart className="h-12 w-12 text-green-600" />
-          </div>
-          <h1 className="text-3xl font-bold text-secondary mb-4">
-            Heart Disease Risk Assessment
-          </h1>
-          <p className="text-lg text-gray-600 mb-2">
-            AI-powered analysis of cardiovascular health factors
-          </p>
-          <p className="text-sm text-gray-500 max-w-2xl">
-            Assess your risk of heart disease using advanced machine learning
-            algorithms. Provide your health metrics for a comprehensive
-            cardiovascular risk analysis.
-          </p>
-        </div>
+    <div className="min-h-screen bg-muted/40">
+      <SiteHeader />
 
-        <Card className="border-0 shadow-md">
-          <CardContent className="p-6">
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {error && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                  <p className="text-red-700">{error}</p>
-                </div>
-              )}
+      <PageHero
+        crumbs={[{ label: "Home", href: "/" }, { label: "Heart Assessment" }]}
+        badge="Cardiovascular risk screening"
+        title="Heart Disease Risk Assessment"
+        description="Assess your risk of heart disease with machine learning analysis of your cardiovascular health metrics. Provide your measurements for a comprehensive risk analysis."
+        highlights={[
+          "Analyses 11 clinical measurements",
+          "Probability and risk level with every result",
+          "Personalised recommendations to discuss with your doctor",
+        ]}
+      />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <main className="container mx-auto max-w-6xl px-4 py-10">
+        <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+          <Card className="overflow-hidden rounded-2xl border shadow-sm">
+            <CardHeader className="border-b bg-muted/30">
+              <CardTitle className="text-lg text-secondary">Your health metrics</CardTitle>
+              <CardDescription>Complete every field to receive your assessment.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-6">
+              <form onSubmit={handleSubmit} className="space-y-8">
+                {error && (
+                  <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                    {error}
+                  </div>
+                )}
 
-                {/* Age */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Age (years) *
-                  </label>
-                  <input
-                    type="number" min="1" max="120"
-                    value={formData.age}
-                    onChange={(e) => handleInputChange("age", parseInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                  />
-                </div>
+                <FormSection title="Personal details">
+                  <Field id="age" label="Age (years)">
+                    <input
+                      id="age"
+                      type="number"
+                      min="1"
+                      max="120"
+                      value={formData.age}
+                      onChange={(e) => handleInputChange("age", parseInt(e.target.value) || 0)}
+                      className={inputClass}
+                      required
+                    />
+                  </Field>
 
-                {/* Sex */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Sex *
-                  </label>
-                  <select
-                    value={formData.sex}
-                    onChange={(e) => handleInputChange("sex", parseInt(e.target.value) as 0 | 1)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
+                  <Field id="sex" label="Sex">
+                    <select
+                      id="sex"
+                      value={formData.sex}
+                      onChange={(e) => handleInputChange("sex", parseInt(e.target.value) as 0 | 1)}
+                      className={inputClass}
+                      required
+                    >
+                      <option value={0}>Female</option>
+                      <option value={1}>Male</option>
+                    </select>
+                  </Field>
+                </FormSection>
+
+                <FormSection title="Vitals and blood tests">
+                  <Field id="trestbps" label="Resting blood pressure (mmHg)">
+                    <input
+                      id="trestbps"
+                      type="number"
+                      min="60"
+                      max="250"
+                      value={formData.trestbps}
+                      onChange={(e) => handleInputChange("trestbps", parseInt(e.target.value) || 0)}
+                      className={inputClass}
+                      required
+                    />
+                  </Field>
+
+                  <Field id="chol" label="Cholesterol (mg/dL)">
+                    <input
+                      id="chol"
+                      type="number"
+                      min="50"
+                      max="700"
+                      value={formData.chol}
+                      onChange={(e) => handleInputChange("chol", parseInt(e.target.value) || 0)}
+                      className={inputClass}
+                      required
+                    />
+                  </Field>
+
+                  <Field id="fbs" label="Fasting blood sugar > 120 mg/dL">
+                    <select
+                      id="fbs"
+                      value={formData.fbs}
+                      onChange={(e) => handleInputChange("fbs", parseInt(e.target.value) as 0 | 1)}
+                      className={inputClass}
+                      required
+                    >
+                      <option value={0}>No</option>
+                      <option value={1}>Yes</option>
+                    </select>
+                  </Field>
+
+                  <Field id="thalach" label="Max heart rate achieved (bpm)">
+                    <input
+                      id="thalach"
+                      type="number"
+                      min="50"
+                      max="250"
+                      value={formData.thalach}
+                      onChange={(e) => handleInputChange("thalach", parseInt(e.target.value) || 0)}
+                      className={inputClass}
+                      required
+                    />
+                  </Field>
+                </FormSection>
+
+                <FormSection title="Symptoms and cardiac tests">
+                  <Field id="cp" label="Chest pain type">
+                    <select
+                      id="cp"
+                      value={formData.cp}
+                      onChange={(e) => handleInputChange("cp", parseInt(e.target.value))}
+                      className={inputClass}
+                      required
+                    >
+                      <option value={0}>Typical angina</option>
+                      <option value={1}>Atypical angina</option>
+                      <option value={2}>Non-anginal pain</option>
+                      <option value={3}>Asymptomatic</option>
+                    </select>
+                  </Field>
+
+                  <Field id="exang" label="Exercise-induced angina">
+                    <select
+                      id="exang"
+                      value={formData.exang}
+                      onChange={(e) => handleInputChange("exang", parseInt(e.target.value) as 0 | 1)}
+                      className={inputClass}
+                      required
+                    >
+                      <option value={0}>No</option>
+                      <option value={1}>Yes</option>
+                    </select>
+                  </Field>
+
+                  <Field id="restecg" label="Resting ECG results">
+                    <select
+                      id="restecg"
+                      value={formData.restecg}
+                      onChange={(e) => handleInputChange("restecg", parseInt(e.target.value))}
+                      className={inputClass}
+                      required
+                    >
+                      <option value={0}>Normal</option>
+                      <option value={1}>ST-T wave abnormality</option>
+                      <option value={2}>Left ventricular hypertrophy</option>
+                    </select>
+                  </Field>
+
+                  <Field id="oldpeak" label="ST depression (oldpeak)">
+                    <input
+                      id="oldpeak"
+                      type="number"
+                      step="0.1"
+                      min="0.0"
+                      max="10.0"
+                      value={formData.oldpeak}
+                      onChange={(e) => handleInputChange("oldpeak", parseFloat(e.target.value) || 0)}
+                      className={inputClass}
+                      required
+                    />
+                  </Field>
+
+                  <Field id="slope" label="ST slope">
+                    <select
+                      id="slope"
+                      value={formData.slope}
+                      onChange={(e) => handleInputChange("slope", parseInt(e.target.value))}
+                      className={inputClass}
+                      required
+                    >
+                      <option value={0}>Upsloping</option>
+                      <option value={1}>Flat</option>
+                      <option value={2}>Downsloping</option>
+                    </select>
+                  </Field>
+                </FormSection>
+
+                <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:justify-end">
+                  <Button asChild variant="outline">
+                    <Link href="/services">Back to services</Link>
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="bg-primary px-8 text-white hover:bg-primary/90"
                   >
-                    <option value={0}>Female</option>
-                    <option value={1}>Male</option>
-                  </select>
+                    {loading ? (
+                      <>
+                        <div className="mr-2 h-4 w-4 animate-spin rounded-full border-b-2 border-white" />
+                        Analyzing...
+                      </>
+                    ) : (
+                      "Assess heart disease risk"
+                    )}
+                  </Button>
                 </div>
+              </form>
+            </CardContent>
+          </Card>
 
-                {/* Resting Blood Pressure */}
+          <aside className="space-y-6">
+            <Card className="rounded-2xl border shadow-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
+                    <ClipboardList className="h-5 w-5 text-primary" />
+                  </div>
+                  <h2 className="font-semibold text-secondary">Before you begin</h2>
+                </div>
+                <ul className="mt-4 space-y-2.5">
+                  {BEFORE_YOU_BEGIN.map((tip) => (
+                    <li key={tip} className="flex gap-2.5 text-sm leading-5 text-gray-600">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      {tip}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-2xl border shadow-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
+                    <Lock className="h-5 w-5 text-primary" />
+                  </div>
+                  <h2 className="font-semibold text-secondary">Your privacy</h2>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-gray-600">
+                  Your health information is transmitted securely and is never shared publicly.
+                </p>
+              </CardContent>
+            </Card>
+
+            <div role="note" className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+              <div className="flex gap-3">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Resting Blood Pressure (mmHg) *
-                  </label>
-                  <input
-                    type="number" min="60" max="250"
-                    value={formData.trestbps}
-                    onChange={(e) => handleInputChange("trestbps", parseInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                  />
+                  <p className="text-sm font-semibold text-amber-900">When to seek urgent care</p>
+                  <p className="mt-1 text-sm leading-5 text-amber-800">
+                    Chest pain, pressure in the chest, shortness of breath, fainting, or pain
+                    spreading to the arm or jaw can be signs of a heart emergency. Call emergency
+                    services immediately instead of using this tool.
+                  </p>
                 </div>
-
-                {/* Cholesterol */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Cholesterol (mg/dL) *
-                  </label>
-                  <input
-                    type="number" min="50" max="700"
-                    value={formData.chol}
-                    onChange={(e) => handleInputChange("chol", parseInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                  />
-                </div>
-
-                {/* Max Heart Rate */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Max Heart Rate Achieved (bpm) *
-                  </label>
-                  <input
-                    type="number" min="50" max="250"
-                    value={formData.thalach}
-                    onChange={(e) => handleInputChange("thalach", parseInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                  />
-                </div>
-
-                {/* ST Depression */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    ST Depression (Oldpeak) *
-                  </label>
-                  <input
-                    type="number" step="0.1" min="0.0" max="10.0"
-                    value={formData.oldpeak}
-                    onChange={(e) => handleInputChange("oldpeak", parseFloat(e.target.value) || 0)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                  />
-                </div>
-
-                {/* Fasting Blood Sugar */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Fasting Blood Sugar &gt; 120 mg/dL *
-                  </label>
-                  <select
-                    value={formData.fbs}
-                    onChange={(e) => handleInputChange("fbs", parseInt(e.target.value) as 0 | 1)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                  >
-                    <option value={0}>No</option>
-                    <option value={1}>Yes</option>
-                  </select>
-                </div>
-
-                {/* Chest Pain Type */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Chest Pain Type *
-                  </label>
-                  <select
-                    value={formData.cp}
-                    onChange={(e) => handleInputChange("cp", parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                  >
-                    <option value={0}>Typical Angina</option>
-                    <option value={1}>Atypical Angina</option>
-                    <option value={2}>Non-anginal Pain</option>
-                    <option value={3}>Asymptomatic</option>
-                  </select>
-                </div>
-
-                {/* Resting ECG */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Resting ECG Results *
-                  </label>
-                  <select
-                    value={formData.restecg}
-                    onChange={(e) => handleInputChange("restecg", parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                  >
-                    <option value={0}>Normal</option>
-                    <option value={1}>ST-T Wave Abnormality</option>
-                    <option value={2}>Left Ventricular Hypertrophy</option>
-                  </select>
-                </div>
-
-                {/* Exercise Angina */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Exercise Induced Angina *
-                  </label>
-                  <select
-                    value={formData.exang}
-                    onChange={(e) => handleInputChange("exang", parseInt(e.target.value) as 0 | 1)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                  >
-                    <option value={0}>No</option>
-                    <option value={1}>Yes</option>
-                  </select>
-                </div>
-
-                {/* ST Slope */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    ST Slope *
-                  </label>
-                  <select
-                    value={formData.slope}
-                    onChange={(e) => handleInputChange("slope", parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    required
-                  >
-                    <option value={0}>Upsloping</option>
-                    <option value={1}>Flat</option>
-                    <option value={2}>Downsloping</option>
-                  </select>
-                </div>
-
-              </div>{/* end grid */}
-
-              <div className="flex justify-center gap-4 pt-6">
-                <Button
-                  type="submit"
-                  disabled={loading}
-                  className="bg-green-600 text-white hover:bg-green-700 px-8"
-                >
-                  {loading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                      Analyzing...
-                    </>
-                  ) : (
-                    "Assess Heart Disease Risk"
-                  )}
-                </Button>
-                <Button asChild variant="outline">
-                  <Link href="/services">Back to Services</Link>
-                </Button>
               </div>
-            </form>
-          </CardContent>
-        </Card>
-
-        <div className="mt-6 text-center">
-          <p className="text-xs text-gray-500 max-w-[700px] mx-auto">
-            <strong>Medical Disclaimer:</strong> This tool is for informational
-            purposes only and is not a substitute for professional medical
-            advice. Always consult with a healthcare professional for proper
-            diagnosis and treatment of heart conditions.
-          </p>
+            </div>
+          </aside>
         </div>
-      </div>
+
+        <p className="mx-auto mt-10 max-w-3xl text-center text-xs leading-5 text-gray-500">
+          <strong className="font-semibold text-gray-600">Medical disclaimer:</strong> This tool is
+          for informational purposes only and is not a substitute for professional medical advice.
+          Always consult a healthcare professional for proper diagnosis and treatment of heart
+          conditions.
+        </p>
+      </main>
     </div>
-  )
-}
-
-function Header() {
-  return (
-    <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-      <div className="bg-green-600 py-2">
-        <div className="container flex justify-between items-center">
-          <div className="flex items-center gap-2 text-white text-sm">
-            <span>Cardiac Support: (800) 555-HEART</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link href="/login" className="text-white text-sm hover:underline">
-              Patient Portal
-            </Link>
-            <Link href="/about" className="text-white text-sm hover:underline">
-              About Us
-            </Link>
-            <Link href="/contact" className="text-white text-sm hover:underline">
-              Contact
-            </Link>
-          </div>
-        </div>
-      </div>
-      <div className="container py-4">
-        <div className="flex justify-between items-center">
-          <Logo />
-          <Link
-            href="/services"
-            className="flex items-center gap-2 text-secondary hover:text-green-600 transition-colors"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            <span>Back to Services</span>
-          </Link>
-        </div>
-      </div>
-    </header>
   )
 }

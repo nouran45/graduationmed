@@ -39,6 +39,7 @@ verification_collection = db["verification"]
 
 # Person 3 collections
 prescriptions_collection = db["prescriptions"]
+medical_documents_collection = db["medical_documents"]
 
 
 

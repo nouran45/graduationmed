@@ -6,7 +6,6 @@ import {
     ArrowRight,
     Brain,
     CheckCircle2,
-    ChevronRight,
     ClipboardList,
     FlaskConical,
     HeartPulse,
@@ -15,11 +14,10 @@ import {
     Search,
     ShieldCheck,
     Sparkles,
-    Stethoscope,
-    Droplets,
-    Heart,
     Info,
 } from "lucide-react"
+
+import { SiteHeader } from "@/components/site-header"
 
 type Assessment = {
     title: string
@@ -66,7 +64,6 @@ const assessments: Assessment[] = [
         accent: "violet",
         available: true,
     },
-    
 ]
 
 const filters = [
@@ -120,22 +117,8 @@ export default function HealthAssessmentsPage() {
 
     return (
         <main className="min-h-screen bg-[#f7faf9] text-secondary">
-            {/* Page header */}
-            <header className="border-b border-gray-100 bg-white">
-                <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-                    <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-gray-500 transition hover:text-primary">
-                        <ChevronRight className="h-4 w-4 rotate-180" />
-                        Back to ShifAI
-                    </Link>
-                    <Link
-                        href="/pharmacy"
-                        className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-semibold text-secondary transition hover:border-primary hover:text-primary sm:text-sm"
-                    >
-                        <Stethoscope className="h-4 w-4" />
-                        Visit Pharmacy
-                    </Link>
-                </div>
-            </header>
+            {/* Shared header with navigation */}
+            <SiteHeader />
 
             {/* Hero */}
             <section className="relative isolate overflow-hidden bg-secondary">
@@ -256,8 +239,8 @@ export default function HealthAssessmentsPage() {
                                     type="button"
                                     onClick={() => setActiveFilter(filter)}
                                     className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-semibold transition ${active
-                                            ? "bg-secondary text-white shadow-sm"
-                                            : "border border-gray-200 bg-white text-gray-500 hover:border-primary/40 hover:text-primary"
+                                        ? "bg-secondary text-white shadow-sm"
+                                        : "border border-gray-200 bg-white text-gray-500 hover:border-primary/40 hover:text-primary"
                                         }`}
                                 >
                                     {filter}

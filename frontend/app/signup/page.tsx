@@ -1,9 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { Suspense, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { ArrowLeft, Eye, EyeOff } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { ArrowLeft, Eye, EyeOff, Store } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,8 +14,45 @@ import { useToast } from "@/hooks/use-toast"
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/$/, "")
 
+const PHARMACY_PORTAL_PATH = "/pharmacy/portal"
+
 export default function SignupPage() {
+  return (
+    <Suspense fallback={null}>
+      <SignupForm />
+    </Suspense>
+  )
+}
+
+// Signs the new account in with the same storage keys the login page uses.
+async function signIn(email: string, password: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE}/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    })
+    if (!response.ok) return false
+
+    const data = await response.json()
+    if (!data.access_token) return false
+
+    localStorage.setItem("access_token", data.access_token)
+    localStorage.setItem("user", JSON.stringify(data.user || {}))
+    localStorage.setItem("isLoggedIn", "true")
+    return true
+  } catch (error) {
+    console.error("Automatic sign-in failed:", error)
+    return false
+  }
+}
+
+function SignupForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const isPharmacy = searchParams.get("role") === "pharmacy"
+  const loginHref = isPharmacy ? `/login?next=${encodeURIComponent(PHARMACY_PORTAL_PATH)}` : "/login"
+
   const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
   const [formError, setFormError] = useState("")
@@ -77,7 +114,15 @@ export default function SignupPage() {
       })
 
       if (response.ok) {
-        router.push("/login")
+        // Lets the login page send this account to the portal before it applies.
+        if (isPharmacy) localStorage.setItem(`pharmacy_signup:${formData.email.trim().toLowerCase()}`, "1")
+
+        // Pharmacy applicants go straight to the portal. If sign-in fails, use the login page.
+        if (isPharmacy && (await signIn(formData.email, formData.password))) {
+          router.replace(PHARMACY_PORTAL_PATH)
+        } else {
+          router.push(loginHref)
+        }
       }
     } catch (error: any) {
       setFormError("Cannot connect to the server. Please make sure the backend is running and try again.")
@@ -109,10 +154,12 @@ export default function SignupPage() {
         <Card className="w-full max-w-md border-0 shadow-lg">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center text-secondary">
-              Create an account
+              {isPharmacy ? "Create a pharmacy account" : "Create an account"}
             </CardTitle>
             <CardDescription className="text-center">
-              Enter your information below to create your account
+              {isPharmacy
+                ? "Step 1: create your account. Next, you'll add your pharmacy details."
+                : "Enter your information below to create your account"}
             </CardDescription>
           </CardHeader>
 
@@ -170,6 +217,7 @@ export default function SignupPage() {
 
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
                     onClick={() => setShowPassword(!showPassword)}
                   >
@@ -209,12 +257,19 @@ export default function SignupPage() {
 
             <CardFooter className="flex flex-col space-y-4">
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Creating account..." : "Create Account"}
+                {isLoading ? "Creating account..." : isPharmacy ? "Create Pharmacy Account" : "Create Account"}
+              </Button>
+
+              <Button asChild variant="outline" className="w-full">
+                <Link href={isPharmacy ? "/signup" : "/signup?role=pharmacy"}>
+                  <Store className="mr-2 h-4 w-4" />
+                  {isPharmacy ? "Sign up as a patient instead" : "Sign up as a pharmacy"}
+                </Link>
               </Button>
 
               <div className="text-center text-sm">
                 <span className="text-gray-600">Already have an account?</span>{" "}
-                <Link href="/login" className="text-primary hover:underline">
+                <Link href={loginHref} className="text-primary hover:underline">
                   Sign in
                 </Link>
               </div>
