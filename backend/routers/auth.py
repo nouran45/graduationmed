@@ -237,7 +237,7 @@ def login(credentials: UserLogin, request: Request):
             else "disabled_account" if user.get("is_disabled")
             else "bad_password"
         )
-        logger.warning("Login failed for %s: %s", email, reason)
+        logger.warning("Login failed: %s", reason)          # no e-mail in server logs (privacy)
         audit.emit(
             "auth.login.failure", outcome="failure", resource_type="account",
             subject_email=email, details={"reason": reason},

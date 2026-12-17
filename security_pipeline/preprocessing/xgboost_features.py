@@ -20,7 +20,8 @@ from .. import common as C
 GROUPS = ["auth", "inference", "history", "prescription", "pharmacy", "inventory", "admin", "security", "http"]
 SENS = {"low": 0, "medium": 1, "high": 2}
 FOREIGN = {"other_patient", "other_branch", "not_staff_of_branch", "not_staff_of_pharmacy",
-           "no_membership", "insufficient_staff_role", "non_admin"}
+           "no_membership", "insufficient_staff_role", "non_admin",
+           "not_approved_owner", "admin_not_super_admin"}
 RULES = ["AUTH-01", "HIST-01", "RX-01", "RX-02", "PHARM-01", "PHARM-02", "INV-01", "INV-02", "ADMIN-01"]
 
 
@@ -73,7 +74,7 @@ def build_rows(events: list, splits: dict) -> list:
         f.update({
             "f_method_post": int(b["method"] != "GET"), "f_sens": SENS[b["route_sensitivity"]],
             "f_role_anon": int(b["actor_role"] == "anonymous"), "f_role_patient": int(b["actor_role"] == "patient"),
-            "f_role_admin": int(b["actor_role"] == "admin"), "f_is_staff": int(bool(b.get("staff_role"))),
+            "f_role_admin": int(b["actor_role"] in ("admin", "super_admin")), "f_is_staff": int(bool(b.get("staff_role"))),
             # --- session history
             "f_req_idx": len(S), "f_sess_age_s": round(t - S[0]["t"], 3) if S else 0.0,
             "f_dt_prev": round(gaps[-1], 3) if S else 3600.0,

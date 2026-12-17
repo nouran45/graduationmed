@@ -1,0 +1,12 @@
+# Phase 4 (models). Install on top of requirements.txt:
+#     pip install -r security_pipeline/requirements-ml.txt
+# Minimum versions only, so pip picks a release with ready-built packages for your Python (3.12, 3.13 or 3.14).
+numpy>=2.1
+pandas>=2.2
+scikit-learn>=1.6
+xgboost>=2.1
+matplotlib>=3.9
+# Phase 4B (GRU). Install torch's CPU build FIRST, otherwise pip downloads the much larger GPU build:
+#     pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.6
+safetensors>=0.4

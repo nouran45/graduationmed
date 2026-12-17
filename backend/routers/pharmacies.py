@@ -36,6 +36,7 @@ from schemas.pharmacy import (
 from security.authorization import (
     FORBIDDEN_BRANCH,
     grant_membership,
+    is_platform_admin,
     list_operable_branches,
     pharmacy_id_of_branch,
     require_admin,
@@ -152,7 +153,7 @@ def _require_branch_access(user: dict, branch_id: str, permission: str, *, allow
     pharmacy_id = pharmacy_id_of_branch(branch_id)
     if pharmacy_id is None:
         # Same answer as "not yours" for non-admins -> no branch-id enumeration.
-        if allow_admin and user.get("role") == "admin":
+        if allow_admin and is_platform_admin(user):
             raise _not_found("Branch")
         raise HTTPException(status.HTTP_403_FORBIDDEN, FORBIDDEN_BRANCH)
     require_pharmacy_permission(user, pharmacy_id, permission, allow_admin=allow_admin)
@@ -224,9 +225,13 @@ def review_verification_endpoint(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc))
     if pharmacy is None:
         raise _not_found("Pharmacy")
+    # record the caller's real role: the admin check above normally guarantees an administrator, but the
+    # event must stay truthful if that check ever fails (it is what the context rules rely on)
+    is_admin = is_platform_admin(_admin)
     audit.emit(
         "pharmacy.verification.reviewed", outcome="success", resource_type="pharmacy",
-        rule_id=audit.RULE_PHARM_ADMIN, authorization_result="allowed", target_relation="platform_admin",
+        rule_id=audit.RULE_PHARM_ADMIN, authorization_result="allowed",
+        target_relation="platform_admin" if is_admin else "non_admin",
         target_ref=audit.ref("pharmacy", pharmacy_id),
         details={"decision": str(getattr(action.status, "value", action.status))},
     )
@@ -274,7 +279,7 @@ def grant_staff_endpoint(
             "No active MediCheck account exists for that e-mail address.",
         )
 
-    if target.get("role") == "admin":
+    if is_platform_admin(target):
         # separation of duties: administrators do not also act as pharmacy staff
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,

@@ -138,7 +138,8 @@ def get_current_principal(
         raise _credentials_exception()
 
     user = users.find_one({"_id": user_oid})
-    if user is None or user.get("is_disabled"):
+    # disabled (Phase 1) or suspended / rejected in the admin console: existing tokens stop working at once
+    if user is None or user.get("is_disabled") or user.get("account_status", "active") != "active":
         audit.token_invalid("user_unavailable", subject_id=subject)
         raise _credentials_exception()
 

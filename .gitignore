@@ -179,5 +179,13 @@ __pycache__/
 *.pyc
 *.zip
 # Private prescription uploads
-backend/private_uploads/.venv-p3/
+backend/private_uploads/
 .venv-p3/
+
+# ============================================================
+# MediGuard security pipeline (generated, large: keep locally)
+# ============================================================
+security_pipeline/artifacts/
+# tool session files (e.g. hydra.restore) and local captures
+*.restore
+backend/cap/

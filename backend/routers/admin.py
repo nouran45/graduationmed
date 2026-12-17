@@ -24,6 +24,11 @@ from bson.errors import InvalidId
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+from security import audit_events as security_audit   # (`audit` below is the console's own collection)
+from security.authorization import require_admin as platform_require_admin
+from security.passwords import password_policy_errors
+from security.sessions import revoke_all_user_sessions
+
 logger = logging.getLogger(__name__)
 
 ADMIN_ROLES = {"admin", "super_admin"}
@@ -209,15 +214,18 @@ def create_admin_router(
     events = db["integration_events"]
 
     # ── Authorization ─────────────────────────────────────────────────────────
-    async def require_admin(current_user: Dict[str, Any] = Depends(get_current_user)):
-        if current_user.get("role") not in ADMIN_ROLES:
-            raise HTTPException(status_code=403, detail="Not authorized")
+    def require_admin(current_user: Dict[str, Any] = Depends(get_current_user)):
+        # Shared platform check: writes the ADMIN-01 security event (allowed / denied) and
+        # raises 403 for non-administrators. Plain def: runs in a worker thread (blocking DB calls).
+        platform_require_admin(current_user)
         if current_user.get("account_status", "active") != "active":
             raise HTTPException(status_code=403, detail="Your account is not active.")
         return current_user
 
-    async def require_super_admin(current_user: Dict[str, Any] = Depends(require_admin)):
+    def require_super_admin(current_user: Dict[str, Any] = Depends(require_admin)):
         if current_user.get("role") != "super_admin":
+            security_audit.authz("admin.access", False, rule_id=security_audit.RULE_ADMIN, resource_type="admin_area",
+                        target_relation="admin_not_super_admin")
             raise HTTPException(status_code=403, detail="Super Admin access required")
         return current_user
 
@@ -734,7 +742,11 @@ def create_admin_router(
         new_status = "suspended" if body.action == "suspend" else "active"
         previous = u.get("account_status", "active")
         users.update_one({"_id": u["_id"]}, {"$set": {"account_status": new_status, "updated_at": datetime.now(timezone.utc)}})
+        ended = revoke_all_user_sessions(u["_id"], "account_suspended") if new_status == "suspended" else 0
         write_audit(db, admin, f"user.{body.action}", "user", user_id, u.get("email"), previous, new_status, body.reason)
+        security_audit.emit("admin.user.status_changed", outcome="success", resource_type="account",
+                   authorization_result="allowed", rule_id=security_audit.RULE_ADMIN, target_ref=security_audit.ref("user", user_id),
+                   details={"decision": body.action, "sessions_revoked": ended})
         return {"ok": True, "status": new_status}
 
     # ── PharmaSync integration monitor ────────────────────────────────────────
@@ -925,9 +937,9 @@ def create_admin_router(
         email = body.email.strip().lower()
         if "@" not in email or "." not in email.split("@")[-1]:
             raise HTTPException(status_code=400, detail="Enter a valid email address.")
-        size = len(body.password.encode("utf-8"))
-        if size < 12 or size > 72:
-            raise HTTPException(status_code=400, detail="Password must be between 12 and 72 bytes.")
+        problems = password_policy_errors(body.password, email)
+        if problems:
+            raise HTTPException(status_code=400, detail=" ".join(problems))
         if users.find_one({"email": email}):
             raise HTTPException(status_code=400, detail="Email already registered")
         now = datetime.now(timezone.utc)
@@ -944,6 +956,9 @@ def create_admin_router(
             }
         )
         write_audit(db, admin, "admin.create", "user", str(result.inserted_id), email, None, "active")
+        security_audit.emit("admin.user.created", outcome="success", resource_type="account", authorization_result="allowed",
+                   rule_id=security_audit.RULE_ADMIN, target_ref=security_audit.ref("user", str(result.inserted_id)),
+                   details={"platform_role": "admin"})
         return {"ok": True, "id": str(result.inserted_id)}
 
     @router.post("/administrators/{user_id}/status")
@@ -960,7 +975,11 @@ def create_admin_router(
         new_status = "suspended" if body.action == "suspend" else "active"
         previous = u.get("account_status", "active")
         users.update_one({"_id": u["_id"]}, {"$set": {"account_status": new_status, "updated_at": datetime.now(timezone.utc)}})
+        ended = revoke_all_user_sessions(u["_id"], "account_suspended") if new_status == "suspended" else 0
         write_audit(db, admin, f"admin.{body.action}", "user", user_id, u.get("email"), previous, new_status, body.reason)
+        security_audit.emit("admin.user.status_changed", outcome="success", resource_type="account",
+                   authorization_result="allowed", rule_id=security_audit.RULE_ADMIN, target_ref=security_audit.ref("user", user_id),
+                   details={"decision": body.action, "sessions_revoked": ended})
         return {"ok": True, "status": new_status}
 
     # ── Settings / security ───────────────────────────────────────────────────
@@ -986,9 +1005,9 @@ def create_admin_router(
             raise HTTPException(status_code=500, detail="Password hashing is not configured.")
         if not verify_password(body.current_password, admin.get("hashed_password", "")):
             raise HTTPException(status_code=400, detail="Current password is incorrect.")
-        size = len(body.new_password.encode("utf-8"))
-        if size < 12 or size > 72:
-            raise HTTPException(status_code=400, detail="New password must be between 12 and 72 bytes.")
+        problems = password_policy_errors(body.new_password, admin.get("email"))
+        if problems:
+            raise HTTPException(status_code=400, detail=" ".join(problems))
         users.update_one(
             {"_id": admin["_id"]},
             {"$set": {"hashed_password": hash_password(body.new_password), "updated_at": datetime.now(timezone.utc)}},

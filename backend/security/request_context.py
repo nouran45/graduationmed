@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from .requestinfo import actor_pseudonym, session_pseudonym
+from .event_schema import PLATFORM_ROLES
 
 
 @dataclass
@@ -54,7 +55,8 @@ class RequestContext:
     def set_actor(self, user_id: str, role: str, session_id: Optional[str]) -> None:
         with self._lock:
             self.actor_id = actor_pseudonym(user_id)
-            self.actor_role = role if role in ("patient", "admin") else "patient"
+            # recorded as stored, so detectors see the real platform role (was: anything else -> "patient")
+            self.actor_role = role if role in PLATFORM_ROLES else "unknown"
             self.session_id = _session_pseudonym_or_none(session_id)
 
     def set_staff_role(self, staff_role: Optional[str]) -> None:

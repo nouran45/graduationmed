@@ -1,4 +1,4 @@
-# Event catalogue (58 event types)
+# Event catalogue (76 event types)
 
 Generated from the registry in `backend/security/event_schema.py` (`EVENT_TYPES`); the script that built this file
 asserts that every registered type is described here and vice-versa. The vocabulary is **closed**: an unknown type is
@@ -15,6 +15,7 @@ Timestamps: the `seq 0` record carries the request START time; audit events carr
 | `admin.user.created` | admin | audit | `POST /api/admin/users` (merge, 2026-11); details.platform_role, details.staff_role when staff access was granted. Rule ADMIN-01 |
 | `admin.user.role_changed` | admin | audit | `PATCH /api/admin/users/{id}/role`; details.platform_role, details.sessions_revoked. Rule ADMIN-01 |
 | `admin.user.rejected` | admin | audit | create/role change refused; details.reason = weak_password | email_exists | admin_with_staff_access | unknown_pharmacy | empty_branch_list | foreign_branch | unknown_user | last_admin |
+| `admin.user.status_changed` | admin | audit | admin console `POST /admin/users/{id}/status` or `/admin/administrators/{id}/status` (merge, 2026-12); details.decision = suspend | reactivate, details.sessions_revoked (a suspension ends all sessions). Rule ADMIN-01 |
 | `auth.login.failure` | auth | audit | `/login` failed; details.reason = unknown_account | bad_password | disabled_account (INTERNAL only - HTTP answer is identical) |
 | `auth.login.locked` | auth | audit | `/login` refused by the brute-force lock (HTTP 429) |
 | `auth.login.success` | auth | audit | `POST /login` succeeded (actor + session now set) |
@@ -39,6 +40,21 @@ Timestamps: the `seq 0` record carries the request START time; audit events carr
 | `pharmacy.read.denied` | authorization | audit | authorization dependency: refused (rule PHARM-02); relation no_membership | not_staff_of_branch | not_staff_of_pharmacy | insufficient_staff_role |
 | `orders.read.allowed` | authorization | audit | Active owner or pharmacist was authorized to read orders for the selected branch. |
 | `orders.read.denied` | authorization | audit | Order access was refused because the caller lacked permission or active membership for the selected branch. |
+| `orders.decision.allowed` | authorization | audit | order inbox: owner or pharmacist allowed to accept or reject an order for the selected pharmacy/branch (rule PHARM-02) |
+| `orders.decision.denied` | authorization | audit | order inbox: refused to accept or reject an order (no permission or no active membership; rule PHARM-02) |
+| `orders.prepare.allowed` | authorization | audit | order inbox: owner or pharmacist allowed to prepare / mark ready / send out an order for the selected pharmacy/branch (rule PHARM-02) |
+| `orders.prepare.denied` | authorization | audit | order inbox: refused to prepare / mark ready / send out an order (no permission or no active membership; rule PHARM-02) |
+| `orders.complete.allowed` | authorization | audit | order inbox: owner or pharmacist allowed to complete a pickup order for the selected pharmacy/branch (rule PHARM-02) |
+| `orders.complete.denied` | authorization | audit | order inbox: refused to complete a pickup order (no permission or no active membership; rule PHARM-02) |
+| `orders.cash_collection.allowed` | authorization | audit | order inbox: owner or pharmacist allowed to record cash collected on delivery for the selected pharmacy/branch (rule PHARM-02) |
+| `orders.cash_collection.denied` | authorization | audit | order inbox: refused to record cash collected on delivery (no permission or no active membership; rule PHARM-02) |
+| `vault.request` | vault | middleware | middleware - /api/medical-documents, /api/medical-documents/* |
+| `vault.read.allowed` | vault | audit | patient listed / downloaded their own medical document; relation self. Rule VAULT-01 |
+| `vault.read.denied` | vault | audit | document of another patient or unknown id (same 404 to the client); relation other_patient | not_found. Rule VAULT-01 |
+| `vault.upload.accepted` | vault | audit | medical document stored; relation self. Rule VAULT-01 |
+| `vault.upload.rejected` | vault | audit | upload refused (type, size, category) or could not be stored |
+| `vault.delete.completed` | vault | audit | patient deleted their own document (soft delete); relation self. Rule VAULT-01 |
+| `vault.delete.denied` | vault | audit | delete of another patient's or an unknown document; relation other_patient | not_found. Rule VAULT-01 |
 | `prescription.review.allowed` | authorization | audit | authorization dependency: caller holds `prescription.review` (rule RX-02); relation staff_of_branch | staff_of_pharmacy | platform_admin |
 | `prescription.review.denied` | authorization | audit | authorization dependency: refused (rule RX-02); relation no_membership | not_staff_of_branch | not_staff_of_pharmacy | insufficient_staff_role |
 | `history.read.allowed` | history | audit | /history or /dashboard-history; details.record_count. Rule HIST-01 |
