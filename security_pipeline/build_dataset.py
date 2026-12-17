@@ -137,11 +137,13 @@ def main() -> None:
     for w in report["warnings"]:
         print("  warning:", w)
     print("top single-feature AUCs (check for generator artefacts):", json.load(open(root / "validation_report.json"))["single_feature_auc_top8"])
-
-    for b in a.eval_batches:
-        emeta = {**meta, "batches": [b], f"run_meta_{b}": json.loads((C.batch_dir(b) / "run_meta.json").read_text())}
-        er, erows, _ = write_outputs(root / "eval_faults", *load_batches([b], a.seed, True), True, emeta)
-        print(f"\n== evaluation set {b}: {er['events']} events, successful violations: {er['successful_violations']}")
+    if a.eval_batches:
+        emeta = {**meta, "batches": list(a.eval_batches)}
+        for b in a.eval_batches:
+            emeta[f"run_meta_{b}"] = json.loads((C.batch_dir(b) / "run_meta.json").read_text())
+        er, erows, _ = write_outputs(root / "eval_faults", *load_batches(a.eval_batches, a.seed, True), True, emeta)
+        print(f"\n== evaluation set {' + '.join(a.eval_batches)}: {er['events']} events, "
+              f"successful violations: {er['successful_violations']}")
     print(f"\nwritten to {root}")
 
 

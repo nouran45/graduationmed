@@ -41,7 +41,11 @@ SCHEMA_VERSION = "1.0"
 Source = Literal["middleware", "audit"]
 AuthzResult = Literal["allowed", "denied", "not_applicable"]
 Outcome = Literal["success", "failure", "denied", "rejected", "blocked", "error"]
-ActorRole = Literal["anonymous", "patient", "admin"]
+# Platform roles as stored on the user (users.role). Pharmacy STAFF roles (owner / pharmacist /
+# inventory) are memberships and go in staff_role, not here. Unrecognised values become "unknown".
+PLATFORM_ROLES = ("patient", "admin", "super_admin", "pharmacy_owner", "pharmacy_staff", "pharmacist", "physician")
+ActorRole = Literal["anonymous", "unknown", "patient", "admin", "super_admin",
+                    "pharmacy_owner", "pharmacy_staff", "pharmacist", "physician"]
 Sensitivity = Literal["low", "medium", "high"]
 
 
@@ -129,6 +133,7 @@ _reg("security.events.read", "security")
 _reg("admin.user.created", "admin")
 _reg("admin.user.role_changed", "admin")
 _reg("admin.user.rejected", "admin")
+_reg("admin.user.status_changed", "admin")          # admin console: suspend / reactivate an account
 
 # -- public pharmacy catalogue (teammate's module) ----------------------------
 _reg("pharmacy.catalogue_sync.started", "pharmacy")
@@ -188,6 +193,31 @@ _STATIC: dict[str, RouteInfo] = {
     # admin user / role management
     "/api/admin/users": RouteInfo("admin_user_create", "admin", "high", "account"),
     "/api/admin/pharmacies": RouteInfo("admin_pharmacy_directory", "admin", "medium", "pharmacy"),
+    # admin console (routers/admin.py, /admin/*)
+    "/admin/overview": RouteInfo("admin_console_overview", "admin", "medium", "admin_area"),
+    "/admin/badges": RouteInfo("admin_console_badges", "admin", "low", "admin_area"),
+    "/admin/analytics": RouteInfo("admin_console_analytics", "admin", "medium", "admin_area"),
+    "/admin/applications": RouteInfo("admin_console_applications", "admin", "high", "pharmacy_application"),
+    "/admin/applications/{app_id}": RouteInfo("admin_console_application", "admin", "high", "pharmacy_application"),
+    "/admin/applications/{app_id}/verify": RouteInfo("admin_console_application_verify", "admin", "high", "pharmacy_application"),
+    "/admin/applications/{app_id}/action": RouteInfo("admin_console_application_action", "admin", "high", "pharmacy_application"),
+    "/admin/pharmacies": RouteInfo("admin_console_pharmacies", "admin", "medium", "pharmacy"),
+    "/admin/pharmacies/{pharmacy_id}": RouteInfo("admin_console_pharmacy", "admin", "medium", "pharmacy"),
+    "/admin/pharmacies/{pharmacy_id}/status": RouteInfo("admin_console_pharmacy_status", "admin", "high", "pharmacy"),
+    "/admin/pharmacies/{pharmacy_id}/delete": RouteInfo("admin_console_pharmacy_delete", "admin", "high", "pharmacy"),
+    "/admin/users": RouteInfo("admin_console_users", "admin", "high", "user_directory"),
+    "/admin/users/{user_id}/status": RouteInfo("admin_console_user_status", "admin", "high", "account"),
+    "/admin/integrations": RouteInfo("admin_console_integrations", "admin", "medium", "admin_area"),
+    "/admin/ai-services": RouteInfo("admin_console_ai_services", "admin", "medium", "admin_area"),
+    "/admin/audit-logs": RouteInfo("admin_console_audit_logs", "admin", "high", "admin_area"),
+    "/admin/administrators": RouteInfo("admin_console_administrators", "admin", "high", "account"),
+    "/admin/administrators/{user_id}/status": RouteInfo("admin_console_administrator_status", "admin", "high", "account"),
+    "/admin/me": RouteInfo("admin_console_me", "admin", "low", "account"),
+    "/admin/preferences": RouteInfo("admin_console_preferences", "admin", "low", "account"),
+    "/admin/change-password": RouteInfo("admin_console_password_change", "auth", "high", "account"),
+    "/admin/login-history": RouteInfo("admin_console_login_history", "admin", "medium", "account"),
+    # public, read-only list of active PharmaSync pharmacies (app.py)
+    "/public/pharmacies": RouteInfo("public_pharmacy_listing", "pharmacy", "low", "pharmacy"),
     "/api/cart": RouteInfo("cart_read", "pharmacy", "medium", "cart"),
     "/api/cart/items": RouteInfo("cart_update", "pharmacy", "medium", "cart"),
     "/api/saved-products": RouteInfo("saved_products_list", "pharmacy", "high", "saved_product"),

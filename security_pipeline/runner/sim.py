@@ -75,7 +75,7 @@ class Sim:
     # ---------------------------------------------------------------- timing
     def think(self, base: float) -> None:
         """Human-like pause: log-normal around `base` seconds, multiplied by --time-scale."""
-        time.sleep(max(0.01, self.rng.lognormvariate(math.log(max(base, 0.01)), 0.5)) * self.scale)
+        time.sleep(max(0.01, self.rng.lognormvariate(math.log(max(base, 0.01)), 0.8)) * self.scale)
 
     def pause(self, seconds: float) -> None:
         time.sleep(max(0.0, seconds) * self.scale)
@@ -131,8 +131,11 @@ class Sim:
 PNG = base64.b64decode(     # a valid 1x1 PNG (Pillow can open and verify it)
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
 
-DIABETES = {"age": 45, "bmi": 27.5, "hypertension": 0, "heart_disease": 0, "smoking_history": 1,
-            "blood_glucose_level": 120, "HbA1c_level": 5.6, "gender": 1}
+# Diabetes: the legacy /predict-diabetes model was retired (it answers 410); the Diabetes Health Center
+# laboratory check is what the frontend uses now. Same values as before (HbA1c 5.6 %).
+DIABETES_PATH = "/v2/assessments/diabetes/laboratory"
+DIABETES = {"adult": True, "pregnant": False, "diagnosed": False, "confirmed": True, "method": "manual",
+            "a1c_reliable": "yes", "measurements": [{"value": 5.6, "unit": "%", "test": "a1c", "context": "unknown"}]}
 KIDNEY = {"sex": 1, "age": 52, "bp": 80, "sg": 1.02, "al": 1, "su": 0, "bgr": 120, "bu": 36, "sc": 1.2, "sod": 138,
           "pot": 4.4, "hemo": 13.5, "pcv": 42, "wc": 7800, "rc": 5.2, "htn": 0, "dm": 0, "ane": 0, "pe": 0}
 HEART = {"age": 54, "trestbps": 130, "chol": 240, "thalach": 150, "oldpeak": 1.0, "fbs": 0, "sex": 1, "cp": 0,
@@ -140,7 +143,7 @@ HEART = {"age": 54, "trestbps": 130, "chol": 240, "thalach": 150, "oldpeak": 1.0
 ANEMIA = {"gender": 1, "hemoglobin": 13.0, "mch": 28.0, "mchc": 33.0, "mcv": 88.0}
 
 PREDICTORS = [
-    ("/predict-diabetes", DIABETES), ("/predict-kidney", KIDNEY), ("/predict-heart", HEART),
+    (DIABETES_PATH, DIABETES), ("/predict-kidney", KIDNEY), ("/predict-heart", HEART),
     ("/predict-anemia", ANEMIA), ("/predict", None), ("/predict-skin-defense", None), ("/predict-fracture", None),
 ]
 

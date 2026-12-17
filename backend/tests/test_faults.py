@@ -64,3 +64,35 @@ def test_branch_hop_and_admin_bypass_faults(client, monkeypatch):
     assert r.status_code == 200
     ev = [e for e in stored_events(request_id=r.headers["X-Request-ID"]) if e["event_type"] == "admin.access.allowed"][0]
     assert ev["target_relation"] == "non_admin"
+
+
+
+
+def test_verification_event_records_the_real_role(client, monkeypatch):
+    """The 'verification reviewed' event must record the user's real role, not assume an administrator."""
+    from tests.test_authorization import setup_pharmacy
+    owner_h, _, admin_h, _, _ = full_setup(client)
+    o2, _ = auth(client, "owner2@x.com")
+    pid2, _ = setup_pharmacy(client, o2, None, name="Pending")          # not approved yet
+    o3, _ = auth(client, "owner3@x.com")
+    pid3, _ = setup_pharmacy(client, o3, None, name="Pending too")      # one pending request per review:
+    pending = [pid2, pid3]                                               # a reviewed request cannot be rejected again
+    for headers, pid in ((o2, pid2), (o3, pid3)):                        # each owner asks for verification
+        assert client.post(f"/api/pharmacies/{pid}/verification", headers=headers).status_code == 201
+
+    def reviewed(headers):
+        r = client.post(f"/api/admin/pharmacies/{pending.pop(0)}/verification", headers=headers,
+                        json={"status": "rejected"})
+        evs = [e for e in stored_events(request_id=r.headers["X-Request-ID"])
+               if e["event_type"] == "pharmacy.verification.reviewed"]
+        return r, evs
+
+    r, evs = reviewed(admin_h)                                           # a real administrator
+    assert r.status_code == 200 and evs[0]["target_relation"] == "platform_admin"
+
+    monkeypatch.setattr(faults, "fault_active", lambda name: name == "admin_bypass")
+    pa, _ = auth(client, "plain2@x.com")                                 # a patient, let through by the fault
+    r, evs = reviewed(pa)
+    assert r.status_code == 200                                          # the violation succeeded
+    assert evs[0]["target_relation"] == "non_admin"                      # and the event says so
+

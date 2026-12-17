@@ -12,6 +12,7 @@ from database import (
 )
 from security.authorization import (
     STAFF_PERMISSIONS,
+    is_platform_admin,
     membership_for_pharmacy,
     require_admin as require_platform_admin,
     require_pharmacy_permission,
@@ -207,7 +208,7 @@ def require_pharmacy_access(
     *,
     owner_only: bool = False,
 ) -> None:
-    if user.get("role") == "admin":
+    if is_platform_admin(user):
         return
     membership = membership_for_pharmacy(user, pharmacy_id)
     if membership is None:

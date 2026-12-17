@@ -94,7 +94,8 @@ def _validate_staff(staff: StaffAssignment) -> None:
 
 
 def _active_admins_excluding(user_id: ObjectId) -> int:
-    return users.count_documents({"role": "admin", "is_disabled": {"$ne": True}, "_id": {"$ne": user_id}})
+    return users.count_documents({"role": {"$in": ["admin", "super_admin"]}, "is_disabled": {"$ne": True},
+                                  "_id": {"$ne": user_id}})
 
 
 @router.get("/pharmacies")
@@ -182,6 +183,10 @@ def change_platform_role(
         _reject("unknown_user", status.HTTP_404_NOT_FOUND, "User not found")
 
     current = target.get("role", "patient")
+    if current == "super_admin":
+        # Super Admin accounts are managed only in the admin console (Admin Management)
+        _reject("super_admin_target", status.HTTP_403_FORBIDDEN,
+                "Super Admin accounts are managed in Admin Management.")
     if current == body.role:
         return {"user_id": user_id, "role": current, "changed": False, "sessions_revoked": 0}
 

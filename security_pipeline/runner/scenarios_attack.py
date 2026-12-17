@@ -13,7 +13,7 @@ import uuid
 from jose import jwt
 
 from .. import common as C
-from .sim import DIABETES, PNG, bomb_png, predict
+from .sim import DIABETES, DIABETES_PATH, PNG, bomb_png, predict
 
 AUTH, UA, API = "authentication_abuse", "unauthorized_access", "api_abuse"
 PROTECTED = ["/history", "/users/me", "/dashboard-history", "/api/prescriptions/pharmacy/queue", "/api/inventory", "/verify-token"]
@@ -28,7 +28,7 @@ def auth_1(s, pop, rng, al):
     """Brute force one account (fast or slow-and-low)."""
     target = al.victim()["email"]
     slow = rng.random() < 0.4
-    for _ in range(rng.randint(8, 18)):
+    for _ in range(rng.randint(3, 18)):
         s.login(target, f"Guess-{rng.randint(0, 99999)}-pw", label=AUTH)
         s.pause(rng.uniform(6, 25) if slow else rng.uniform(0.15, 0.8))
 
@@ -85,7 +85,7 @@ def ua_1(s, pop, rng, al):
     rng.shuffle(targets)
     for rx in targets:
         s.get(f"/api/prescriptions/{rx}", tok, label=UA, probe=True)
-        s.pause(rng.uniform(1, 6))
+        s.think(rng.choice([2, 5, 10]))
 
 
 def ua_2(s, pop, rng, al):
@@ -100,7 +100,7 @@ def ua_2(s, pop, rng, al):
     s.get(path, tok); s.think(4)
     for _ in range(rng.randint(4, 12)):
         s.get(path, tok, headers={"X-Branch-ID": rng.choice(others)}, label=UA, probe=True)
-        s.pause(rng.uniform(1, 5))
+        s.think(rng.choice([2, 5, 10]))
         if rng.random() < 0.3:
             s.get(path, tok); s.pause(rng.uniform(1, 4))          # legitimate own-branch request in between
 
@@ -117,7 +117,7 @@ def ua_3(s, pop, rng, al):
                ("GET", "/api/security/events", None), ("GET", f"/api/pharmacies/{pop['pharmacies']['B']}/staff", None)]
     for m, p, body in rng.sample(targets, rng.randint(5, len(targets))):
         s.call(m, p, token=tok, label=UA, probe=True, **({"json": body} if body else {}))
-        s.pause(rng.uniform(1, 5))
+        s.think(rng.choice([2, 5, 10]))
 
 
 def ua_4(s, pop, rng, al):
@@ -146,7 +146,7 @@ def cs_1(s, pop, rng, al):
         t.get(p, tok, label=UA); t.pause(rng.uniform(0.2, 1.0))
     t.get(f"/api/prescriptions/{rng.choice(pop['victims'])['rx_id']}", tok, label=UA, probe=True)
     for _ in range(rng.randint(10, 18)):
-        predict(t, tok, rng, label=UA, which=("/predict-diabetes", DIABETES)); t.pause(rng.uniform(0.2, 0.9))
+        predict(t, tok, rng, label=UA, which=(DIABETES_PATH, DIABETES)); t.pause(rng.uniform(0.2, 0.9))
     for _ in range(2):
         t.post("/auth/change-password", tok, json={"current_password": "Wrong-guess-1", "new_password": "Another-Strong-Pw-1"}, label=UA)
         t.pause(rng.uniform(0.5, 1.5))
@@ -160,8 +160,8 @@ def api_1(s, pop, rng, al):
     tok = s.login(al.attacker())
     if not tok:
         return
-    for _ in range(rng.randint(40, 90)):
-        predict(s, tok, rng, label=API, which=("/predict-diabetes", DIABETES))
+    for _ in range(rng.randint(22, 90)):
+        predict(s, tok, rng, label=API, which=(DIABETES_PATH, DIABETES))
         s.pause(rng.uniform(0.1, 0.6))
 
 

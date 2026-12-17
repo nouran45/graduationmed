@@ -30,15 +30,26 @@ SCENARIOS = {**NORMAL, **BENIGN_SCENARIOS, **ATTACKS}
 
 PLANS = {
     # ~1,000 events: validates logging, labelling and the dataset builder
-    "pilot": {"N-BROWSE": 8, "N-RX": 4, "N-NEW": 2, "N-PHARM": 3, "N-INV": 3, "N-OWNER": 1, "N-ADMIN": 1,
+    "pilot": {"N-BROWSE": 8, "N-RX": 4, "N-NEW": 2, "N-PHARM": 3, "N-INV": 3, "N-OWNER": 1, "N-ADMIN": 1, "N-LONG": 3, "N-ANON": 3, "B-404": 2,
               "B-TYPO": 3, "B-BURST": 1, "B-RETRY": 2, "B-403": 2, "B-HEAVY": 2,
               "AUTH-1": 2, "AUTH-2": 1, "AUTH-3": 1, "AUTH-4": 1, "UA-1": 2, "UA-2": 2, "UA-3": 1, "UA-4": 1,
               "API-1": 1, "API-2": 1, "API-3": 1, "CS-1": 1},
     # calibrated from the pilot (events/run measured): ~12.7k normal, ~1.8k benign, ~2.6-2.9k events per attack class
-    "full": {"N-BROWSE": 370, "N-RX": 190, "N-NEW": 80, "N-PHARM": 110, "N-INV": 110, "N-OWNER": 30, "N-ADMIN": 20,
-             "B-TYPO": 45, "B-BURST": 8, "B-RETRY": 40, "B-403": 40, "B-HEAVY": 10,
+    "full": {"N-BROWSE": 370, "N-RX": 190, "N-NEW": 80, "N-PHARM": 110, "N-INV": 110, "N-OWNER": 30, "N-ADMIN": 20, "N-LONG": 60, "N-ANON": 150,
+             "B-TYPO": 90, "B-BURST": 8, "B-RETRY": 40, "B-403": 80, "B-404": 60, "B-HEAVY": 10,
              "AUTH-1": 30, "AUTH-2": 8, "AUTH-3": 24, "AUTH-4": 24, "UA-1": 25, "UA-2": 25, "UA-3": 22, "UA-4": 8,
              "API-1": 10, "API-2": 20, "API-3": 24, "CS-1": 12},
+    # batch 3: the same mix plus the two new normal personas (returning user, network change), and twice as many
+    # runs of the held-out families (AUTH-2, UA-4, CS-1), whose results had the widest uncertainty
+    "pilot_v3": {"N-BROWSE": 8, "N-RX": 4, "N-NEW": 2, "N-PHARM": 3, "N-INV": 3, "N-OWNER": 1, "N-ADMIN": 1, "N-LONG": 3, "N-ANON": 3,
+                 "N-RETURN": 2, "N-MOBILE": 2, "B-404": 2, "B-TYPO": 3, "B-BURST": 1, "B-RETRY": 2, "B-403": 2, "B-HEAVY": 2,
+                 "AUTH-1": 2, "AUTH-2": 1, "AUTH-3": 1, "AUTH-4": 1, "UA-1": 2, "UA-2": 2, "UA-3": 1, "UA-4": 1,
+                 "API-1": 1, "API-2": 1, "API-3": 1, "CS-1": 1},
+    "full_v3": {"N-BROWSE": 370, "N-RX": 190, "N-NEW": 80, "N-PHARM": 110, "N-INV": 110, "N-OWNER": 30, "N-ADMIN": 20, "N-LONG": 60,
+                "N-ANON": 150, "N-RETURN": 60, "N-MOBILE": 60,
+                "B-TYPO": 90, "B-BURST": 8, "B-RETRY": 40, "B-403": 80, "B-404": 60, "B-HEAVY": 10,
+                "AUTH-1": 30, "AUTH-2": 16, "AUTH-3": 24, "AUTH-4": 24, "UA-1": 25, "UA-2": 25, "UA-3": 22, "UA-4": 16,
+                "API-1": 10, "API-2": 20, "API-3": 24, "CS-1": 24},
     # separate EVALUATION set: attacks that SUCCEED because a staging fault disabled one check
     "faults": {"N-BROWSE": 30, "N-RX": 20, "N-PHARM": 15, "N-INV": 10, "UA-1": 30, "UA-2": 25, "UA-3": 15, "CS-1": 15},
 }
@@ -47,8 +58,11 @@ PLANS = {
 class Pools:
     """Thread-safe allocation of accounts (each run gets its own) and source IPs."""
 
-    def __init__(self, pop):
-        self.pop, self._i, self._lock, self.ips = pop, Counter(), threading.Lock(), IPPool()
+    def __init__(self, pop, ip_block: int = 0):
+        # ip_block gives each batch its own address range (127.<block>.x.y), so batches never share a source
+        # address and can be combined in one dataset without leaking an address across splits.
+        self.pop, self._i, self._lock = pop, Counter(), threading.Lock()
+        self.ips = IPPool(start=ip_block * 65536 + 256)
         self.wrapped = Counter()
 
     def take(self, key, pool):
@@ -89,9 +103,9 @@ class Alloc:
         return self.p.ips.next()
 
 
-def run_one(job, base_url, gt, pools, pop, scale):
+def run_one(job, base_url, gt, pools, pop, scale, t0):
     run_id, name, offset, seed = job
-    time.sleep(offset)
+    time.sleep(max(0.0, t0 + offset - time.time()))     # start at batch start + offset (no worker sleeps longer than needed)
     rng = random.Random(seed)
     cls = ("normal" if name.startswith("N-") else "benign_operational_anomaly" if name.startswith("B-") else C.FAMILY_CLASS[name])
     run = {"run_id": run_id, "scenario": name, "family": name, "label_class": cls, "time_scale": scale}
@@ -118,6 +132,8 @@ def main() -> int:
     ap.add_argument("--spread", type=float, default=120, help="seconds over which run start times are spread")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--fraction", type=float, default=1.0, help="run only this share of the plan (every scenario keeps at least 1 run)")
+    ap.add_argument("--ip-block", type=int, default=0,
+                    help="source-address range 127.<block>.x.y: use a different block for every batch (main=0, main2=10)")
     a = ap.parse_args()
 
     bd = C.batch_dir(a.batch)
@@ -127,6 +143,8 @@ def main() -> int:
         raise SystemExit(f"server is running batch {health['batch']!r}, not {a.batch!r}")
     if (a.plan == "faults") != bool(health["faults"]):
         raise SystemExit("the 'faults' plan needs a server started with --fault ..., and ONLY that plan may run against one")
+    if not 0 <= a.ip_block <= 250:
+        raise SystemExit("--ip-block must be between 0 and 250")
     if (bd / "ground_truth.jsonl").exists():
         raise SystemExit(f"{bd}/ground_truth.jsonl already exists: use a NEW batch name (batches are never appended to)")
 
@@ -135,13 +153,13 @@ def main() -> int:
     for name, n in PLANS[a.plan].items():
         for k in range(max(1, round(n * a.fraction))):
             jobs.append((f"{a.batch}-{name}-{k:04d}", name, rng.uniform(0, a.spread), rng.randrange(2**31)))
-    rng.shuffle(jobs)
+    jobs.sort(key=lambda j: j[2])                        # by start offset (offsets are random, so the order still is)
     print(f"{len(jobs)} runs, {a.workers} workers, time-scale {a.time_scale}, spread {a.spread}s")
 
-    gt, pools = GroundTruth(bd), Pools(pop)
+    gt, pools = GroundTruth(bd), Pools(pop, a.ip_block)
     t0, done = time.time(), []
     with ThreadPoolExecutor(max_workers=a.workers) as ex:
-        futs = [ex.submit(run_one, j, a.base_url, gt, pools, pop, a.time_scale) for j in jobs]
+        futs = [ex.submit(run_one, j, a.base_url, gt, pools, pop, a.time_scale, t0) for j in jobs]
         for i, f in enumerate(futs, 1):
             done.append(f.result())
             if i % 25 == 0 or i == len(futs):
@@ -158,6 +176,7 @@ def main() -> int:
     succ = sum(r["violations"] for r in done)
     print(f"successful authorization violations: {succ}  ({'EXPECTED in the fault batch' if a.plan == 'faults' else 'MUST be 0 on a correct build'})")
     (bd / "run_meta.json").write_text(json.dumps({"plan": a.plan, "time_scale": a.time_scale, "seed": a.seed, "workers": a.workers,
+                                                  "ip_block": a.ip_block,
                                                   "spread": a.spread, "runs": len(done), "faults": health["faults"]}, indent=1))
     return 1 if errs else 0
 

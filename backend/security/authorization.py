@@ -39,6 +39,14 @@ logger = logging.getLogger(__name__)
 # --------------------------------------------------------------------------
 STAFF_ROLES = ("owner", "pharmacist", "inventory")
 
+# Platform administrators. "super_admin" (admin console) can do everything an "admin" can,
+# plus manage other administrators (enforced in routers/admin.py).
+ADMIN_ROLES = frozenset({"admin", "super_admin"})
+
+
+def is_platform_admin(user: dict) -> bool:
+    return user.get("role") in ADMIN_ROLES
+
 STAFF_PERMISSIONS: dict[str, frozenset[str]] = {
     "owner": frozenset(
         {
@@ -69,7 +77,7 @@ FORBIDDEN_PHARMACY = "You do not have access to this pharmacy."
 # Platform role
 # --------------------------------------------------------------------------
 def require_admin(user: dict = Depends(get_current_user)) -> dict:
-    is_admin = user.get("role") == "admin"
+    is_admin = is_platform_admin(user)
     allowed = is_admin or faults.fault_active("admin_bypass")      # fault: staging only
     audit.authz(
         "admin.access",
@@ -278,7 +286,7 @@ def require_pharmacy_permission(
             staff_role=staff_role,
         )
 
-    if allow_admin and user.get("role") == "admin":
+    if allow_admin and is_platform_admin(user):
         _audit(True, "platform_admin")
         return
     m = membership_for_pharmacy(user, pharmacy_id)
