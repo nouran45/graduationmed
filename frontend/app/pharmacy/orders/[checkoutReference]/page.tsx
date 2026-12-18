@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLanguage } from "@/lib/i18n"
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -76,20 +77,20 @@ const LABELS: Record<string, string> = {
     cancelled: "Cancelled",
 };
 
-const money = (piastres: number, currency: string) =>
-    (piastres / 100).toLocaleString("en-EG", {
+const money = (piastres: number, currency: string, locale: string) =>
+    (piastres / 100).toLocaleString(locale, {
         style: "currency",
         currency: currency || "EGP",
     });
 
-function formatDate(value: string) {
+function formatDate(value: string, locale: string) {
     const date = new Date(
         /(Z|[+-]\d\d:?\d\d)$/.test(value) ? value : `${value}Z`
     );
 
     if (Number.isNaN(date.getTime())) return value;
 
-    return date.toLocaleString("en-EG", {
+    return date.toLocaleString(locale, {
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: "Africa/Cairo",
@@ -123,6 +124,7 @@ function progressIndex(status: string) {
 }
 
 function StatusBadge({ status }: { status: string }) {
+    const { t } = useLanguage()
     const rejected = ["rejected", "cancelled"].includes(status);
     const completed = status === "completed";
 
@@ -146,12 +148,13 @@ function StatusBadge({ status }: { status: string }) {
                 className={`h-1.5 w-1.5 rounded-full ${dot} ${!rejected && !completed ? "animate-pulse" : ""
                     }`}
             />
-            {statusLabel(status)}
+            {t(statusLabel(status))}
         </span>
     );
 }
 
 function Progress({ status }: { status: string }) {
+    const { t } = useLanguage()
     if (status === "rejected" || status === "cancelled") {
         return (
             <div className="mt-5 rounded-xl border border-red-100 bg-red-50/70 p-4">
@@ -163,14 +166,14 @@ function Progress({ status }: { status: string }) {
                     <div>
                         <p className="text-sm font-semibold text-red-800">
                             {status === "rejected"
-                                ? "This order was rejected"
-                                : "This order was cancelled"}
+                                ? t("This order was rejected")
+                                : t("This order was cancelled")}
                         </p>
 
                         <p className="mt-1 text-xs leading-5 text-red-700">
                             {status === "rejected"
-                                ? "The pharmacy was unable to accept this order."
-                                : "This order is no longer being processed."}
+                                ? t("The pharmacy was unable to accept this order.")
+                                : t("This order is no longer being processed.")}
                         </p>
                     </div>
                 </div>
@@ -183,31 +186,31 @@ function Progress({ status }: { status: string }) {
 
     const steps = [
         {
-            label: "Placed",
-            description: "Order submitted",
+            label: t("Placed"),
+            description: t("Order submitted"),
             icon: ShoppingBag,
         },
         {
-            label: "Accepted",
-            description: "Pharmacy confirmed",
+            label: t("Accepted"),
+            description: t("Pharmacy confirmed"),
             icon: ShieldCheck,
         },
         {
-            label: "Preparing",
-            description: "Items being prepared",
+            label: t("Preparing"),
+            description: t("Items being prepared"),
             icon: Package,
         },
         {
-            label: "Ready",
-            description: "Ready for collection",
+            label: t("Ready"),
+            description: t("Ready for collection"),
             icon: PackageCheck,
         },
         {
-            label: status === "out_for_delivery" ? "On the way" : "Completed",
+            label: status === "out_for_delivery" ? t("On the way") : t("Completed"),
             description:
                 status === "out_for_delivery"
-                    ? "Being delivered"
-                    : "Order completed",
+                    ? t("Being delivered")
+                    : t("Order completed"),
             icon: status === "out_for_delivery" ? Truck : CheckCircle2,
         },
     ];
@@ -221,21 +224,21 @@ function Progress({ status }: { status: string }) {
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        Order progress
+                        {t("Order progress")}
                     </p>
 
                     <h3 className="mt-1 text-sm font-bold text-secondary">
                         {completed
-                            ? "Your order is complete"
+                            ? t("Your order is complete")
                             : current >= 0
-                                ? "Follow your order"
-                                : "Order status update"}
+                                ? t("Follow your order")
+                                : t("Order status update")}
                     </h3>
                 </div>
 
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eaf4f0] px-3 py-1.5 text-[10px] font-semibold text-primary">
                     <Activity className="h-3.5 w-3.5" />
-                    {completed ? "Finished" : "Tracking"}
+                    {completed ? t("Finished") : t("Tracking")}
                 </span>
             </div>
 
@@ -244,7 +247,7 @@ function Progress({ status }: { status: string }) {
                 <div className="absolute left-[10%] right-[10%] top-[17px] h-[2px] rounded-full bg-slate-200" />
 
                 <div
-                    className="absolute left-[10%] top-[17px] h-[2px] rounded-full bg-primary transition-all duration-700 ease-out"
+                    className="absolute start-[10%] top-[17px] h-[2px] rounded-full bg-primary transition-all duration-700 ease-out"
                     style={{ width: `${progress}%` }}
                 />
 
@@ -262,10 +265,10 @@ function Progress({ status }: { status: string }) {
                             >
                                 <div
                                     className={`relative z-10 flex h-[35px] w-[35px] items-center justify-center rounded-xl border-2 transition-all duration-500 ${done
-                                            ? "border-primary bg-primary text-white"
-                                            : active
-                                                ? "border-primary bg-white text-primary shadow-[0_0_0_4px_rgba(11,130,120,0.09)]"
-                                                : "border-slate-200 bg-white text-slate-300"
+                                        ? "border-primary bg-primary text-white"
+                                        : active
+                                            ? "border-primary bg-white text-primary shadow-[0_0_0_4px_rgba(11,130,120,0.09)]"
+                                            : "border-slate-200 bg-white text-slate-300"
                                         }`}
                                 >
                                     {done ? (
@@ -281,8 +284,8 @@ function Progress({ status }: { status: string }) {
 
                                 <p
                                     className={`mt-3 text-[10px] font-bold leading-4 sm:text-xs ${pending
-                                            ? "text-slate-400"
-                                            : "text-secondary"
+                                        ? "text-slate-400"
+                                        : "text-secondary"
                                         }`}
                                 >
                                     {step.label}
@@ -294,7 +297,7 @@ function Progress({ status }: { status: string }) {
 
                                 {active && (
                                     <span className="mt-1 text-[8px] font-bold uppercase tracking-wider text-primary">
-                                        Current
+                                        {t("Current")}
                                     </span>
                                 )}
                             </div>
@@ -305,8 +308,7 @@ function Progress({ status }: { status: string }) {
 
             {current === -1 && (
                 <p className="mt-4 text-xs leading-5 text-slate-500">
-                    The pharmacy has provided a status that does not yet have a
-                    matching tracking milestone.
+                    {t("The pharmacy has provided a status that does not yet have a matching tracking milestone.")}
                 </p>
             )}
         </div>
@@ -392,6 +394,7 @@ function SectionHeading({
 }
 
 export default function OrderTrackingPage() {
+    const { locale, t } = useLanguage()
     const params = useParams<{ checkoutReference: string }>();
 
     // useParams already provides the route parameter in decoded form.
@@ -463,7 +466,7 @@ export default function OrderTrackingPage() {
     }, [refresh, busy]);
 
     async function cancelOrder(orderReference: string) {
-        if (!window.confirm("Are you sure you want to cancel this order?")) {
+        if (!window.confirm(t("Are you sure you want to cancel this order?"))) {
             return;
         }
 
@@ -540,14 +543,14 @@ export default function OrderTrackingPage() {
                             className="group inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-primary"
                         >
                             <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white transition group-hover:border-emerald-200 group-hover:bg-emerald-50">
-                                <ArrowLeft className="h-4 w-4" />
+                                <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
                             </span>
-                            Back to my orders
+                            {t("Back to my orders")}
                         </Link>
 
                         <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400">
                             <span className="h-2 w-2 rounded-full bg-primary" />
-                            MediCheck Pharmacy
+                            {t("MediCheck Pharmacy")}
                         </span>
                     </div>
 
@@ -561,16 +564,15 @@ export default function OrderTrackingPage() {
 
                                 <div>
                                     <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                                        Order tracking
+                                        {t("Order tracking")}
                                     </p>
 
                                     <h1 className="mt-1 text-2xl font-bold tracking-tight text-secondary">
-                                        Track your order
+                                        {t("Track your order")}
                                     </h1>
 
                                     <p className="mt-1 max-w-xl text-sm leading-6 text-slate-500">
-                                        Follow your pharmacy orders and see the
-                                        latest updates from each pharmacy.
+                                        {t("Follow your pharmacy orders and see the latest updates from each pharmacy.")}
                                     </p>
                                 </div>
                             </div>
@@ -578,7 +580,7 @@ export default function OrderTrackingPage() {
                             {data && (
                                 <div className="flex shrink-0 items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-primary">
                                     <Activity className="h-4 w-4" />
-                                    Automatic tracking
+                                    {t("Automatic tracking")}
                                 </div>
                             )}
                         </div>
@@ -587,7 +589,7 @@ export default function OrderTrackingPage() {
                             <div className="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-3">
                                 <div className="min-w-0">
                                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                        Checkout reference
+                                        {t("Checkout reference")}
                                     </p>
                                     <p className="mt-1 break-all font-mono text-xs font-semibold text-slate-700">
                                         {data.checkout.checkout_reference}
@@ -596,21 +598,21 @@ export default function OrderTrackingPage() {
 
                                 <div>
                                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                        Order date
+                                        {t("Order date")}
                                     </p>
                                     <p className="mt-1 flex items-center gap-2 text-sm font-medium text-slate-700">
                                         <CalendarDays className="h-4 w-4 text-primary" />
-                                        {formatDate(data.checkout.created_at)}
+                                        {formatDate(data.checkout.created_at, locale)}
                                     </p>
                                 </div>
 
                                 <div>
                                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                        Tracking status
+                                        {t("Tracking status")}
                                     </p>
                                     <p className="mt-1 flex items-center gap-2 text-sm font-medium text-primary">
                                         <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-                                        Updates enabled
+                                        {t("Updates enabled")}
                                     </p>
                                 </div>
                             </div>
@@ -631,11 +633,11 @@ export default function OrderTrackingPage() {
                             </div>
 
                             <h2 className="mt-4 text-lg font-bold text-secondary">
-                                We couldn't load your order
+                                {t("We couldn't load your order")}
                             </h2>
 
                             <p className="mt-2 text-sm leading-6 text-slate-500">
-                                {state.message}
+                                {t(state.message)}
                             </p>
 
                             <button
@@ -644,7 +646,7 @@ export default function OrderTrackingPage() {
                                 className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800"
                             >
                                 <RefreshCw className="h-4 w-4" />
-                                Try again
+                                {t("Try again")}
                             </button>
                         </section>
                     )}
@@ -657,21 +659,19 @@ export default function OrderTrackingPage() {
                             </div>
 
                             <h2 className="mt-4 text-lg font-bold text-secondary">
-                                Order not found
+                                {t("Order not found")}
                             </h2>
 
                             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-                                We couldn't find this checkout in your order
-                                history. Check the reference or return to your
-                                previous orders.
+                                {t("We couldn't find this checkout in your order history. Check the reference or return to your previous orders.")}
                             </p>
 
                             <Link
                                 href="/pharmacy/orders"
                                 className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800"
                             >
-                                View all orders
-                                <ArrowRight className="h-4 w-4" />
+                                {t("View all orders")}
+                                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                             </Link>
                         </section>
                     )}
@@ -692,7 +692,8 @@ export default function OrderTrackingPage() {
                                     >
                                         <AlertCircle className="h-5 w-5 shrink-0 text-red-600" />
                                         <p className="text-sm leading-6 text-red-700">
-                                            {actionError}
+                                            {t(actionError)}
+
                                         </p>
                                     </div>
                                 )}
@@ -702,16 +703,15 @@ export default function OrderTrackingPage() {
                                     <div className="flex flex-wrap items-end justify-between gap-2 px-1">
                                         <div>
                                             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                                Order details
+                                                {t("Order details")}
                                             </p>
                                             <h2 className="mt-1 text-lg font-bold text-secondary">
-                                                Pharmacy orders
+                                                {t("Pharmacy orders")}
                                             </h2>
                                         </div>
 
                                         <span className="text-xs text-slate-500">
-                                            {data.orders.length}{" "}
-                                            {data.orders.length === 1 ? "pharmacy" : "pharmacies"}
+                                            {t(data.orders.length === 1 ? "{n} pharmacy" : "{n} pharmacies", { n: data.orders.length })}
                                         </span>
                                     </div>
 
@@ -723,13 +723,10 @@ export default function OrderTrackingPage() {
                                                 </div>
                                                 <div>
                                                     <h3 className="text-sm font-bold text-secondary">
-                                                        No pharmacy orders returned
+                                                        {t("No pharmacy orders returned")}
                                                     </h3>
                                                     <p className="mt-1 text-sm leading-6 text-slate-500">
-                                                        Your checkout exists, but the
-                                                        tracking service has not returned
-                                                        any pharmacy orders yet. Refresh
-                                                        in a moment.
+                                                        {t("Your checkout exists, but the tracking service has not returned any pharmacy orders yet. Refresh in a moment.")}
                                                     </p>
                                                 </div>
                                             </div>
@@ -752,7 +749,7 @@ export default function OrderTrackingPage() {
 
                                                         <div className="min-w-0">
                                                             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                                                Pharmacy {index + 1}
+                                                                {t("Pharmacy {n}", { n: index + 1 })}
                                                             </p>
                                                             <h3 className="mt-0.5 truncate text-sm font-bold text-secondary sm:text-base">
                                                                 {order.pharmacy_name}
@@ -770,15 +767,14 @@ export default function OrderTrackingPage() {
                                                             <div className="flex items-center gap-2 text-slate-400">
                                                                 <Wallet className="h-4 w-4" />
                                                                 <p className="text-[10px] font-semibold uppercase tracking-wider">
-                                                                    Order total
+                                                                    {t("Order total")}
                                                                 </p>
                                                             </div>
 
                                                             <p className="mt-2 text-lg font-bold text-secondary">
                                                                 {money(
                                                                     order.original_total_piastres,
-                                                                    data.checkout.currency
-                                                                )}
+                                                                    data.checkout.currency, locale)}
                                                             </p>
                                                         </div>
 
@@ -786,7 +782,7 @@ export default function OrderTrackingPage() {
                                                             <div className="flex items-center gap-2 text-slate-400">
                                                                 <ShoppingBag className="h-4 w-4" />
                                                                 <p className="text-[10px] font-semibold uppercase tracking-wider">
-                                                                    Cash on delivery
+                                                                    {t("Cash on delivery")}
                                                                 </p>
                                                             </div>
 
@@ -794,25 +790,24 @@ export default function OrderTrackingPage() {
                                                                 <>
                                                                     <p className="mt-2 text-sm font-bold text-secondary">
                                                                         {order.cod.status === "collected"
-                                                                            ? "Payment collected"
+                                                                            ? t("Payment collected")
                                                                             : order.cod.status === "uncollected"
-                                                                                ? "Payment not collected"
-                                                                                : statusLabel(order.cod.status)}
+                                                                                ? t("Payment not collected")
+                                                                                : t(statusLabel(order.cod.status))}
                                                                     </p>
 
                                                                     {order.cod.amount_due_piastres != null && (
                                                                         <p className="mt-1 text-xs text-slate-500">
-                                                                            Amount due:{" "}
+                                                                            {t("Amount due:")}{" "}
                                                                             {money(
                                                                                 order.cod.amount_due_piastres,
-                                                                                data.checkout.currency
-                                                                            )}
+                                                                                data.checkout.currency, locale)}
                                                                         </p>
                                                                     )}
                                                                 </>
                                                             ) : (
                                                                 <p className="mt-2 text-sm font-semibold text-slate-600">
-                                                                    Payment details pending
+                                                                    {t("Payment details pending")}
                                                                 </p>
                                                             )}
                                                         </div>
@@ -825,7 +820,7 @@ export default function OrderTrackingPage() {
                                                     {order.rejection_message && (
                                                         <div className="mt-4 rounded-lg border border-red-100 bg-red-50/70 p-4">
                                                             <p className="text-[10px] font-bold uppercase tracking-wider text-red-700">
-                                                                Pharmacy message
+                                                                {t("Pharmacy message")}
                                                             </p>
                                                             <p className="mt-2 text-sm leading-6 text-red-800">
                                                                 {order.rejection_message}
@@ -837,9 +832,7 @@ export default function OrderTrackingPage() {
                                                     {isAwaiting(order.status) && (
                                                         <div className="mt-5 flex flex-col justify-between gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center">
                                                             <p className="text-xs leading-5 text-slate-500">
-                                                                You can cancel this order
-                                                                while the pharmacy is
-                                                                reviewing it.
+                                                                {t("You can cancel this order while the pharmacy is reviewing it.")}
                                                             </p>
 
                                                             <button
@@ -851,8 +844,8 @@ export default function OrderTrackingPage() {
                                                                 className="inline-flex items-center justify-center rounded-lg border border-red-200 px-4 py-2.5 text-xs font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                                                             >
                                                                 {busy === order.order_reference
-                                                                    ? "Cancelling..."
-                                                                    : "Cancel order"}
+                                                                    ? t("Cancelling...")
+                                                                    : t("Cancel order")}
                                                             </button>
                                                         </div>
                                                     )}
@@ -870,23 +863,22 @@ export default function OrderTrackingPage() {
                                 <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                                     <div className="border-b border-slate-100 px-5 py-4">
                                         <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                            Checkout summary
+                                            {t("Checkout summary")}
                                         </p>
                                         <h2 className="mt-1 text-base font-bold text-secondary">
-                                            Payment overview
+                                            {t("Payment overview")}
                                         </h2>
                                     </div>
 
                                     <div className="p-5">
                                         <p className="text-xs text-slate-500">
-                                            Original checkout total
+                                            {t("Original checkout total")}
                                         </p>
 
                                         <p className="mt-1 text-2xl font-bold tracking-tight text-secondary">
                                             {money(
                                                 data.checkout.original_total_piastres,
-                                                data.checkout.currency
-                                            )}
+                                                data.checkout.currency, locale)}
                                         </p>
 
                                         <div className="my-5 h-px bg-slate-100" />
@@ -894,7 +886,7 @@ export default function OrderTrackingPage() {
                                         <div className="space-y-3">
                                             <div className="flex items-center justify-between gap-3 text-sm">
                                                 <span className="text-slate-500">
-                                                    Pharmacy orders
+                                                    {t("Pharmacy orders")}
                                                 </span>
                                                 <span className="font-semibold text-secondary">
                                                     {data.orders.length}
@@ -903,7 +895,7 @@ export default function OrderTrackingPage() {
 
                                             <div className="flex items-center justify-between gap-3 text-sm">
                                                 <span className="text-slate-500">
-                                                    Completed
+                                                    {t("Completed")}
                                                 </span>
                                                 <span className="font-semibold text-emerald-600">
                                                     {completedCount}
@@ -912,7 +904,7 @@ export default function OrderTrackingPage() {
 
                                             <div className="flex items-center justify-between gap-3 text-sm">
                                                 <span className="text-slate-500">
-                                                    In progress
+                                                    {t("In progress")}
                                                 </span>
                                                 <span className="font-semibold text-primary">
                                                     {remainingCount}
@@ -921,7 +913,7 @@ export default function OrderTrackingPage() {
 
                                             <div className="flex items-center justify-between gap-3 text-sm">
                                                 <span className="text-slate-500">
-                                                    Rejected / cancelled
+                                                    {t("Rejected / cancelled")}
                                                 </span>
                                                 <span className="font-semibold text-red-500">
                                                     {rejectedCount}
@@ -933,13 +925,11 @@ export default function OrderTrackingPage() {
                                             <div className="flex items-center gap-2 text-primary">
                                                 <ShieldCheck className="h-4 w-4" />
                                                 <span className="text-xs font-semibold">
-                                                    Secure checkout
+                                                    {t("Secure checkout")}
                                                 </span>
                                             </div>
                                             <p className="mt-1.5 text-[11px] leading-5 text-slate-600">
-                                                Your checkout information is
-                                                associated with your MediCheck
-                                                account.
+                                                {t("Your checkout information is associated with your MediCheck account.")}
                                             </p>
                                         </div>
                                     </div>
@@ -957,24 +947,23 @@ export default function OrderTrackingPage() {
 
                                         <div>
                                             <h3 className="text-sm font-bold text-secondary">
-                                                Live order updates
+                                                {t("Live order updates")}
                                             </h3>
                                             <p className="mt-0.5 text-[11px] text-slate-400">
-                                                Automatic status checking
+                                                {t("Automatic status checking")}
                                             </p>
                                         </div>
                                     </div>
 
                                     <p className="mt-3 text-xs leading-5 text-slate-500">
-                                        We check for new pharmacy updates every
-                                        30 seconds while this page is visible.
+                                        {t("We check for new pharmacy updates every 30 seconds while this page is visible.")}
                                     </p>
 
                                     <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3 text-xs font-semibold text-primary">
                                         <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
                                         {refreshing
-                                            ? "Checking for updates..."
-                                            : "Automatic tracking active"}
+                                            ? t("Checking for updates...")
+                                            : t("Automatic tracking active")}
                                     </div>
                                 </section>
 
@@ -983,8 +972,8 @@ export default function OrderTrackingPage() {
                                     href="/pharmacy/orders"
                                     className="group flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm font-semibold text-secondary shadow-sm transition hover:border-emerald-200 hover:text-primary hover:shadow-md"
                                 >
-                                    View all my orders
-                                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                                    {t("View all my orders")}
+                                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1 rtl:rotate-180" />
                                 </Link>
                             </aside>
                         </div>
@@ -992,10 +981,10 @@ export default function OrderTrackingPage() {
 
                     <footer className="mt-10 border-t border-slate-200 pt-5 text-center">
                         <p className="text-[10px] font-semibold tracking-wider text-slate-400">
-                            MEDICHECK PHARMACY
+                            {t("MEDICHECK PHARMACY")}
                         </p>
                         <p className="mt-1 text-[10px] text-slate-400">
-                            Connecting Healthcare. Digitizing Pharmacy Infrastructure.
+                            {t("Connecting Healthcare. Digitizing Pharmacy Infrastructure.")}
                         </p>
                     </footer>
                 </div>

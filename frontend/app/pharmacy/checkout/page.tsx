@@ -1,3 +1,4 @@
+
 "use client"
 
 import Link from "next/link"
@@ -24,6 +25,7 @@ import {
     useProductImages,
     type ImageLine,
 } from "@/lib/pharmacy/use-cart-images"
+import { useLanguage } from "@/lib/i18n"
 
 const money = new Intl.NumberFormat("en-EG", {
     style: "currency",
@@ -42,6 +44,11 @@ type ReviewState =
 
 export default function CheckoutPage() {
     const router = useRouter()
+    const { language } = useLanguage()
+    const isArabic = language === "ar"
+
+    const t = (en: string, ar: string) => isArabic ? ar : en
+
     const [state, setState] = useState<ReviewState>({ kind: "loading" })
     const [attempt, setAttempt] = useState(0)
     const [submitting, setSubmitting] = useState(false)
@@ -79,15 +86,21 @@ export default function CheckoutPage() {
                 setState({
                     kind: "error",
                     message: error instanceof ApiError && error.status === 409
-                        ? "Your cart changed while we were checking it. Check again."
-                        : "We couldn’t load your checkout review. Try again shortly.",
+                        ? t(
+                            "Your cart changed while we were checking it. Check again.",
+                            "تغيّرت سلة التسوق أثناء مراجعتها. يرجى إعادة التحقق."
+                        )
+                        : t(
+                            "We couldn’t load your checkout review. Try again shortly.",
+                            "تعذّر تحميل مراجعة طلبك. يرجى المحاولة مرة أخرى."
+                        ),
                 })
             }
         }
 
         void loadReview()
         return () => controller.abort()
-    }, [attempt])
+    }, [attempt, isArabic])
 
     function refreshReview() {
         setState({ kind: "loading" })
@@ -135,7 +148,10 @@ export default function CheckoutPage() {
             setSubmitError(
                 error instanceof ApiError
                     ? error.message
-                    : "We couldn’t submit your order. You can retry safely."
+                    : t(
+                        "We couldn’t submit your order. You can retry safely.",
+                        "تعذّر إرسال طلبك. يمكنك المحاولة مرة أخرى بأمان."
+                    )
             )
         } finally {
             setSubmitting(false)
@@ -189,20 +205,23 @@ export default function CheckoutPage() {
             <main className="container mx-auto max-w-7xl px-4 py-7 sm:py-10">
                 <Breadcrumbs
                     items={[
-                        { label: "Pharmacy", href: "/pharmacy" },
-                        { label: "Your cart", href: "/pharmacy/cart" },
-                        { label: "Checkout" },
+                        { label: t("Pharmacy", "الصيدلية"), href: "/pharmacy" },
+                        { label: t("Your cart", "سلة التسوق"), href: "/pharmacy/cart" },
+                        { label: t("Checkout", "إتمام الطلب") },
                     ]}
                 />
 
                 <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <h1 className="text-3xl font-extrabold tracking-tight text-secondary sm:text-4xl">
-                            Review your order
+                            {t("Review your order", "مراجعة طلبك")}
                         </h1>
 
                         <p className="mt-2 text-sm text-gray-500">
-                            Check prices and availability before you place your order.
+                            {t(
+                                "Check prices and availability before you place your order.",
+                                "تحقق من الأسعار وتوفر المنتجات قبل تأكيد طلبك."
+                            )}
                         </p>
                     </div>
 
@@ -211,7 +230,7 @@ export default function CheckoutPage() {
                         className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-secondary transition hover:border-primary hover:text-primary"
                     >
                         <ArrowLeft className="h-4 w-4" />
-                        Back to cart
+                        {t("Back to cart", "العودة إلى السلة")}
                     </Link>
                 </div>
 
@@ -227,13 +246,13 @@ export default function CheckoutPage() {
                             onClick={refreshReview}
                             className="font-bold underline"
                         >
-                            Check again
+                            {t("Check again", "إعادة التحقق")}
                         </button>
                     </div>
                 )}
 
                 {state.kind === "loading" && (
-                    <div className="grid gap-6 lg:grid-cols-[1fr_350px]" role="status" aria-label="Checking your pharmacy offers">
+                    <div className="grid gap-6 lg:grid-cols-[1fr_350px]" role="status" aria-label={t("Checking your pharmacy offers", "جارٍ التحقق من عروض الصيدليات")}>
                         <div className="h-72 animate-pulse rounded-2xl bg-gray-200" />
                         <div className="h-64 animate-pulse rounded-2xl bg-gray-200" />
                     </div>
@@ -246,18 +265,21 @@ export default function CheckoutPage() {
                         </div>
 
                         <h2 className="mt-6 text-2xl font-bold text-secondary">
-                            Your cart is empty
+                            {t("Your cart is empty", "سلة التسوق فارغة")}
                         </h2>
 
                         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
-                            Add products from a pharmacy to start checkout.
+                            {t(
+                                "Add products from a pharmacy to start checkout.",
+                                "أضف منتجات من إحدى الصيدليات لبدء إتمام طلبك."
+                            )}
                         </p>
 
                         <Link
                             href="/pharmacy"
                             className="mt-7 inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-white transition hover:bg-secondary"
                         >
-                            Explore products
+                            {t("Explore products", "استكشف المنتجات")}
                             <ArrowRight className="h-4 w-4" />
                         </Link>
                     </section>
@@ -274,12 +296,12 @@ export default function CheckoutPage() {
 
                                     <div>
                                         <p className="text-sm font-bold text-secondary">
-                                            {totalItems} {totalItems === 1 ? "item" : "items"} to review
+                                            {totalItems} {t("items to review", "منتجات للمراجعة")}
                                         </p>
 
                                         <p className="text-xs text-gray-400">
-                                            From {loaded.groups.length}{" "}
-                                            {loaded.groups.length === 1 ? "pharmacy" : "pharmacies"}
+                                            {t("From", "من")} {loaded.groups.length}{" "}
+                                            {t("pharmacies", "صيدليات")}
                                         </p>
                                     </div>
                                 </div>
@@ -287,7 +309,7 @@ export default function CheckoutPage() {
                                 {imageLoading && (
                                     <span className="flex items-center gap-1.5 text-[11px] text-gray-400">
                                         <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                                        Loading images
+                                        {t("Loading images", "جارٍ تحميل الصور")}
                                     </span>
                                 )}
                             </div>
@@ -299,7 +321,10 @@ export default function CheckoutPage() {
                                 >
                                     <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
                                     <p>
-                                        Checkout can’t continue yet. Fix the issues below or go back to your cart.
+                                        {t(
+                                            "Checkout can’t continue yet. Fix the issues below or go back to your cart.",
+                                            "لا يمكن إتمام الطلب حاليًا. يرجى حل المشكلات الموضحة أدناه أو العودة إلى سلة التسوق."
+                                        )}
                                     </p>
                                 </div>
                             )}
@@ -321,8 +346,7 @@ export default function CheckoutPage() {
                                                 </h2>
 
                                                 <p className="text-[11px] text-gray-400">
-                                                    {group.lines.length}{" "}
-                                                    {group.lines.length === 1 ? "product" : "products"}
+                                                    {group.lines.length} {t("products", "منتجات")}
                                                 </p>
                                             </div>
                                         </div>
@@ -376,28 +400,28 @@ export default function CheckoutPage() {
                                                         </h3>
 
                                                         <p className="mt-1 text-xs text-gray-500">
-                                                            Sold by {group.pharmacy_name}
+                                                            {t("Sold by", "يباع بواسطة")} {group.pharmacy_name}
                                                         </p>
 
                                                         <p className="mt-2 text-xs text-gray-400">
                                                             {line.current_unit_price_piastres === null
-                                                                ? "Current price unavailable"
-                                                                : `${formatPrice(line.current_unit_price_piastres)} per pack`}
+                                                                ? t("Current price unavailable", "السعر الحالي غير متاح")
+                                                                : `${formatPrice(line.current_unit_price_piastres)} ${t("per pack", "للعبوة")}`}
                                                             {" · "}
-                                                            Quantity {line.quantity}
+                                                            {t("Quantity", "الكمية")} {line.quantity}
                                                         </p>
 
                                                         {priceChanged && (
                                                             <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
                                                                 <AlertTriangle className="h-3.5 w-3.5" />
-                                                                Price changed from {formatPrice(line.cart_unit_price_piastres)} per pack
+                                                                {t("Price changed from", "تغير السعر من")} {formatPrice(line.cart_unit_price_piastres)} {t("per pack", "للعبوة")}
                                                             </p>
                                                         )}
                                                     </div>
 
                                                     <div className="flex items-center justify-between border-t border-dashed border-gray-100 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
                                                         <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
-                                                            Item total
+                                                            {t("Item total", "إجمالي المنتج")}
                                                         </p>
 
                                                         <p className="mt-1 text-base font-extrabold text-secondary">
@@ -414,7 +438,7 @@ export default function CheckoutPage() {
                                             <dl className="space-y-2 border-t border-gray-100 bg-gray-50/50 px-5 py-4 text-sm">
                                                 {group.subtotal_piastres !== null && (
                                                     <div className="flex justify-between gap-3">
-                                                        <dt className="text-gray-500">Product subtotal</dt>
+                                                        <dt className="text-gray-500">{t("Product subtotal", "إجمالي المنتجات")}</dt>
                                                         <dd className="font-semibold text-secondary">
                                                             {formatPrice(group.subtotal_piastres)}
                                                         </dd>
@@ -423,7 +447,7 @@ export default function CheckoutPage() {
 
                                                 {group.pickup_fee_piastres !== null && (
                                                     <div className="flex justify-between gap-3">
-                                                        <dt className="text-gray-500">Pickup fee</dt>
+                                                        <dt className="text-gray-500">{t("Pickup fee", "رسوم الاستلام")}</dt>
                                                         <dd className="font-semibold text-secondary">
                                                             {formatPrice(group.pickup_fee_piastres)}
                                                         </dd>
@@ -432,7 +456,7 @@ export default function CheckoutPage() {
 
                                                 {group.total_piastres !== null && (
                                                     <div className="flex justify-between gap-3 border-t border-gray-100 pt-2">
-                                                        <dt className="font-semibold text-secondary">Pharmacy total</dt>
+                                                        <dt className="font-semibold text-secondary">{t("Pharmacy total", "إجمالي الصيدلية")}</dt>
                                                         <dd className="font-extrabold text-secondary">
                                                             {formatPrice(group.total_piastres)}
                                                         </dd>
@@ -472,32 +496,32 @@ export default function CheckoutPage() {
                         <aside className="lg:sticky lg:top-28">
                             <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
                                 <h2 className="text-lg font-extrabold text-secondary">
-                                    Order summary
+                                    {t("Order summary", "ملخص الطلب")}
                                 </h2>
 
                                 <p className="mt-1 text-xs text-gray-400">
-                                    Based on the latest pharmacy prices
+                                    {t("Based on the latest pharmacy prices", "بناءً على أحدث أسعار الصيدليات")}
                                 </p>
 
                                 <div className="mt-6 space-y-4 border-b border-gray-100 pb-5 text-sm">
                                     <div className="flex justify-between gap-3">
-                                        <span className="text-gray-500">Products</span>
+                                        <span className="text-gray-500">{t("Products", "المنتجات")}</span>
                                         <span className="font-semibold text-secondary">{productCount}</span>
                                     </div>
 
                                     <div className="flex justify-between gap-3">
-                                        <span className="text-gray-500">Total quantity</span>
+                                        <span className="text-gray-500">{t("Total quantity", "إجمالي الكمية")}</span>
                                         <span className="font-semibold text-secondary">{totalItems}</span>
                                     </div>
 
                                     <div className="flex justify-between gap-3">
-                                        <span className="text-gray-500">Pharmacies</span>
+                                        <span className="text-gray-500">{t("Pharmacies", "الصيدليات")}</span>
                                         <span className="font-semibold text-secondary">{loaded.groups.length}</span>
                                     </div>
 
                                     {productsSubtotal !== null && (
                                         <div className="flex justify-between gap-3">
-                                            <span className="text-gray-500">Products subtotal</span>
+                                            <span className="text-gray-500">{t("Products subtotal", "إجمالي المنتجات")}</span>
                                             <span className="font-semibold text-secondary">
                                                 {formatPrice(productsSubtotal)}
                                             </span>
@@ -506,7 +530,7 @@ export default function CheckoutPage() {
 
                                     {pickupFees !== null && (
                                         <div className="flex justify-between gap-3">
-                                            <span className="text-gray-500">Pickup fees</span>
+                                            <span className="text-gray-500">{t("Pickup fees", "رسوم الاستلام")}</span>
                                             <span className="font-semibold text-secondary">
                                                 {formatPrice(pickupFees)}
                                             </span>
@@ -517,7 +541,7 @@ export default function CheckoutPage() {
                                 {loaded.total_piastres !== null && (
                                     <div className="flex items-center justify-between gap-3 py-5">
                                         <span className="text-sm font-semibold text-secondary">
-                                            Checkout total
+                                            {t("Checkout total", "الإجمالي النهائي")}
                                         </span>
 
                                         <span className="text-2xl font-extrabold tracking-tight text-secondary">
@@ -528,7 +552,10 @@ export default function CheckoutPage() {
 
                                 {ready && (
                                     <p className="mb-5 text-[11px] leading-5 text-gray-500">
-                                        Pay cash on pickup. You can track your order after you place it.
+                                        {t(
+                                            "Pay cash on pickup. You can track your order after you place it.",
+                                            "ادفع نقدًا عند الاستلام. يمكنك تتبع طلبك بعد تأكيده."
+                                        )}
                                     </p>
                                 )}
 
@@ -548,10 +575,10 @@ export default function CheckoutPage() {
                                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary/15 transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {submitting
-                                        ? "Placing your order…"
+                                        ? t("Placing your order…", "جارٍ تأكيد طلبك…")
                                         : blocked
-                                            ? "Fix issues to continue"
-                                            : "Place order"}
+                                            ? t("Fix issues to continue", "يرجى حل المشكلات للمتابعة")
+                                            : t("Place order", "تأكيد الطلب")}
                                     {!submitting && !blocked && <ArrowRight className="h-4 w-4" />}
                                 </button>
 
@@ -562,22 +589,24 @@ export default function CheckoutPage() {
                                     className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-secondary transition hover:bg-gray-50 disabled:opacity-50"
                                 >
                                     <RefreshCw className="h-4 w-4" />
-                                    Check again
+                                    {t("Check again", "إعادة التحقق")}
                                 </button>
 
                                 <Link
                                     href="/pharmacy/cart"
                                     className="mt-3 flex w-full items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold text-gray-500 transition hover:text-primary"
                                 >
-                                    Back to cart
+                                    {t("Back to cart", "العودة إلى السلة")}
                                 </Link>
 
                                 <div className="mt-5 flex items-start gap-2 rounded-xl bg-primary/5 p-3">
                                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
 
                                     <p className="text-[10px] leading-5 text-gray-500">
-                                        Prices and stock follow the latest pharmacy inventory. We recheck them
-                                        before your order is placed.
+                                        {t(
+                                            "Prices and stock follow the latest pharmacy inventory. We recheck them before your order is placed.",
+                                            "تعتمد الأسعار وتوفر المنتجات على أحدث بيانات مخزون الصيدليات. نعيد التحقق منها قبل تأكيد طلبك."
+                                        )}
                                     </p>
                                 </div>
                             </section>

@@ -1,0 +1,4 @@
+/* Letter spacing breaks the joins between Arabic letters. */
+html[dir="rtl"] * {
+    letter-spacing: normal !important;
+}

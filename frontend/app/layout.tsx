@@ -1,5 +1,5 @@
-
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -7,13 +7,21 @@ export const metadata: Metadata = {
     description: 'Professional medical diagnosis assistant',
 }
 
-export default function RootLayout({
+export default async function RootLayout({
     children,
 }: Readonly<{
     children: React.ReactNode
 }>) {
+    // Same cookie name as lib/i18n ("language"), so the first paint
+    // already has the right lang and direction (no LTR flash for Arabic users).
+    const isArabic = (await cookies()).get('language')?.value === 'ar'
+
     return (
-        <html lang="en">
+        <html
+            lang={isArabic ? 'ar' : 'en'}
+            dir={isArabic ? 'rtl' : 'ltr'}
+            suppressHydrationWarning
+        >
             <body suppressHydrationWarning>
                 {children}
             </body>

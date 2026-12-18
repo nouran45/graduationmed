@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -19,6 +18,7 @@ import { setCartQuantity } from "@/lib/pharmacy/cart"
 import { ProductImage } from "@/components/pharmacy/product-card"
 import { fetchProducts } from "@/lib/pharmacy/api"
 import { groupProducts } from "@/lib/pharmacy/marketplace"
+import { useLanguage } from "@/lib/i18n"
 
 const money = new Intl.NumberFormat("en-EG", {
     style: "currency",
@@ -85,6 +85,8 @@ export function CartDrawer({
     onCartChange,
     images = {},
 }: CartDrawerProps) {
+    const { t } = useLanguage()
+
     const [savedImages, setSavedImages] = useState<ImageCache>({})
     const [imageLoading, setImageLoading] = useState(false)
     const [busyKey, setBusyKey] = useState("")
@@ -231,7 +233,7 @@ export function CartDrawer({
         <div className="fixed inset-0 z-[100]">
             <button
                 type="button"
-                aria-label="Close cart"
+                aria-label={t("Close cart")}
                 onClick={onClose}
                 className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
             />
@@ -246,17 +248,19 @@ export function CartDrawer({
                 <div className="flex items-center justify-between border-b border-gray-100 px-5 py-5 sm:px-6">
                     <div>
                         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
-                            Your shopping bag
+                            {t("Your shopping bag")}
                         </p>
 
                         <h2
                             id="cart-drawer-title"
                             className="mt-1 text-xl font-bold text-secondary"
                         >
-                            Your cart
+                            {t("Your cart")}
 
                             <span className="ml-2 text-sm font-semibold text-gray-400">
-                                ({quantity} {quantity === 1 ? "item" : "items"})
+                                ({t("{n} items", {
+                                    n: quantity.toLocaleString("en-EG"),
+                                })})
                             </span>
                         </h2>
                     </div>
@@ -264,7 +268,7 @@ export function CartDrawer({
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close cart"
+                        aria-label={t("Close cart")}
                         className="rounded-full border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 hover:text-secondary"
                     >
                         <X className="h-5 w-5" />
@@ -278,11 +282,11 @@ export function CartDrawer({
                         </div>
 
                         <h3 className="mt-5 text-lg font-bold text-secondary">
-                            Your cart is empty
+                            {t("Your cart is empty")}
                         </h3>
 
                         <p className="mt-2 max-w-xs text-sm leading-6 text-gray-500">
-                            Explore trusted pharmacies and add your healthcare essentials.
+                            {t("Explore trusted pharmacies and add your healthcare essentials.")}
                         </p>
 
                         <button
@@ -290,7 +294,7 @@ export function CartDrawer({
                             onClick={onClose}
                             className="mt-6 rounded-xl bg-secondary px-6 py-3 text-sm font-bold text-white transition hover:bg-primary"
                         >
-                            Continue shopping
+                            {t("Continue shopping")}
                         </button>
                     </div>
                 ) : (
@@ -300,7 +304,7 @@ export function CartDrawer({
                             {imageLoading && (
                                 <div className="flex items-center gap-2 text-xs text-gray-400">
                                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                                    Loading product images...
+                                    {t("Loading product images...")}
                                 </div>
                             )}
 
@@ -345,7 +349,9 @@ export function CartDrawer({
                                                 <div className="inline-flex items-center rounded-lg border border-gray-200">
                                                     <button
                                                         type="button"
-                                                        aria-label={`Decrease ${line.product_name}`}
+                                                        aria-label={t("Decrease {name}", {
+                                                            name: line.product_name,
+                                                        })}
                                                         disabled={busy || line.quantity <= 1}
                                                         onClick={() =>
                                                             void update(
@@ -367,7 +373,9 @@ export function CartDrawer({
 
                                                     <button
                                                         type="button"
-                                                        aria-label={`Increase ${line.product_name}`}
+                                                        aria-label={t("Increase {name}", {
+                                                            name: line.product_name,
+                                                        })}
                                                         disabled={busy || line.quantity >= 99}
                                                         onClick={() =>
                                                             void update(
@@ -390,7 +398,7 @@ export function CartDrawer({
                                                     className="inline-flex items-center gap-1 text-xs font-semibold text-red-500 hover:text-red-700 disabled:opacity-40"
                                                 >
                                                     <Trash2 className="h-3.5 w-3.5" />
-                                                    Remove
+                                                    {t("Remove")}
                                                 </button>
                                             </div>
                                         </div>
@@ -403,7 +411,7 @@ export function CartDrawer({
                         <div className="border-t border-gray-100 bg-white px-5 pb-6 pt-5 sm:px-6">
                             <div className="mb-4 flex items-center justify-between text-sm">
                                 <span className="text-gray-500">
-                                    Subtotal
+                                    {t("Subtotal")}
                                 </span>
 
                                 <span className="text-xl font-extrabold text-secondary">
@@ -412,7 +420,7 @@ export function CartDrawer({
                             </div>
 
                             <p className="mb-4 text-[11px] leading-5 text-gray-400">
-                                Delivery charges, if applicable, are calculated during checkout.
+                                {t("Delivery charges, if applicable, are calculated during checkout.")}
                             </p>
 
                             <Link
@@ -420,7 +428,7 @@ export function CartDrawer({
                                 onClick={onClose}
                                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary/15 transition hover:bg-secondary"
                             >
-                                View full cart
+                                {t("View full cart")}
                                 <ArrowRight className="h-4 w-4" />
                             </Link>
 
@@ -429,12 +437,12 @@ export function CartDrawer({
                                 onClick={onClose}
                                 className="mt-3 w-full rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-secondary transition hover:bg-gray-50"
                             >
-                                Continue shopping
+                                {t("Continue shopping")}
                             </button>
 
                             <p className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-gray-400">
                                 <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                                Secure checkout through ShifAI
+                                {t("Secure checkout through ShifAI")}
                             </p>
                         </div>
                     </>

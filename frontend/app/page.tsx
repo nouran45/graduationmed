@@ -27,6 +27,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Logo } from "@/components/logo"
+import { LanguageSwitcher, useLanguage } from "@/lib/i18n"
 import { AuthStateHandler } from "@/components/auth-state-handler"
 
 import { SearchBox } from "@/components/pharmacy/search-box"
@@ -70,7 +71,7 @@ import type { MarketProduct } from "@/lib/pharmacy/types"
    Pharmacy information comes from the live API.
 ========================================================= */
 
-const assessmentServices = [
+const assessmentServicesEn = [
   {
     title: "Skin Analysis Checker",
     description:
@@ -97,7 +98,7 @@ const assessmentServices = [
   },
 ]
 
-const steps = [
+const stepsEn = [
   {
     number: "01",
     title: "Tell us about your health",
@@ -121,7 +122,7 @@ const steps = [
   },
 ]
 
-const faqs = [
+const faqsEn = [
   {
     question: "What is ShifAI?",
     answer:
@@ -159,6 +160,24 @@ const faqs = [
 ========================================================= */
 
 export default function Home() {
+  const { language, t } = useLanguage()
+
+  const assessmentServices = assessmentServicesEn.map((item) => ({
+    ...item,
+    title: t(item.title),
+    description: t(item.description),
+    label: t(item.label),
+  }))
+  const steps = stepsEn.map((item) => ({
+    ...item,
+    title: t(item.title),
+    description: t(item.description),
+  }))
+  const faqs = faqsEn.map((item) => ({
+    question: t(item.question),
+    answer: t(item.answer),
+  }))
+
   /* ---------- Live pharmacy data ---------- */
 
   const categories = useAsync(
@@ -235,14 +254,14 @@ export default function Home() {
     deals.length > 0 ? false : discounts.loading || feed.loading
 
   const footerPharmacyLinks: [string, string][] = [
-    ["Pharmacy Home", "/pharmacy"],
+    [t("Pharmacy Home"), "/pharmacy"],
     ...cats.slice(0, 3).map(
       (category): [string, string] => [
-        friendlyCategory(categoryNameOf(category)),
+        t(friendlyCategory(categoryNameOf(category))),
         `/pharmacy/category/${encodeURIComponent(categoryKeyOf(category))}`,
       ]
     ),
-    ["Deals & Offers", "/pharmacy#deals"],
+    [t("Deals & Offers"), "/pharmacy#deals"],
   ]
 
   return (
@@ -259,7 +278,7 @@ export default function Home() {
             <Logo />
 
             <nav
-              aria-label="Main navigation"
+              aria-label={t("Main navigation")}
               className="hidden items-center gap-7 lg:flex"
             >
               <Link
@@ -267,14 +286,14 @@ export default function Home() {
                 aria-current="page"
                 className="text-sm font-bold text-primary"
               >
-                Home
+                {t("Home")}
               </Link>
 
               <Link
                 href="/health-assessments"
                 className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary"
               >
-                Health Assessments
+                {t("Health Assessments")}
               </Link>
 
               <Link
@@ -282,25 +301,26 @@ export default function Home() {
                 className="flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-secondary"
               >
                 <ShoppingBag className="h-4 w-4" />
-                Pharmacy
+                {t("Pharmacy")}
               </Link>
 
               <Link
                 href="/services"
                 className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary"
               >
-                Services
+                {t("Services")}
               </Link>
 
               <Link
                 href="/about"
                 className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary"
               >
-                About
+                {t("About")}
               </Link>
             </nav>
 
-            <div className="flex items-center">
+            <div className="flex items-center gap-3">
+              <LanguageSwitcher />
               <AuthStateHandler />
             </div>
           </div>
@@ -325,27 +345,24 @@ export default function Home() {
                   <div className="mb-7 inline-flex items-center gap-2.5 rounded-full border border-primary/20 bg-primary/10 px-4 py-2">
                     <Sparkles className="h-3.5 w-3.5 text-primary" />
                     <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
-                      Intelligent healthcare
+                      {t("Intelligent healthcare")}
                     </span>
                   </div>
                 </Reveal>
 
                 <Reveal delay={80}>
                   <h1 className="text-[44px] font-bold leading-[1.07] tracking-[-0.045em] text-white sm:text-[56px] lg:text-[66px]">
-                    Healthcare that
+                    {t("Healthcare that")}
                     <br />
                     <span className="text-primary">
-                      understands you.
+                      {t("understands you.")}
                     </span>
                   </h1>
                 </Reveal>
 
                 <Reveal delay={160}>
                   <p className="mt-7 max-w-[550px] text-base leading-8 text-gray-300 sm:text-[17px]">
-                    ShifAI brings AI-assisted health assessments, medical
-                    image analysis, laboratory insights, and pharmacy price
-                    comparison together in one connected healthcare
-                    experience.
+                    {t("ShifAI brings AI-assisted health assessments, medical image analysis, laboratory insights, and pharmacy price comparison together in one connected healthcare experience.")}
                   </p>
                 </Reveal>
 
@@ -357,8 +374,8 @@ export default function Home() {
                       className="h-12 rounded-xl bg-primary px-6 text-sm font-bold text-white shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5 hover:bg-primary/90"
                     >
                       <Link href="/symptom-checker">
-                        Start an Assessment
-                        <ArrowRight className="ml-2 h-4 w-4" />
+                        {t("Start an Assessment")}
+                        <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
                       </Link>
                     </Button>
 
@@ -369,8 +386,8 @@ export default function Home() {
                       className="h-12 rounded-xl border-white/20 bg-transparent px-6 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-white hover:text-secondary"
                     >
                       <Link href="/pharmacy">
-                        <ShoppingBag className="mr-2 h-4 w-4" />
-                        Visit Pharmacy
+                        <ShoppingBag className="me-2 h-4 w-4" />
+                        {t("Visit Pharmacy")}
                       </Link>
                     </Button>
                   </div>
@@ -380,17 +397,17 @@ export default function Home() {
                   <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium text-gray-400">
                     <div className="flex items-center gap-2">
                       <ShieldCheck className="h-4 w-4 text-primary" />
-                      Secure platform
+                      {t("Secure platform")}
                     </div>
 
                     <div className="flex items-center gap-2">
                       <Brain className="h-4 w-4 text-primary" />
-                      AI-assisted insights
+                      {t("AI-assisted insights")}
                     </div>
 
                     <div className="flex items-center gap-2">
                       <PackageCheck className="h-4 w-4 text-primary" />
-                      Pharmacy price comparison
+                      {t("Pharmacy price comparison")}
                     </div>
                   </div>
                 </Reveal>
@@ -399,15 +416,15 @@ export default function Home() {
               {/* Hero dashboard visual */}
 
               <Reveal delay={180} y={32}>
-                <div className="relative mx-auto w-full max-w-[510px] lg:ml-auto">
+                <div className="relative mx-auto w-full max-w-[510px] lg:ms-auto">
                   <div className="mc-float-slow relative rounded-[30px] border border-white/10 bg-white/[0.045] p-5 shadow-2xl backdrop-blur-sm sm:p-6">
                     <div className="flex items-center justify-between border-b border-white/10 pb-5">
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500">
-                          SHIFAI HEALTH HUB
+                          {t("SHIFAI HEALTH HUB")}
                         </p>
                         <p className="mt-1.5 text-sm font-semibold text-white">
-                          Your health overview
+                          {t("Your health overview")}
                         </p>
                       </div>
 
@@ -417,7 +434,7 @@ export default function Home() {
                           <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
                         </span>
                         <span className="text-[10px] font-semibold text-primary">
-                          Connected
+                          {t("Connected")}
                         </span>
                       </div>
                     </div>
@@ -426,10 +443,10 @@ export default function Home() {
                       <div className="flex items-start justify-between">
                         <div>
                           <p className="text-xs font-medium text-gray-400">
-                            Your digital health workspace
+                            {t("Your digital health workspace")}
                           </p>
                           <h3 className="mt-1.5 text-xl font-bold tracking-tight text-secondary">
-                            Explore your health
+                            {t("Explore your health")}
                           </h3>
                         </div>
 
@@ -443,20 +460,20 @@ export default function Home() {
                           {
                             href: "/skin-checker",
                             icon: HeartPulse,
-                            title: "Skin check",
-                            subtitle: "Analysis",
+                            title: t("Skin check"),
+                            subtitle: t("Analysis"),
                           },
                           {
                             href: "/x-ray",
                             icon: ScanLine,
-                            title: "X-ray",
-                            subtitle: "Analyze",
+                            title: t("X-ray"),
+                            subtitle: t("Analyze"),
                           },
                           {
                             href: "/lab-assessments",
                             icon: FlaskConical,
-                            title: "Laboratory",
-                            subtitle: "Assess",
+                            title: t("Laboratory"),
+                            subtitle: t("Assess"),
                           },
                         ].map(({ href, icon: Icon, title, subtitle }) => (
                           <Link
@@ -483,8 +500,8 @@ export default function Home() {
                         href="/health-assessments"
                         className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4 text-xs font-bold text-primary"
                       >
-                        Explore all health tools
-                        <ArrowRight className="h-4 w-4" />
+                        {t("Explore all health tools")}
+                        <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                       </Link>
                     </div>
 
@@ -499,19 +516,19 @@ export default function Home() {
 
                         <div>
                           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/65">
-                            Online pharmacy
+                            {t("Online pharmacy")}
                           </p>
 
                           <p className="mt-1 text-sm font-bold text-white">
                             {pharmacyCount > 0
-                              ? `Compare prices across ${pharmacyCount} pharmacies`
-                              : "Healthcare essentials in one place"}
+                              ? t("Compare prices across {n} pharmacies", { n: pharmacyCount })
+                              : t("Healthcare essentials in one place")}
                           </p>
                         </div>
                       </div>
 
                       <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
-                        <ArrowRight className="h-4 w-4 text-white transition-transform group-hover:translate-x-1" />
+                        <ArrowRight className="h-4 w-4 text-white transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
                       </div>
                     </Link>
 
@@ -522,16 +539,16 @@ export default function Home() {
 
                       <div>
                         <p className="text-xs font-bold text-white">
-                          The ShifAI experience
+                          {t("The ShifAI experience")}
                         </p>
                         <p className="mt-0.5 text-[10px] text-gray-400">
-                          Health insights and pharmacy access, connected.
+                          {t("Health insights and pharmacy access, connected.")}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="mc-float pointer-events-none absolute -bottom-5 -left-5 hidden rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-xl sm:block">
+                  <div className="mc-float pointer-events-none absolute -bottom-5 -start-5 hidden rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-xl sm:block">
                     <div className="flex items-center gap-2.5">
                       <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
                         <BadgeCheck className="h-4 w-4 text-primary" />
@@ -539,10 +556,10 @@ export default function Home() {
 
                       <div>
                         <p className="text-[10px] font-bold text-secondary">
-                          Pharmacy comparison
+                          {t("Pharmacy comparison")}
                         </p>
                         <p className="text-[9px] text-gray-400">
-                          Prices and availability together
+                          {t("Prices and availability together")}
                         </p>
                       </div>
                     </div>
@@ -560,31 +577,34 @@ export default function Home() {
         {cats.length > 0 && (
           <section
             className="border-b border-gray-100 bg-white py-4"
-            aria-label="Pharmacy categories"
+            aria-label={t("Pharmacy categories")}
           >
             <div className="container flex items-center gap-4">
               <span className="hidden shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400 sm:block">
-                Explore pharmacy
+                {t("Explore pharmacy")}
               </span>
 
               <div className="min-w-0 flex-1">
-                <Marquee>
-                  {cats.map((category) => {
-                    const raw = categoryNameOf(category)
-                    const Icon = categoryIcon(raw)
+                <div dir="ltr">
+                  <Marquee>
+                    {cats.map((category) => {
+                      const raw = categoryNameOf(category)
+                      const Icon = categoryIcon(raw)
 
-                    return (
-                      <Link
-                        key={categoryKeyOf(category)}
-                        href={`/pharmacy/category/${encodeURIComponent(categoryKeyOf(category))}`}
-                        className="flex shrink-0 items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-secondary transition-colors hover:border-primary hover:text-primary"
-                      >
-                        <Icon className="h-3.5 w-3.5 text-primary" />
-                        {friendlyCategory(raw)}
-                      </Link>
-                    )
-                  })}
-                </Marquee>
+                      return (
+                        <Link
+                          key={categoryKeyOf(category)}
+                          dir={language === "ar" ? "rtl" : "ltr"}
+                          href={`/pharmacy/category/${encodeURIComponent(categoryKeyOf(category))}`}
+                          className="flex shrink-0 items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-secondary transition-colors hover:border-primary hover:text-primary"
+                        >
+                          <Icon className="h-3.5 w-3.5 text-primary" />
+                          {t(friendlyCategory(raw))}
+                        </Link>
+                      )
+                    })}
+                  </Marquee>
+                </div>
               </div>
             </div>
           </section>
@@ -596,28 +616,28 @@ export default function Home() {
 
         <section className="border-b border-gray-100 bg-white">
           <div className="container py-10">
-            <div className="grid gap-8 md:grid-cols-3 md:divide-x md:divide-gray-100">
+            <div className="grid gap-8 md:grid-cols-3 md:divide-x rtl:md:divide-x-reverse md:divide-gray-100">
               <Reveal>
                 <PlatformPoint
                   number="01"
-                  title="Assess"
-                  description="Explore symptoms, laboratory information and medical images with AI-assisted tools."
+                  title={t("Assess")}
+                  description={t("Explore symptoms, laboratory information and medical images with AI-assisted tools.")}
                 />
               </Reveal>
 
               <Reveal delay={100}>
                 <PlatformPoint
                   number="02"
-                  title="Understand"
-                  description="Receive accessible assessment results that help you better understand your health information."
+                  title={t("Understand")}
+                  description={t("Receive accessible assessment results that help you better understand your health information.")}
                 />
               </Reveal>
 
               <Reveal delay={200}>
                 <PlatformPoint
                   number="03"
-                  title="Access"
-                  description="Connect your digital healthcare experience with real pharmacy products and price comparisons."
+                  title={t("Access")}
+                  description={t("Connect your digital healthcare experience with real pharmacy products and price comparisons.")}
                 />
               </Reveal>
             </div>
@@ -635,9 +655,9 @@ export default function Home() {
           <div className="container">
             <Reveal>
               <SectionHeading
-                eyebrow="HEALTH ASSESSMENTS"
-                title="Healthcare tools in one place"
-                description="Explore ShifAI's digital health services and choose the assessment that matches what you need."
+                eyebrow={t("HEALTH ASSESSMENTS")}
+                title={t("Healthcare tools in one place")}
+                description={t("Explore ShifAI's digital health services and choose the assessment that matches what you need.")}
               />
             </Reveal>
 
@@ -678,8 +698,8 @@ export default function Home() {
                           </p>
 
                           <div className="mt-7 flex items-center text-sm font-bold text-primary">
-                            Explore assessment
-                            <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                            {t("Explore assessment")}
+                            <ArrowRight className="rtl:rotate-180 ms-2 h-4 w-4 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
                           </div>
                         </div>
                       </article>
@@ -693,17 +713,17 @@ export default function Home() {
               <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-gray-100 bg-gray-50 p-6 sm:flex-row">
                 <div>
                   <h3 className="font-bold text-secondary">
-                    Looking for more health tools?
+                    {t("Looking for more health tools?")}
                   </h3>
                   <p className="mt-1 text-sm text-gray-500">
-                    Explore the full range of ShifAI health assessments.
+                    {t("Explore the full range of ShifAI health assessments.")}
                   </p>
                 </div>
 
                 <Button asChild variant="outline" className="border-gray-300 bg-white text-secondary hover:border-primary hover:text-primary">
                   <Link href="/health-assessments">
-                    View all assessments
-                    <ArrowRight className="ml-2 h-4 w-4" />
+                    {t("View all assessments")}
+                    <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
                   </Link>
                 </Button>
               </div>
@@ -725,24 +745,22 @@ export default function Home() {
                 <Reveal>
                   <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/10 px-4 py-2 text-xs font-bold tracking-wide text-primary">
                     <ShoppingBag className="h-4 w-4" />
-                    ONLINE PHARMACY
+                    {t("ONLINE PHARMACY")}
                   </div>
                 </Reveal>
 
                 <Reveal delay={80}>
                   <h2 className="max-w-xl text-4xl font-bold leading-tight tracking-tight text-secondary md:text-5xl">
-                    Your healthcare journey,
+                    {t("Your healthcare journey,")}
                     <span className="block text-primary">
-                      now connected to your pharmacy.
+                      {t("now connected to your pharmacy.")}
                     </span>
                   </h2>
                 </Reveal>
 
                 <Reveal delay={160}>
                   <p className="mt-6 max-w-xl text-base leading-8 text-gray-600">
-                    Search healthcare products and medicines, compare
-                    prices reported by participating pharmacies, and
-                    explore available options in one convenient place.
+                    {t("Search healthcare products and medicines, compare prices reported by participating pharmacies, and explore available options in one convenient place.")}
                   </p>
                 </Reveal>
 
@@ -750,7 +768,7 @@ export default function Home() {
                   <div className="mt-8 max-w-xl">
                     <SearchBox
                       large
-                      placeholder="Search medicines or scan a barcode number…"
+                      placeholder={t("Search medicines or scan a barcode number…")}
                     />
                   </div>
                 </Reveal>
@@ -764,7 +782,7 @@ export default function Home() {
                             <CountUp to={pharmacyCount} />
                           </p>
                           <p className="mt-1 text-xs text-gray-500">
-                            partner pharmacies
+                            {t("partner pharmacies")}
                           </p>
                         </div>
                       )}
@@ -775,7 +793,7 @@ export default function Home() {
                             <CountUp to={cats.length} />
                           </p>
                           <p className="mt-1 text-xs text-gray-500">
-                            product categories
+                            {t("product categories")}
                           </p>
                         </div>
                       )}
@@ -791,8 +809,8 @@ export default function Home() {
                       className="w-full bg-primary text-white shadow-lg shadow-primary/15 transition-transform hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto"
                     >
                       <Link href="/pharmacy">
-                        Explore Pharmacy
-                        <ArrowRight className="ml-2 h-4 w-4" />
+                        {t("Explore Pharmacy")}
+                        <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
                       </Link>
                     </Button>
 
@@ -803,8 +821,8 @@ export default function Home() {
                       className="w-full border-gray-300 bg-white text-secondary transition-transform hover:-translate-y-0.5 hover:border-primary hover:text-primary sm:w-auto"
                     >
                       <Link href="/pharmacy#deals">
-                        View Offers
-                        <Tag className="ml-2 h-4 w-4" />
+                        {t("View Offers")}
+                        <Tag className="ms-2 h-4 w-4 rtl:rotate-180" />
                       </Link>
                     </Button>
                   </div>
@@ -821,10 +839,10 @@ export default function Home() {
                     <div className="flex items-center justify-between border-b border-gray-100 pb-5">
                       <div>
                         <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                          Pharmacy
+                          {t("Pharmacy")}
                         </p>
                         <h3 className="mt-1 text-xl font-bold text-secondary">
-                          What are you looking for?
+                          {t("What are you looking for?")}
                         </h3>
                       </div>
 
@@ -857,18 +875,18 @@ export default function Home() {
                                   <Icon className="h-4 w-4 text-primary" />
                                 </div>
 
-                                <ChevronRight className="h-4 w-4 text-gray-300 transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+                                <ChevronRight className="h-4 w-4 rtl:rotate-180 text-gray-300 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1 group-hover:text-primary" />
                               </div>
 
                               <p className="mt-4 text-sm font-bold text-secondary">
-                                {friendlyCategory(raw)}
+                                {t(friendlyCategory(raw))}
                               </p>
 
                               <p className="mt-1 text-[11px] leading-5 text-gray-500">
                                 {typeof category.pharmacy_count === "number" &&
                                   category.pharmacy_count > 0
-                                  ? `At ${category.pharmacy_count} pharmacies`
-                                  : "Browse products"}
+                                  ? t("At {n} pharmacies", { n: category.pharmacy_count })
+                                  : t("Browse products")}
                               </p>
                             </Link>
                           )
@@ -878,7 +896,7 @@ export default function Home() {
                           href="/pharmacy"
                           className="col-span-2 rounded-xl border border-dashed border-gray-200 p-6 text-center text-sm font-semibold text-primary"
                         >
-                          Open the pharmacy to browse products
+                          {t("Open the pharmacy to browse products")}
                         </Link>
                       )}
                     </div>
@@ -892,14 +910,14 @@ export default function Home() {
                         <div className="min-w-0">
                           <p className="text-xs font-bold">
                             {deals.length > 0
-                              ? `${deals.length} products on offer`
-                              : "Prices differ between pharmacies"}
+                              ? t("{n} products on offer", { n: deals.length })
+                              : t("Prices differ between pharmacies")}
                           </p>
 
                           <p className="mt-1 text-[10px] text-gray-400">
                             {deals.length > 0
-                              ? "Reduced prices reported by pharmacies"
-                              : "Compare before you choose"}
+                              ? t("Reduced prices reported by pharmacies")
+                              : t("Compare before you choose")}
                           </p>
                         </div>
                       </div>
@@ -908,12 +926,12 @@ export default function Home() {
                         href={deals.length > 0 ? "/pharmacy#deals" : "/pharmacy"}
                         className="shrink-0 text-xs font-bold text-primary hover:underline"
                       >
-                        {deals.length > 0 ? "View deals" : "Compare"}
+                        {deals.length > 0 ? t("View deals") : t("Compare")}
                       </Link>
                     </div>
                   </div>
 
-                  <div className="mc-float pointer-events-none absolute -bottom-5 -left-5 hidden rounded-2xl border border-gray-100 bg-white p-4 shadow-xl sm:block">
+                  <div className="mc-float pointer-events-none absolute -bottom-5 -start-5 hidden rounded-2xl border border-gray-100 bg-white p-4 shadow-xl sm:block">
                     <div className="flex items-center gap-3">
                       <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-green-50">
                         <Store className="h-5 w-5 text-primary" />
@@ -926,11 +944,11 @@ export default function Home() {
                       <div>
                         <p className="text-xs font-bold text-secondary">
                           {pharmacyCount > 0
-                            ? `${pharmacyCount} pharmacies connected`
-                            : "Partner pharmacies"}
+                            ? t("{n} pharmacies connected", { n: pharmacyCount })
+                            : t("Partner pharmacies")}
                         </p>
                         <p className="mt-0.5 text-[10px] text-gray-500">
-                          Pharmacy catalogue data
+                          {t("Pharmacy catalogue data")}
                         </p>
                       </div>
                     </div>
@@ -957,16 +975,15 @@ export default function Home() {
               <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
                 <div>
                   <p className="text-xs font-bold tracking-[0.16em] text-primary">
-                    PHARMACY CATEGORIES
+                    {t("PHARMACY CATEGORIES")}
                   </p>
 
                   <h2 className="mt-3 text-3xl font-bold tracking-tight text-secondary md:text-4xl">
-                    Find what you need
+                    {t("Find what you need")}
                   </h2>
 
                   <p className="mt-3 max-w-xl text-sm leading-7 text-gray-600">
-                    Start with a category and explore products available
-                    through our participating pharmacies.
+                    {t("Start with a category and explore products available through our participating pharmacies.")}
                   </p>
                 </div>
 
@@ -974,8 +991,8 @@ export default function Home() {
                   href="/pharmacy#categories"
                   className="group inline-flex items-center gap-2 text-sm font-bold text-primary"
                 >
-                  Browse all categories
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  {t("Browse all categories")}
+                  <ArrowRight className="rtl:rotate-180 h-4 w-4 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
                 </Link>
               </div>
             </Reveal>
@@ -1016,19 +1033,19 @@ export default function Home() {
                           </div>
 
                           <h3 className="mt-5 font-bold text-secondary">
-                            {friendlyCategory(raw)}
+                            {t(friendlyCategory(raw))}
                           </h3>
 
                           <p className="mt-2 text-sm leading-6 text-gray-500">
                             {typeof category.pharmacy_count === "number" &&
                               category.pharmacy_count > 0
-                              ? `Available at ${category.pharmacy_count} pharmacies`
-                              : "Browse available products"}
+                              ? t("Available at {n} pharmacies", { n: category.pharmacy_count })
+                              : t("Browse available products")}
                           </p>
 
                           <div className="mt-5 flex items-center text-xs font-bold text-primary">
-                            Explore
-                            <ArrowRight className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                            {t("Explore")}
+                            <ArrowRight className="rtl:rotate-180 ms-1.5 h-3.5 w-3.5 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
                           </div>
                         </div>
                       </Link>
@@ -1040,12 +1057,12 @@ export default function Home() {
 
             {!categories.loading && cats.length === 0 && (
               <p className="mt-10 rounded-2xl border border-dashed border-gray-200 p-8 text-center text-sm text-gray-500">
-                {categories.error || "Categories are not available right now."}{" "}
+                {t(categories.error || "Categories are not available right now.")}{" "}
                 <Link
                   href="/pharmacy"
                   className="font-bold text-primary"
                 >
-                  Open the pharmacy
+                  {t("Open the pharmacy")}
                 </Link>
               </p>
             )}
@@ -1061,19 +1078,19 @@ export default function Home() {
             <HomeProductRow
               title={
                 deals.length > 0
-                  ? "Pharmacy hot deals"
-                  : "Popular at our pharmacies"
+                  ? t("Pharmacy hot deals")
+                  : t("Popular at our pharmacies")
               }
               subtitle={
                 deals.length > 0
-                  ? "Reduced prices reported by our partner pharmacies."
-                  : "Explore healthcare products available through our pharmacy network."
+                  ? t("Reduced prices reported by our partner pharmacies.")
+                  : t("Explore healthcare products available through our pharmacy network.")
               }
               href="/pharmacy"
               hrefLabel={
                 deals.length > 0
-                  ? "View all offers"
-                  : "Browse the pharmacy"
+                  ? t("View all offers")
+                  : t("Browse the pharmacy")
               }
               products={spotlight}
               loading={spotlightLoading}
@@ -1083,13 +1100,13 @@ export default function Home() {
               spotlight.length === 0 &&
               feed.error && (
                 <p className="rounded-2xl border border-dashed border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
-                  {feed.error}{" "}
+                  {t(feed.error)}{" "}
                   <button
                     type="button"
                     onClick={feed.retry}
                     className="font-bold text-primary"
                   >
-                    Try again
+                    {t("Try again")}
                   </button>
                 </p>
               )}
@@ -1112,10 +1129,10 @@ export default function Home() {
                   <div className="flex items-center justify-between border-b border-gray-100 pb-5">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                        SHIFAI ECOSYSTEM
+                        {t("SHIFAI ECOSYSTEM")}
                       </p>
                       <h3 className="mt-1 text-lg font-bold text-secondary">
-                        One connected experience
+                        {t("One connected experience")}
                       </h3>
                     </div>
 
@@ -1125,31 +1142,31 @@ export default function Home() {
                   </div>
 
                   <div className="relative mt-7">
-                    <div className="pointer-events-none absolute left-6 top-8 h-[calc(100%-64px)] w-px bg-primary/15" />
+                    <div className="pointer-events-none absolute start-6 top-8 h-[calc(100%-64px)] w-px bg-primary/15" />
 
                     <ConnectedItem
                       icon={HeartPulse}
-                      title="Health Assessment"
-                      description="Explore symptoms and health information."
+                      title={t("Health Assessment")}
+                      description={t("Explore symptoms and health information.")}
                       active
                     />
 
                     <ConnectedItem
                       icon={FlaskConical}
-                      title="Laboratory Results"
-                      description="Assess selected clinical measurements."
+                      title={t("Laboratory Results")}
+                      description={t("Assess selected clinical measurements.")}
                     />
 
                     <ConnectedItem
                       icon={ScanLine}
-                      title="Medical Image Analysis"
-                      description="Explore AI-assisted medical image screening."
+                      title={t("Medical Image Analysis")}
+                      description={t("Explore AI-assisted medical image screening.")}
                     />
 
                     <ConnectedItem
                       icon={ShoppingBag}
-                      title="Online Pharmacy"
-                      description="Compare prices and availability across pharmacies."
+                      title={t("Online Pharmacy")}
+                      description={t("Compare prices and availability across pharmacies.")}
                     />
                   </div>
 
@@ -1159,12 +1176,11 @@ export default function Home() {
 
                       <div>
                         <p className="text-sm font-bold text-secondary">
-                          Designed as one platform
+                          {t("Designed as one platform")}
                         </p>
 
                         <p className="mt-1 text-xs leading-5 text-gray-500">
-                          Move between health tools and pharmacy services
-                          without leaving the ShifAI experience.
+                          {t("Move between health tools and pharmacy services without leaving the ShifAI experience.")}
                         </p>
                       </div>
                     </div>
@@ -1177,21 +1193,18 @@ export default function Home() {
               <div className="order-1 lg:order-2">
                 <Reveal>
                   <p className="text-xs font-bold tracking-[0.16em] text-primary">
-                    CONNECTED CARE
+                    {t("CONNECTED CARE")}
                   </p>
 
                   <h2 className="mt-4 max-w-xl text-4xl font-bold leading-tight tracking-tight text-secondary md:text-5xl">
-                    More than individual tools.
+                    {t("More than individual tools.")}
                     <span className="block text-primary">
-                      A connected digital experience.
+                      {t("A connected digital experience.")}
                     </span>
                   </h2>
 
                   <p className="mt-6 max-w-xl text-base leading-8 text-gray-600">
-                    ShifAI brings health assessments and pharmacy access
-                    into one organized platform, making it easier to find
-                    relevant digital health services and compare prices
-                    for the products you need.
+                    {t("ShifAI brings health assessments and pharmacy access into one organized platform, making it easier to find relevant digital health services and compare prices for the products you need.")}
                   </p>
                 </Reveal>
 
@@ -1199,24 +1212,24 @@ export default function Home() {
                   <Reveal delay={80}>
                     <BenefitRow
                       icon={Brain}
-                      title="AI-assisted health tools"
-                      description="Explore specialized tools for symptoms, laboratory data and medical images."
+                      title={t("AI-assisted health tools")}
+                      description={t("Explore specialized tools for symptoms, laboratory data and medical images.")}
                     />
                   </Reveal>
 
                   <Reveal delay={160}>
                     <BenefitRow
                       icon={ShoppingBag}
-                      title="Integrated online pharmacy"
-                      description="Browse healthcare products and compare prices across participating pharmacies."
+                      title={t("Integrated online pharmacy")}
+                      description={t("Browse healthcare products and compare prices across participating pharmacies.")}
                     />
                   </Reveal>
 
                   <Reveal delay={240}>
                     <BenefitRow
                       icon={ShieldCheck}
-                      title="Responsible health information"
-                      description="Understand the role and limitations of AI-assisted screening tools."
+                      title={t("Responsible health information")}
+                      description={t("Understand the role and limitations of AI-assisted screening tools.")}
                     />
                   </Reveal>
                 </div>
@@ -1229,8 +1242,8 @@ export default function Home() {
                       className="border-gray-300 text-secondary transition-transform hover:-translate-y-0.5 hover:border-primary hover:text-primary"
                     >
                       <Link href="/services">
-                        Explore ShifAI
-                        <ArrowRight className="ml-2 h-4 w-4" />
+                        {t("Explore ShifAI")}
+                        <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
                       </Link>
                     </Button>
                   </div>
@@ -1249,9 +1262,9 @@ export default function Home() {
             <Reveal>
               <SectionHeading
                 dark
-                eyebrow="HOW IT WORKS"
-                title="Healthcare made easier to navigate"
-                description="A simple flow from your information to an understandable result."
+                eyebrow={t("HOW IT WORKS")}
+                title={t("Healthcare made easier to navigate")}
+                description={t("A simple flow from your information to an understandable result.")}
               />
             </Reveal>
 
@@ -1266,7 +1279,7 @@ export default function Home() {
                     className="relative h-full"
                   >
                     {index < steps.length - 1 && (
-                      <div className="pointer-events-none absolute left-[calc(100%-20px)] top-9 hidden h-px w-[40px] bg-white/10 md:block lg:w-[70px]" />
+                      <div className="pointer-events-none absolute start-[calc(100%-20px)] top-9 hidden h-px w-[40px] bg-white/10 md:block lg:w-[70px]" />
                     )}
 
                     <div className="h-full rounded-2xl border border-white/10 bg-white/[0.04] p-7 transition-all duration-300 hover:-translate-y-1 hover:bg-white/[0.07]">
@@ -1309,16 +1322,15 @@ export default function Home() {
                 <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_auto]">
                   <div className="max-w-2xl">
                     <p className="text-xs font-bold tracking-[0.18em] text-white/70">
-                      START WITH SHIFAI
+                      {t("START WITH SHIFAI")}
                     </p>
 
                     <h2 className="mt-4 text-3xl font-bold leading-tight md:text-4xl">
-                      Take the next step toward understanding your health.
+                      {t("Take the next step toward understanding your health.")}
                     </h2>
 
                     <p className="mt-4 max-w-xl leading-7 text-white/80">
-                      Explore an assessment, compare prices in the online
-                      pharmacy, or start discovering what ShifAI can offer.
+                      {t("Explore an assessment, compare prices in the online pharmacy, or start discovering what ShifAI can offer.")}
                     </p>
                   </div>
 
@@ -1329,8 +1341,8 @@ export default function Home() {
                       className="w-full bg-white text-primary transition-transform hover:-translate-y-0.5 hover:bg-gray-100 sm:w-auto lg:w-full"
                     >
                       <Link href="/health-assessments">
-                        Start Assessment
-                        <ArrowRight className="ml-2 h-4 w-4" />
+                        {t("Start Assessment")}
+                        <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
                       </Link>
                     </Button>
 
@@ -1341,8 +1353,8 @@ export default function Home() {
                       className="w-full border-white/30 bg-transparent text-white transition-transform hover:-translate-y-0.5 hover:bg-white hover:text-primary sm:w-auto"
                     >
                       <Link href="/pharmacy">
-                        <ShoppingBag className="mr-2 h-4 w-4" />
-                        Visit Pharmacy
+                        <ShoppingBag className="me-2 h-4 w-4" />
+                        {t("Visit Pharmacy")}
                       </Link>
                     </Button>
                   </div>
@@ -1362,19 +1374,15 @@ export default function Home() {
 
             <div>
               <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-primary">
-                TRUST AND TRANSPARENCY
+                {t("TRUST AND TRANSPARENCY")}
               </p>
 
               <h2 className="text-3xl font-bold leading-tight tracking-tight text-secondary sm:text-4xl">
-                Technology to inform. Professionals to guide care.
+                {t("Technology to inform. Professionals to guide care.")}
               </h2>
 
               <p className="mt-5 text-sm leading-8 text-gray-600">
-                ShifAI is designed to make health information and digital
-                healthcare services easier to access. AI-generated
-                screening outputs can support awareness, but they should
-                never be used alone to make decisions about diagnosis or
-                treatment.
+                {t("ShifAI is designed to make health information and digital healthcare services easier to access. AI-generated screening outputs can support awareness, but they should never be used alone to make decisions about diagnosis or treatment.")}
               </p>
 
               <div className="mt-7 rounded-2xl border border-amber-200 bg-amber-50 p-5">
@@ -1383,15 +1391,11 @@ export default function Home() {
 
                   <div>
                     <h3 className="font-bold text-secondary">
-                      Important medical information
+                      {t("Important medical information")}
                     </h3>
 
                     <p className="mt-2 text-sm leading-7 text-gray-600">
-                      ShifAI is not an emergency service and does not
-                      replace professional medical advice, diagnosis, or
-                      treatment. Do not delay seeking medical attention
-                      because of an AI result. For severe or urgent
-                      symptoms, seek immediate medical care.
+                      {t("ShifAI is not an emergency service and does not replace professional medical advice, diagnosis, or treatment. Do not delay seeking medical attention because of an AI result. For severe or urgent symptoms, seek immediate medical care.")}
                     </p>
                   </div>
                 </div>
@@ -1401,8 +1405,7 @@ export default function Home() {
                 <LockKeyhole className="h-5 w-5 shrink-0 text-primary" />
 
                 <p className="text-xs leading-6 text-gray-600">
-                  Access personal dashboard information by signing in to
-                  your account. Never share your password.
+                  {t("Access personal dashboard information by signing in to your account. Never share your password.")}
                 </p>
               </div>
 
@@ -1410,20 +1413,20 @@ export default function Home() {
                 <div className="rounded-xl border border-gray-200 bg-white p-4">
                   <ShieldCheck className="h-5 w-5 text-primary" />
                   <p className="mt-3 text-xs font-bold text-secondary">
-                    Responsible AI
+                    {t("Responsible AI")}
                   </p>
                   <p className="mt-1 text-[11px] leading-5 text-gray-500">
-                    Screening support, not diagnosis.
+                    {t("Screening support, not diagnosis.")}
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-gray-200 bg-white p-4">
                   <LockKeyhole className="h-5 w-5 text-primary" />
                   <p className="mt-3 text-xs font-bold text-secondary">
-                    Account access
+                    {t("Account access")}
                   </p>
                   <p className="mt-1 text-[11px] leading-5 text-gray-500">
-                    Sign in to access your account.
+                    {t("Sign in to access your account.")}
                   </p>
                 </div>
               </div>
@@ -1434,16 +1437,15 @@ export default function Home() {
             <div>
               <div className="mb-6">
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
-                  NEED TO KNOW
+                  {t("NEED TO KNOW")}
                 </p>
 
                 <h2 className="mt-2 text-2xl font-bold text-secondary sm:text-3xl">
-                  Frequently asked questions
+                  {t("Frequently asked questions")}
                 </h2>
 
                 <p className="mt-3 text-sm leading-7 text-gray-600">
-                  Learn more about ShifAI, its health assessment tools and
-                  pharmacy services.
+                  {t("Learn more about ShifAI, its health assessment tools and pharmacy services.")}
                 </p>
               </div>
 
@@ -1466,7 +1468,7 @@ export default function Home() {
                         onClick={() =>
                           setOpenFaq(isOpen ? null : index)
                         }
-                        className="flex w-full items-center justify-between gap-5 px-5 py-5 text-left"
+                        className="flex w-full items-center justify-between gap-5 px-5 py-5 text-start"
                       >
                         <span className="text-sm font-bold leading-6 text-secondary sm:text-base">
                           {faq.question}
@@ -1513,67 +1515,62 @@ export default function Home() {
               <Logo />
 
               <p className="mt-5 text-sm leading-7 text-gray-400">
-                ShifAI brings AI-assisted health assessments and online
-                pharmacy access together in one digital healthcare
-                experience.
+                {t("ShifAI brings AI-assisted health assessments and online pharmacy access together in one digital healthcare experience.")}
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
                 <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-gray-300">
                   <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                  Responsible healthcare
+                  {t("Responsible healthcare")}
                 </div>
 
                 <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-gray-300">
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  AI-assisted tools
+                  {t("AI-assisted tools")}
                 </div>
               </div>
             </div>
 
             <FooterColumn
-              title="Health"
+              title={t("Health")}
               links={[
-                ["Health Assessments", "/health-assessments"],
-                ["Symptom Checker", "/symptom-checker"],
-                ["X-ray Analysis", "/x-ray"],
-                ["Lab Assessments", "/lab-assessments"],
-                ["Heart Assessment", "/heart-assessment"],
-                ["Diabetes Risk", "/diabetes-prediction"],
+                [t("Health Assessments"), "/health-assessments"],
+                [t("Symptom Checker"), "/symptom-checker"],
+                [t("X-ray Analysis"), "/x-ray"],
+                [t("Lab Assessments"), "/lab-assessments"],
+                [t("Heart Assessment"), "/heart-assessment"],
+                [t("Diabetes Risk"), "/diabetes-prediction"],
               ]}
             />
 
             <FooterColumn
-              title="Pharmacy"
+              title={t("Pharmacy")}
               links={footerPharmacyLinks}
               icon={<ShoppingBag className="h-4 w-4 text-primary" />}
             />
 
             <FooterColumn
-              title="Company"
+              title={t("Company")}
               links={[
-                ["About Us", "/about"],
-                ["Services", "/services"],
-                ["Contact Us", "/contact"],
-                ["Careers", "/careers"],
-                ["Privacy Policy", "/privacy"],
+                [t("About Us"), "/about"],
+                [t("Services"), "/services"],
+                [t("Contact Us"), "/contact"],
+                [t("Careers"), "/careers"],
+                [t("Privacy Policy"), "/privacy"],
               ]}
             />
           </div>
 
           <div className="mt-12 flex flex-col gap-5 border-t border-white/10 pt-7 md:flex-row md:items-center md:justify-between">
             <p className="text-xs text-gray-500">
-              © {new Date().getFullYear()} ShifAI. All rights reserved.
+              © {new Date().getFullYear()} ShifAI. {t("All rights reserved.")}
             </p>
 
-            <div className="max-w-2xl text-left text-[11px] leading-5 text-gray-500 md:text-right">
+            <div className="max-w-2xl text-start text-[11px] leading-5 text-gray-500 md:text-end">
               <strong className="text-gray-400">
-                Medical Disclaimer:
+                {t("Medical Disclaimer:")}
               </strong>{" "}
-              ShifAI's digital health tools are intended to provide
-              informational and AI-assisted assessments and are not a
-              substitute for professional medical advice, diagnosis, or
-              treatment.
+              {t("ShifAI's digital health tools are intended to provide informational and AI-assisted assessments and are not a substitute for professional medical advice, diagnosis, or treatment.")}
             </div>
           </div>
         </div>
@@ -1604,11 +1601,12 @@ function HomeProductRow({
   products: MarketProduct[]
   loading: boolean
 }) {
+  const { language, t } = useLanguage()
   const track = useRef<HTMLDivElement>(null)
 
   const scroll = (direction: number) =>
     track.current?.scrollBy({
-      left: direction * track.current.clientWidth * 0.8,
+      left: (language === "ar" ? -direction : direction) * track.current.clientWidth * 0.8,
       behavior: "smooth",
     })
 
@@ -1630,25 +1628,25 @@ function HomeProductRow({
             className="inline-flex items-center gap-2 text-sm font-bold text-primary"
           >
             {hrefLabel}
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4 rtl:rotate-180" />
           </Link>
 
           <button
             type="button"
-            aria-label="Scroll left"
+            aria-label={t("Scroll left")}
             onClick={() => scroll(-1)}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-secondary hover:border-primary hover:text-primary"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
           </button>
 
           <button
             type="button"
-            aria-label="Scroll right"
+            aria-label={t("Scroll right")}
             onClick={() => scroll(1)}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-secondary hover:border-primary hover:text-primary"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4 rtl:rotate-180" />
           </button>
         </div>
       </div>
@@ -1670,6 +1668,7 @@ function HomeProductRow({
 }
 
 function HomeProductCard({ product }: { product: MarketProduct }) {
+  const { t } = useLanguage()
   const price = product.bestOffer?.price ?? product.minPrice
 
   return (
@@ -1688,7 +1687,7 @@ function HomeProductCard({ product }: { product: MarketProduct }) {
         />
 
         {product.maxDiscount ? (
-          <span className="absolute left-3 top-3 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">
+          <span className="absolute start-3 top-3 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">
             -{Math.round(product.maxDiscount)}%
           </span>
         ) : null}
@@ -1697,8 +1696,8 @@ function HomeProductCard({ product }: { product: MarketProduct }) {
       <div className="flex min-h-0 flex-1 flex-col p-4">
         <p className="truncate text-[10px] font-bold uppercase tracking-wider text-primary">
           {product.category
-            ? friendlyCategory(product.category)
-            : "Healthcare"}
+            ? t(friendlyCategory(product.category))
+            : t("Healthcare")}
         </p>
 
         <h3
@@ -1711,12 +1710,12 @@ function HomeProductCard({ product }: { product: MarketProduct }) {
 
         <div className="mt-auto flex items-end justify-between gap-2">
           <p className="truncate text-base font-bold text-secondary">
-            {price != null ? `${formatEGP(price)} EGP` : "See price"}
+            {price != null ? `${formatEGP(price)} ${t("EGP")}` : t("See price")}
           </p>
 
           <p className="shrink-0 text-[10px] text-gray-500">
             {product.offerCount}{" "}
-            {product.offerCount === 1 ? "pharmacy" : "pharmacies"}
+            {t(product.offerCount === 1 ? "pharmacy" : "pharmacies")}
           </p>
         </div>
       </div>
@@ -1730,6 +1729,7 @@ function HomeProductCard({ product }: { product: MarketProduct }) {
 ========================================================= */
 
 function PriceShowcase({ product }: { product: MarketProduct }) {
+  const { t } = useLanguage()
   const [ref, seen] = useInView<HTMLDivElement>("0px")
 
   const offers = useMemo(
@@ -1757,18 +1757,16 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
         <div className="grid items-center gap-12 lg:grid-cols-[0.85fr_1.15fr]">
           <Reveal>
             <p className="text-xs font-bold tracking-[0.16em] text-primary">
-              SEE THE DIFFERENCE
+              {t("SEE THE DIFFERENCE")}
             </p>
 
             <h2 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-secondary md:text-4xl">
-              Same product.{" "}
-              <span className="text-primary">Different prices.</span>
+              {t("Same product.")}{" "}
+              <span className="text-primary">{t("Different prices.")}</span>
             </h2>
 
             <p className="mt-5 max-w-md leading-8 text-gray-600">
-              Participating pharmacies may offer different prices for the
-              same product. ShifAI brings the available offers together
-              so you can compare them before choosing.
+              {t("Participating pharmacies may offer different prices for the same product. ShifAI brings the available offers together so you can compare them before choosing.")}
             </p>
 
             <Button
@@ -1777,8 +1775,8 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
               className="mt-7 bg-primary text-white shadow-lg shadow-primary/15 transition-transform hover:-translate-y-0.5 hover:bg-primary/90"
             >
               <Link href={productHref(product)}>
-                Compare all {product.offerCount} pharmacies
-                <ArrowRight className="ml-2 h-4 w-4" />
+                {t("Compare all {n} pharmacies", { n: product.offerCount })}
+                <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
               </Link>
             </Button>
           </Reveal>
@@ -1801,8 +1799,8 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
                     {product.category
-                      ? friendlyCategory(product.category)
-                      : "Healthcare"}
+                      ? t(friendlyCategory(product.category))
+                      : t("Healthcare")}
                   </p>
 
                   <h3 className="mt-1 truncate text-lg font-bold text-secondary">
@@ -1810,7 +1808,7 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
                   </h3>
 
                   <p className="text-xs text-gray-500">
-                    Price at {product.offerCount} pharmacies
+                    {t("Price at {n} pharmacies", { n: product.offerCount })}
                   </p>
                 </div>
               </div>
@@ -1831,7 +1829,7 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
 
                           {index === 0 && (
                             <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                              Lowest
+                              {t("Lowest")}
                             </span>
                           )}
                         </span>
@@ -1842,7 +1840,7 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
                             : "text-secondary"
                             }`}
                         >
-                          {formatEGP(price)} EGP
+                          {formatEGP(price)} {t("EGP")}
                         </span>
                       </div>
 
@@ -1867,16 +1865,14 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
                 <Tag className="h-5 w-5 shrink-0 text-emerald-600" />
 
                 <p className="text-sm font-semibold text-emerald-800">
-                  Choosing the lowest price saves up to{" "}
-                  {formatEGP(save)} EGP
+                  {t("Choosing the lowest price saves up to")}{" "}
+                  {formatEGP(save)} {t("EGP")}
                   {pct >= 1 ? ` (${pct}%)` : ""}.
                 </p>
               </div>
 
               <p className="mt-3 text-[11px] leading-5 text-gray-400">
-                Prices reflect the latest information received from each
-                pharmacy. Confirm current price and availability with the
-                pharmacy.
+                {t("Prices reflect the latest information received from each pharmacy. Confirm current price and availability with the pharmacy.")}
               </p>
             </div>
           </Reveal>

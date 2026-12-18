@@ -14,10 +14,19 @@ const TTL_MS = 60_000
 const STALE_MS = 10 * 60_000
 const MAX_CACHE = 300
 const MAX_CONCURRENT = 6
+const MAX_LOW_CONCURRENT = 3 // background work can never starve visible work
 const MAX_UPSTREAM_LIMIT = 100
+const REQUEST_TIMEOUT_MS = 8_000
+const FANOUT_SOFT_DEADLINE_MS = 2_000 // show what we have if one pharmacy is slow
+const VERIFY_MAX_PAGES = 3 // per pharmacy, per category (was up to 500, sequential)
+const VERIFY_PARALLEL = 3
 
 const PHARMACY_STORE_KEY = "mc_pharmacies_v1"
 const PHARMACY_STORE_TTL = 24 * 3600 * 1000
+const VERDICT_STORE_KEY = "mc_cat_stock_v1"
+const VERDICT_TTL = 30 * 60_000
+
+export type Priority = "high" | "low"
 
 /* ---------- errors ---------- */
 
@@ -37,65 +46,44 @@ export function isAbortError(e: unknown) {
 
 /* ---------- cache ---------- */
 
-type CacheEntry = {
-    exp: number
-    stale: number
-    data: unknown
-}
+type CacheEntry = { exp: number; stale: number; data: unknown }
 
 const cache = new Map<string, CacheEntry>()
 const inflight = new Map<string, Promise<unknown>>()
 const pharmacyRegistry = new Map<string, string>()
 
-// Prevent requests started before invalidation from repopulating the cache.
 let cacheVersion = 0
 
-/**
- * Clears cached API responses.
- *
- * Existing network requests are not cancelled, but their results
- * cannot repopulate the cache after invalidation.
- */
 export function invalidateApiCache() {
     cacheVersion++
     cache.clear()
     inflight.clear()
+    verdicts.clear()
+    try {
+        if (typeof window !== "undefined") localStorage.removeItem(VERDICT_STORE_KEY)
+    } catch {
+        /* storage unavailable */
+    }
 }
 
 /* ---------- query strings ---------- */
 
-function qs(
-    values: Record<string, string | number | boolean | undefined | null>
-) {
+function qs(values: Record<string, string | number | boolean | undefined | null>) {
     const p = new URLSearchParams()
-
     for (const [k, v] of Object.entries(values)) {
-        if (
-            v !== undefined &&
-            v !== null &&
-            v !== "" &&
-            v !== false
-        ) {
-            p.set(k, String(v))
-        }
+        if (v !== undefined && v !== null && v !== "" && v !== false) p.set(k, String(v))
     }
-
     const s = p.toString()
     return s ? `?${s}` : ""
 }
 
 /* ---------- abort handling ---------- */
 
-function withSignal<T>(
-    p: Promise<T>,
-    signal?: AbortSignal
-): Promise<T> {
+function withSignal<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
     if (!signal) return p
 
     return new Promise<T>((resolve, reject) => {
-        const onAbort = () => {
-            reject(new DOMException("Aborted", "AbortError"))
-        }
+        const onAbort = () => reject(new DOMException("Aborted", "AbortError"))
 
         if (signal.aborted) {
             onAbort()
@@ -117,51 +105,63 @@ function withSignal<T>(
     })
 }
 
-/* ---------- concurrency limiter ---------- */
+/* ---------- priority concurrency limiter ---------- */
+/* Visible requests ("high") always jump ahead of background work ("low"). */
 
-let active = 0
+let activeHigh = 0
+let activeLow = 0
+const queueHigh: Array<() => void> = []
+const queueLow: Array<() => void> = []
 
-const waiting: Array<() => void> = []
-
-async function acquire() {
-    if (active < MAX_CONCURRENT) {
-        active++
-        return
+function pump() {
+    while (activeHigh + activeLow < MAX_CONCURRENT) {
+        if (queueHigh.length) {
+            activeHigh++
+            queueHigh.shift()!()
+        } else if (queueLow.length && activeLow < MAX_LOW_CONCURRENT) {
+            activeLow++
+            queueLow.shift()!()
+        } else {
+            return
+        }
     }
+}
 
-    await new Promise<void>((resolve) => {
-        waiting.push(resolve)
+function acquire(priority: Priority) {
+    return new Promise<void>((resolve) => {
+        ; (priority === "high" ? queueHigh : queueLow).push(resolve)
+        pump()
     })
 }
 
-function release() {
-    const next = waiting.shift()
-
-    if (next) {
-        // Transfer the active slot to the next waiting request.
-        next()
-    } else {
-        active--
-    }
+function release(priority: Priority) {
+    if (priority === "high") activeHigh--
+    else activeLow--
+    pump()
 }
 
 /* ---------- network requests ---------- */
 
-const sleep = (ms: number) =>
-    new Promise((resolve) => setTimeout(resolve, ms))
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function request(url: string): Promise<unknown> {
-    await acquire()
+async function request(url: string, priority: Priority): Promise<unknown> {
+    await acquire(priority)
 
     try {
         for (let attempt = 0; ; attempt++) {
-            try {
-                const response = await fetch(url, {
-                    cache: "no-store",
-                })
+            // Hard timeout: a hanging request must never freeze the UI.
+            const ctrl = new AbortController()
+            const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS)
 
-                if (response.ok) {
-                    return await response.json()
+            try {
+                const response = await fetch(url, { cache: "no-store", signal: ctrl.signal })
+
+                if (response.ok) return await response.json()
+
+                // One fast retry for transient gateway errors.
+                if ([502, 503, 504].includes(response.status) && attempt < 1) {
+                    await sleep(300)
+                    continue
                 }
 
                 throw new ApiError(
@@ -173,16 +173,11 @@ async function request(url: string): Promise<unknown> {
                             : `The catalogue request failed (HTTP ${response.status}).`
                 )
             } catch (e) {
-                if (e instanceof ApiError) {
-                    throw e
-                }
+                if (e instanceof ApiError) throw e
 
-                if (isAbortError(e)) {
-                    throw e
-                }
-
+                // Network error or our own timeout: retry once, quickly.
                 if (attempt < 1) {
-                    await sleep(800)
+                    await sleep(300)
                     continue
                 }
 
@@ -190,438 +185,250 @@ async function request(url: string): Promise<unknown> {
                     503,
                     "Could not reach the pharmacy catalogue. Check your connection and try again."
                 )
+            } finally {
+                clearTimeout(timer)
             }
         }
     } finally {
-        release()
+        release(priority)
     }
 }
 
 /* ---------- cached request ---------- */
 
-/**
- * Starts a network request only when one is not already running.
- */
-function startRequest(
-    url: string
-): Promise<unknown> {
+function startRequest(url: string, priority: Priority): Promise<unknown> {
     const existing = inflight.get(url)
-
-    if (existing) {
-        return existing
-    }
+    if (existing) return existing
 
     const version = cacheVersion
 
-    const p: Promise<unknown> = request(url)
+    const p: Promise<unknown> = request(url, priority)
         .then((data) => {
-            // Do not cache results from requests started before invalidation.
             if (version === cacheVersion) {
                 if (cache.size >= MAX_CACHE) {
                     const oldest = cache.keys().next().value
-
-                    if (oldest !== undefined) {
-                        cache.delete(oldest)
-                    }
+                    if (oldest !== undefined) cache.delete(oldest)
                 }
 
                 const now = Date.now()
-
-                cache.set(url, {
-                    exp: now + TTL_MS,
-                    stale: now + STALE_MS,
-                    data,
-                })
+                cache.delete(url) // re-insert so eviction order is LRU-ish
+                cache.set(url, { exp: now + TTL_MS, stale: now + STALE_MS, data })
             }
-
             return data
         })
         .catch((error) => {
             const hit = cache.get(url)
-
-            // Keep previously loaded data if the API temporarily fails.
-            if (hit && hit.stale > Date.now()) {
-                return hit.data
-            }
-
+            if (hit && hit.stale > Date.now()) return hit.data
             throw error
         })
         .finally(() => {
-            // An older request must not delete a newer in-flight request.
-            if (inflight.get(url) === p) {
-                inflight.delete(url)
-            }
+            if (inflight.get(url) === p) inflight.delete(url)
         })
 
     inflight.set(url, p)
-
     return p
 }
 
 /**
- * GET with:
- * - TTL caching
- * - stale-while-revalidate
- * - in-flight deduplication
- * - stale-on-error fallback
+ * GET with TTL cache, stale-while-revalidate, in-flight dedupe, stale-on-error.
  */
 async function getJson<T>(
     url: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    priority: Priority = "high"
 ): Promise<T> {
-    if (signal?.aborted) {
-        throw new DOMException("Aborted", "AbortError")
-    }
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError")
 
     const now = Date.now()
     const hit = cache.get(url)
 
-    // Fresh cache: return immediately.
-    if (hit && hit.exp > now) {
-        return hit.data as T
-    }
+    if (hit && hit.exp > now) return hit.data as T
 
-    // Expired but still usable cache:
-    // return immediately and refresh in the background.
     if (hit && hit.stale > now) {
-        void startRequest(url).catch(() => {
-            // Keep stale data if background refresh fails.
+        void startRequest(url, "low").catch(() => {
+            /* keep stale data if background refresh fails */
         })
-
         return hit.data as T
     }
 
-    // No usable cached data: wait for the network request.
-    const result = await withSignal(
-        startRequest(url) as Promise<T>,
-        signal
-    )
+    return withSignal(startRequest(url, priority) as Promise<T>, signal)
+}
 
-    return result
+/** Warm the cache without ever blocking visible requests. */
+function prefetch(url: string) {
+    const hit = cache.get(url)
+    if (hit && hit.exp > Date.now()) return
+    void startRequest(url, "low").catch(() => { })
 }
 
 /* ---------- response parsing ---------- */
 
-function unwrapList<T>(
-    raw: unknown
-): { items: T[]; total: number } {
-    if (Array.isArray(raw)) {
-        return {
-            items: raw as T[],
-            total: raw.length,
-        }
-    }
+function unwrapList<T>(raw: unknown): { items: T[]; total: number } {
+    if (Array.isArray(raw)) return { items: raw as T[], total: raw.length }
 
     const r = (raw ?? {}) as Record<string, unknown>
-
-    const found = [
-        r.items,
-        r.data,
-        r.results,
-    ].find(Array.isArray) as T[] | undefined
-
+    const found = [r.items, r.data, r.results].find(Array.isArray) as T[] | undefined
     const items = found ?? []
 
-    return {
-        items,
-        total:
-            typeof r.total === "number"
-                ? r.total
-                : items.length,
-    }
+    return { items, total: typeof r.total === "number" ? r.total : items.length }
 }
 
-/**
- * Extract pagination metadata while distinguishing
- * a real backend total from a fallback total.
- */
-function unwrapPage<T>(
-    raw: unknown
-): {
-    items: T[]
-    total: number
-    hasTotal: boolean
-} {
+function unwrapPage<T>(raw: unknown): { items: T[]; total: number; hasTotal: boolean } {
     if (Array.isArray(raw)) {
-        return {
-            items: raw as T[],
-            total: raw.length,
-            hasTotal: false,
-        }
+        return { items: raw as T[], total: raw.length, hasTotal: false }
     }
 
     const r = (raw ?? {}) as Record<string, unknown>
-
-    const found = [
-        r.items,
-        r.data,
-        r.results,
-    ].find(Array.isArray) as T[] | undefined
-
+    const found = [r.items, r.data, r.results].find(Array.isArray) as T[] | undefined
     const items = found ?? []
     const hasTotal = typeof r.total === "number"
 
-    return {
-        items,
-        total: hasTotal
-            ? (r.total as number)
-            : items.length,
-        hasTotal,
-    }
+    return { items, total: hasTotal ? (r.total as number) : items.length, hasTotal }
 }
 
 /* ---------- pharmacy registry ---------- */
+/* Hydrated synchronously from localStorage/env: discovery never costs a network round trip. */
 
-let discoveryComplete = false
-let discovering: Promise<void> | null = null
+let hydrated = false
+
+function hydrateRegistry() {
+    if (hydrated) return
+    hydrated = true
+
+    try {
+        if (typeof window !== "undefined") {
+            const stored = JSON.parse(
+                localStorage.getItem(PHARMACY_STORE_KEY) ?? "null"
+            ) as { ts: number; list: PharmacyRef[] } | null
+
+            if (stored && Date.now() - stored.ts < PHARMACY_STORE_TTL) {
+                stored.list.forEach((p) => pharmacyRegistry.set(String(p.id), p.name))
+            }
+        }
+    } catch {
+        /* ignore invalid storage */
+    }
+
+    for (const id of (process.env.NEXT_PUBLIC_PHARMACY_IDS ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)) {
+        if (!pharmacyRegistry.has(id)) pharmacyRegistry.set(id, id)
+    }
+}
 
 function persistPharmacies() {
     try {
-        if (typeof window === "undefined") return
-
+        if (typeof window === "undefined" || pharmacyRegistry.size === 0) return
         localStorage.setItem(
             PHARMACY_STORE_KEY,
             JSON.stringify({
                 ts: Date.now(),
-                list: Array.from(
-                    pharmacyRegistry,
-                    ([id, name]) => ({ id, name })
-                ),
+                list: Array.from(pharmacyRegistry, ([id, name]) => ({ id, name })),
             })
         )
     } catch {
-        // Storage unavailable.
+        /* storage unavailable */
     }
 }
 
-export function registerPharmacies(
-    items: ApiProduct[]
-) {
+export function registerPharmacies(items: ApiProduct[]) {
+    hydrateRegistry()
     let changed = false
 
     for (const product of items) {
-        if (
-            product.pharmacy_id != null &&
-            product.pharmacy_name
-        ) {
+        if (product.pharmacy_id != null && product.pharmacy_name) {
             const id = String(product.pharmacy_id)
-
-            if (
-                pharmacyRegistry.get(id) !==
-                product.pharmacy_name
-            ) {
-                pharmacyRegistry.set(
-                    id,
-                    product.pharmacy_name
-                )
-
+            if (pharmacyRegistry.get(id) !== product.pharmacy_name) {
+                pharmacyRegistry.set(id, product.pharmacy_name)
                 changed = true
             }
         }
     }
 
-    if (changed && discoveryComplete) {
-        persistPharmacies()
-    }
+    if (changed) persistPharmacies()
 }
 
 export function getKnownPharmacies(): PharmacyRef[] {
-    return Array.from(
-        pharmacyRegistry,
-        ([id, name]) => ({ id, name })
-    ).sort((a, b) => a.name.localeCompare(b.name))
+    hydrateRegistry()
+    return Array.from(pharmacyRegistry, ([id, name]) => ({ id, name })).sort((a, b) =>
+        a.name.localeCompare(b.name)
+    )
 }
 
 /**
- * Pharmacy discovery sources:
- * 1. NEXT_PUBLIC_PHARMACY_IDS
- * 2. 24-hour localStorage registry
- * 3. One sample product request
+ * No longer blocks on a sample request. If nothing is known yet, callers fall back
+ * to a single unfiltered request, which registers the pharmacies as a side effect.
  */
-export async function discoverPharmacies(
-    signal?: AbortSignal
-): Promise<PharmacyRef[]> {
-    if (!discoveryComplete) {
-        if (!discovering) {
-            discovering = (async () => {
-                try {
-                    if (typeof window !== "undefined") {
-                        const stored = JSON.parse(
-                            localStorage.getItem(
-                                PHARMACY_STORE_KEY
-                            ) ?? "null"
-                        ) as
-                            | {
-                                ts: number
-                                list: PharmacyRef[]
-                            }
-                            | null
-
-                        if (
-                            stored &&
-                            Date.now() - stored.ts <
-                            PHARMACY_STORE_TTL
-                        ) {
-                            stored.list.forEach((p) => {
-                                pharmacyRegistry.set(
-                                    String(p.id),
-                                    p.name
-                                )
-                            })
-                        }
-                    }
-                } catch {
-                    // Ignore invalid or unavailable storage.
-                }
-
-                const configuredIds = (
-                    process.env.NEXT_PUBLIC_PHARMACY_IDS ?? ""
-                )
-                    .split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean)
-
-                for (const id of configuredIds) {
-                    if (!pharmacyRegistry.has(id)) {
-                        pharmacyRegistry.set(id, id)
-                    }
-                }
-
-                if (pharmacyRegistry.size === 0) {
-                    await rawProducts({
-                        limit: 60,
-                        offset: 0,
-                    })
-                }
-
-                discoveryComplete =
-                    pharmacyRegistry.size > 0
-
-                if (discoveryComplete) {
-                    persistPharmacies()
-                }
-            })().finally(() => {
-                discovering = null
-            })
-        }
-
-        await withSignal(discovering, signal)
-    }
-
+export async function discoverPharmacies(_signal?: AbortSignal): Promise<PharmacyRef[]> {
     return getKnownPharmacies()
 }
 
 /* ---------- raw paginated fetcher ---------- */
 
 /**
- * The backend enforces limit <= 100.
- * Larger frontend requests are split into safe chunks.
+ * Backend enforces limit <= 100. Larger requests are split into chunks
+ * that are fetched IN PARALLEL (previously sequential).
  */
 async function rawPaginatedList<T>(
     endpoint: string,
     params: ProductParams | DiscountParams,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    priority: Priority = "high"
 ): Promise<ListResponse<T>> {
-    const requestedLimit = Math.max(
-        1,
-        Math.floor(params.limit ?? 24)
-    )
+    const requestedLimit = Math.max(1, Math.floor(params.limit ?? 24))
+    const initialOffset = Math.max(0, Math.floor(params.offset ?? 0))
 
-    const initialOffset = Math.max(
-        0,
-        Math.floor(params.offset ?? 0)
+    const chunks: Array<{ limit: number; offset: number }> = []
+    for (let c = 0; c < requestedLimit; c += MAX_UPSTREAM_LIMIT) {
+        chunks.push({
+            limit: Math.min(MAX_UPSTREAM_LIMIT, requestedLimit - c),
+            offset: initialOffset + c,
+        })
+    }
+
+    const pages = await Promise.all(
+        chunks.map((chunk) =>
+            getJson<unknown>(
+                `${endpoint}${qs({ ...params, ...chunk })}`,
+                signal,
+                priority
+            ).then((raw) => unwrapPage<T>(raw))
+        )
     )
 
     const items: T[] = []
-
     let total = 0
     let hasTotal = false
-    let consumed = 0
 
-    while (consumed < requestedLimit) {
-        if (signal?.aborted) {
-            throw new DOMException(
-                "Aborted",
-                "AbortError"
-            )
+    for (let i = 0; i < pages.length; i++) {
+        const page = pages[i]
+
+        if (i === 0 || page.hasTotal) {
+            if (i === 0 || page.hasTotal) total = page.total
+            hasTotal = hasTotal || page.hasTotal
         }
 
-        const chunkLimit = Math.min(
-            MAX_UPSTREAM_LIMIT,
-            requestedLimit - consumed
-        )
+        items.push(...page.items)
 
-        const chunkOffset = initialOffset + consumed
-
-        const raw = await getJson<unknown>(
-            `${endpoint}${qs({
-                ...params,
-                limit: chunkLimit,
-                offset: chunkOffset,
-            })}`,
-            signal
-        )
-
-        const result = unwrapPage<T>(raw)
-
-        if (consumed === 0) {
-            total = result.total
-            hasTotal = result.hasTotal
-        } else if (result.hasTotal) {
-            total = result.total
-            hasTotal = true
-        }
-
-        items.push(...result.items)
-
-        consumed += result.items.length
-
-        // Stop if the backend returned a partial chunk.
-        if (result.items.length < chunkLimit) {
-            break
-        }
-
-        // Stop if the backend confirms the end of the list.
-        if (
-            hasTotal &&
-            initialOffset + consumed >= total
-        ) {
-            break
-        }
-
-        if (result.items.length === 0) {
-            break
-        }
+        // A short chunk means the list ended here; ignore anything after it.
+        if (page.items.length < chunks[i].limit) break
     }
 
     const done = hasTotal
         ? initialOffset + items.length >= total
         : items.length < requestedLimit
 
-    return {
-        items,
-        total,
-        done,
-    }
+    return { items, total: hasTotal ? total : items.length, done }
 }
 
 /* ---------- stock filter ---------- */
 
-/**
- * Keeps only listings with a stock quantity above zero,
- * whatever their availability status says.
- * available_packs is used first, quantity_packs when it is missing.
- */
-function withStockCount(
-    result: ListResponse<ApiProduct>
-): ListResponse<ApiProduct> {
+function withStockCount(result: ListResponse<ApiProduct>): ListResponse<ApiProduct> {
     return {
         ...result,
         items: result.items.filter((item) => {
-            const packs =
-                toNumber(item.available_packs) ??
-                toNumber(item.quantity_packs)
-
+            const packs = toNumber(item.available_packs) ?? toNumber(item.quantity_packs)
             return packs !== null && packs > 0
         }),
     }
@@ -631,16 +438,16 @@ function withStockCount(
 
 async function rawProducts(
     params: ProductParams,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    priority: Priority = "high"
 ): Promise<ListResponse<ApiProduct>> {
     const result = await rawPaginatedList<ApiProduct>(
         "/api/pharmacy/products",
         params,
-        signal
+        signal,
+        priority
     )
-
     registerPharmacies(result.items)
-
     return withStockCount(result)
 }
 
@@ -648,14 +455,8 @@ async function rawDiscounts(
     params: DiscountParams,
     signal?: AbortSignal
 ): Promise<ListResponse<ApiProduct>> {
-    const result = await rawPaginatedList<ApiProduct>(
-        "/api/pharmacy/discounts",
-        params,
-        signal
-    )
-
+    const result = await rawPaginatedList<ApiProduct>("/api/pharmacy/discounts", params, signal)
     registerPharmacies(result.items)
-
     return withStockCount(result)
 }
 
@@ -664,345 +465,399 @@ async function rawCategories(
     signal?: AbortSignal
 ): Promise<ApiCategory[]> {
     const raw = await getJson<unknown>(
-        `/api/pharmacy/categories${qs({
-            pharmacy_id: pharmacyId,
-        })}`,
+        `/api/pharmacy/categories${qs({ pharmacy_id: pharmacyId })}`,
         signal
     )
-
     return unwrapList<ApiCategory>(raw).items
 }
 
-/* ---------- empty categories ---------- */
+/* ---------- gather: progressive results with a soft deadline ---------- */
 
-/** True as soon as one product with stock is found in the category. */
-async function categoryHasStock(
-    categoryKey: string,
-    pharmacyIds: Array<string | undefined>,
-    signal?: AbortSignal
-): Promise<boolean> {
-    for (const pharmacyId of pharmacyIds) {
-        let done = false
+type Gathered<T> = { results: Array<T | undefined>; complete: boolean }
 
-        for (let page = 0; !done; page++) {
-            const result = await rawProducts(
-                {
-                    category_key: categoryKey,
-                    pharmacy_id: pharmacyId,
-                    limit: MAX_UPSTREAM_LIMIT,
-                    offset: page * MAX_UPSTREAM_LIMIT,
+/**
+ * Resolves when every task settled, OR when `softMs` passed and at least one
+ * succeeded (slow stragglers keep running and still fill the cache).
+ * `onEach` fires every time another task succeeds, enabling progressive paint.
+ */
+function gather<T>(
+    tasks: Promise<T>[],
+    softMs: number,
+    signal?: AbortSignal,
+    onEach?: (results: Array<T | undefined>) => void
+): Promise<Gathered<T>> {
+    return new Promise((resolve, reject) => {
+        const results: Array<T | undefined> = new Array(tasks.length).fill(undefined)
+        let settled = 0
+        let okCount = 0
+        let finished = false
+        let error: unknown
+        let timer: ReturnType<typeof setTimeout> | undefined
+
+        const cleanup = () => {
+            if (timer) clearTimeout(timer)
+            signal?.removeEventListener("abort", onAbort)
+        }
+
+        const onAbort = () => {
+            if (finished) return
+            finished = true
+            cleanup()
+            reject(new DOMException("Aborted", "AbortError"))
+        }
+
+        const finish = (complete: boolean) => {
+            if (finished) return
+            finished = true
+            cleanup()
+            if (okCount === 0) {
+                reject(error ?? new ApiError(503, "No pharmacy catalogue is currently available."))
+                return
+            }
+            resolve({ results, complete })
+        }
+
+        if (signal?.aborted) {
+            onAbort()
+            return
+        }
+        signal?.addEventListener("abort", onAbort, { once: true })
+
+        timer = setTimeout(() => {
+            if (okCount > 0) finish(false)
+        }, softMs)
+
+        tasks.forEach((task, i) =>
+            task.then(
+                (value) => {
+                    results[i] = value
+                    okCount++
+                    settled++
+                    if (finished) return
+                    if (settled === tasks.length) finish(true)
+                    else onEach?.(results)
                 },
-                signal
+                (e) => {
+                    if (!isAbortError(e)) error = e
+                    settled++
+                    if (!finished && settled === tasks.length) finish(true)
+                }
             )
+        )
+    })
+}
 
-            if (result.items.length > 0) return true
+/* ---------- category stock verdicts (quiet background cleanup) ---------- */
 
-            done = result.done || page >= 499
+type Verdict = { has: boolean; ts: number }
+const verdicts = new Map<string, Verdict>()
+let verdictsLoaded = false
+
+function loadVerdicts() {
+    if (verdictsLoaded) return
+    verdictsLoaded = true
+    try {
+        if (typeof window === "undefined") return
+        const stored = JSON.parse(localStorage.getItem(VERDICT_STORE_KEY) ?? "null") as
+            | Record<string, Verdict>
+            | null
+        if (stored) {
+            const now = Date.now()
+            for (const [k, v] of Object.entries(stored)) {
+                if (now - v.ts < VERDICT_TTL) verdicts.set(k, v)
+            }
+        }
+    } catch {
+        /* ignore */
+    }
+}
+
+function saveVerdicts() {
+    try {
+        if (typeof window === "undefined") return
+        localStorage.setItem(VERDICT_STORE_KEY, JSON.stringify(Object.fromEntries(verdicts)))
+    } catch {
+        /* ignore */
+    }
+}
+
+const categoryKeyOf = (c: ApiCategory) =>
+    String(c.category_key ?? c.name ?? c.name_ar ?? "")
+
+const verdictKey = (scope: string, key: string) => `${scope}::${key}`
+
+function readVerdict(scope: string, key: string): boolean | undefined {
+    const v = verdicts.get(verdictKey(scope, key))
+    return v && Date.now() - v.ts < VERDICT_TTL ? v.has : undefined
+}
+
+/** Cheap checks first: a category is only dropped when we KNOW it is empty. */
+function applyVerdicts(categories: ApiCategory[], scope: string): ApiCategory[] {
+    return categories.filter((c) => {
+        const key = categoryKeyOf(c)
+        if (!key) return false
+        if (c.product_count === 0) return false
+        return readVerdict(scope, key) !== false
+    })
+}
+
+/** True as soon as ONE pharmacy has a stocked product. Checks pharmacies in parallel. */
+function categoryHasStock(
+    categoryKey: string,
+    pharmacyIds: Array<string | undefined>
+): Promise<boolean> {
+    return new Promise<boolean>((resolve, reject) => {
+        let left = pharmacyIds.length
+        if (left === 0) return resolve(true)
+
+        pharmacyIds.forEach(async (pharmacyId) => {
+            try {
+                for (let page = 0; page < VERIFY_MAX_PAGES; page++) {
+                    const r = await rawProducts(
+                        {
+                            category_key: categoryKey,
+                            pharmacy_id: pharmacyId,
+                            limit: MAX_UPSTREAM_LIMIT,
+                            offset: page * MAX_UPSTREAM_LIMIT,
+                        },
+                        undefined,
+                        "low"
+                    )
+                    if (r.items.length > 0) return resolve(true)
+                    if (r.done) break
+                    // Ran out of pages while unsure: keep the category visible.
+                    if (page === VERIFY_MAX_PAGES - 1) return resolve(true)
+                }
+                if (--left === 0) resolve(false)
+            } catch (e) {
+                reject(e)
+            }
+        })
+    })
+}
+
+/** Verifies unknown categories in the background. Resolves true if anything was removed. */
+async function verifyInBackground(
+    categories: ApiCategory[],
+    scope: string,
+    pharmacyIds: Array<string | undefined>
+): Promise<boolean> {
+    const todo = categories.filter((c) => {
+        const key = categoryKeyOf(c)
+        return key && readVerdict(scope, key) === undefined
+    })
+
+    let removed = false
+    let cursor = 0
+
+    const worker = async () => {
+        while (cursor < todo.length) {
+            const category = todo[cursor++]
+            const key = categoryKeyOf(category)
+            try {
+                const has = await categoryHasStock(key, pharmacyIds)
+                verdicts.set(verdictKey(scope, key), { has, ts: Date.now() })
+                if (!has) removed = true
+            } catch {
+                /* failed check: leave the category visible, try again next time */
+            }
         }
     }
 
-    return false
-}
-
-/** Removes categories that currently have no product in stock. */
-async function onlyStockedCategories(
-    categories: ApiCategory[],
-    pharmacyIds: Array<string | undefined>,
-    signal?: AbortSignal
-): Promise<ApiCategory[]> {
-    const keep = await Promise.all(
-        categories.map(async (category) => {
-            const key = String(
-                category.category_key ??
-                category.name ??
-                category.name_ar ??
-                ""
-            )
-
-            if (!key) return false
-
-            try {
-                return await categoryHasStock(key, pharmacyIds, signal)
-            } catch (error) {
-                if (isAbortError(error)) throw error
-
-                // If the check fails, keep the category visible.
-                return true
-            }
-        })
-    )
-
-    return categories.filter((_, index) => keep[index])
+    await Promise.all(Array.from({ length: VERIFY_PARALLEL }, worker))
+    saveVerdicts()
+    return removed
 }
 
 /* ---------- cross-pharmacy fan-out ---------- */
 
+export type PartialHandler = (partial: ListResponse<ApiProduct>) => void
+
 /**
- * Queries pharmacies independently and merges their results.
- *
- * Each pharmacy receives a smaller page request.
- * Results are interleaved to avoid one pharmacy dominating.
+ * Queries pharmacies in parallel. Results are delivered PROGRESSIVELY via onPartial,
+ * and the returned promise resolves early (soft deadline) if one pharmacy is slow.
  */
 async function fanOut(
     params: ProductParams,
-    raw: (
-        p: ProductParams,
-        s?: AbortSignal
-    ) => Promise<ListResponse<ApiProduct>>,
-    signal?: AbortSignal
+    raw: (p: ProductParams, s?: AbortSignal) => Promise<ListResponse<ApiProduct>>,
+    signal?: AbortSignal,
+    onPartial?: PartialHandler
 ): Promise<ListResponse<ApiProduct>> {
-    const pharmacies = await discoverPharmacies(signal)
+    const pharmacies = getKnownPharmacies()
 
-    if (pharmacies.length === 0) {
-        return raw(params, signal)
-    }
+    // Nothing known yet: one plain request now (it also teaches us the pharmacies).
+    if (pharmacies.length === 0) return raw(params, signal)
 
-    const limit = Math.max(
-        1,
-        Math.floor(params.limit ?? 24)
-    )
-
-    const offset = Math.max(
-        0,
-        Math.floor(params.offset ?? 0)
-    )
-
+    const limit = Math.max(1, Math.floor(params.limit ?? 24))
+    const offset = Math.max(0, Math.floor(params.offset ?? 0))
     const page = Math.floor(offset / limit)
+    const per = Math.max(1, Math.ceil(limit / pharmacies.length))
 
-    const per = Math.max(
-        1,
-        Math.ceil(limit / pharmacies.length)
-    )
+    const build = (
+        results: Array<ListResponse<ApiProduct> | undefined>,
+        complete: boolean
+    ): ListResponse<ApiProduct> => {
+        const ok = results.filter((r): r is ListResponse<ApiProduct> => !!r)
+        const merged: ApiProduct[] = []
+        const longest = Math.max(0, ...ok.map((r) => r.items.length))
 
-    const settled = await Promise.allSettled(
-        pharmacies.map((pharmacy) =>
-            raw(
-                {
-                    ...params,
-                    pharmacy_id: pharmacy.id,
-                    limit: per,
-                    offset: page * per,
-                },
-                signal
-            )
-        )
-    )
-
-    const ok = settled
-        .filter(
-            (
-                result
-            ): result is PromiseFulfilledResult<
-                ListResponse<ApiProduct>
-            > => result.status === "fulfilled"
-        )
-        .map((result) => result.value)
-
-    if (ok.length === 0) {
-        const failed = settled.find(
-            (result) => result.status === "rejected"
-        ) as PromiseRejectedResult | undefined
-
-        throw failed?.reason ??
-        new ApiError(
-            503,
-            "No pharmacy catalogue is currently available."
-        )
-    }
-
-    // Interleave pharmacy results.
-    const merged: ApiProduct[] = []
-
-    const longest = Math.max(
-        0,
-        ...ok.map((result) => result.items.length)
-    )
-
-    for (let i = 0; i < longest; i++) {
-        for (const result of ok) {
-            const product = result.items[i]
-
-            if (product) {
-                merged.push(product)
+        for (let i = 0; i < longest; i++) {
+            for (const r of ok) {
+                const product = r.items[i]
+                if (product) merged.push(product)
             }
+        }
+
+        return {
+            items: merged.slice(0, limit),
+            total: ok.reduce((sum, r) => sum + r.total, 0),
+            done: complete ? merged.length === 0 || ok.every((r) => r.done) : false,
         }
     }
 
-    // Respect the requested frontend page size.
-    const items = merged.slice(0, limit)
+    const tasks = pharmacies.map((pharmacy) =>
+        raw(
+            { ...params, pharmacy_id: pharmacy.id, limit: per, offset: page * per },
+            signal
+        )
+    )
 
-    return {
-        items,
-        total: ok.reduce(
-            (sum, result) => sum + result.total,
-            0
-        ),
-        done:
-            merged.length === 0 ||
-            ok.every((result) => result.done),
-    }
+    const { results, complete } = await gather(
+        tasks,
+        FANOUT_SOFT_DEADLINE_MS,
+        signal,
+        onPartial ? (r) => onPartial(build(r, false)) : undefined
+    )
+
+    return build(results, complete)
 }
 
 /* ---------- public product API ---------- */
 
 export function fetchProducts(
     params: ProductParams,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    onPartial?: PartialHandler,
+    priority: Priority = "high"
 ) {
-    if (params.pharmacy_id) {
-        return rawProducts(params, signal)
-    }
+    if (params.pharmacy_id) return rawProducts(params, signal, priority)
+    return fanOut(params, rawProducts, signal, onPartial)
+}
 
-    return fanOut(
-        params,
-        rawProducts,
-        signal
-    )
+/** Call this for the NEXT page while the user is still reading the current one. */
+export function prefetchProducts(params: ProductParams) {
+    void fetchProducts(params).catch(() => { })
 }
 
 /* ---------- public discount API ---------- */
 
 export function fetchDiscounts(
     params: DiscountParams,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    onPartial?: PartialHandler
 ) {
-    if (params.pharmacy_id) {
-        return rawDiscounts(params, signal)
-    }
-
-    return fanOut(
-        params,
-        rawDiscounts,
-        signal
-    )
+    if (params.pharmacy_id) return rawDiscounts(params, signal)
+    return fanOut(params, rawDiscounts, signal, onPartial)
 }
 
 /* ---------- public category API ---------- */
 
+/**
+ * Returns categories IMMEDIATELY (no stock crawling on the critical path).
+ * Empty categories are removed quietly afterwards: `onRefined` fires once,
+ * only if something actually needs to disappear. Verdicts are cached for 30 min,
+ * so repeat visits are already filtered on first paint.
+ */
 export async function fetchCategories(
     pharmacyId?: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    onRefined?: (categories: ApiCategory[]) => void
 ): Promise<ApiCategory[]> {
+    loadVerdicts()
+
+    let base: ApiCategory[]
+    let scope: string
+    let pharmacyIds: Array<string | undefined>
+
     if (pharmacyId) {
-        return onlyStockedCategories(
-            await rawCategories(pharmacyId, signal),
-            [pharmacyId],
-            signal
-        )
-    }
+        base = await rawCategories(pharmacyId, signal)
+        scope = pharmacyId
+        pharmacyIds = [pharmacyId]
+    } else {
+        const pharmacies = getKnownPharmacies()
 
-    const pharmacies = await discoverPharmacies(signal)
-
-    if (pharmacies.length === 0) {
-        return onlyStockedCategories(
-            await rawCategories(undefined, signal),
-            [undefined],
-            signal
-        )
-    }
-
-    const settled = await Promise.allSettled(
-        pharmacies.map((pharmacy) =>
-            rawCategories(pharmacy.id, signal)
-        )
-    )
-
-    const ok = settled
-        .filter(
-            (
-                result
-            ): result is PromiseFulfilledResult<
-                ApiCategory[]
-            > => result.status === "fulfilled"
-        )
-        .map((result) => result.value)
-
-    if (ok.length === 0) {
-        const failed = settled.find(
-            (result) => result.status === "rejected"
-        ) as PromiseRejectedResult | undefined
-
-        throw failed?.reason ??
-        new ApiError(
-            503,
-            "Could not load pharmacy categories."
-        )
-    }
-
-    const merged = new Map<string, ApiCategory>()
-
-    for (const list of ok) {
-        for (const category of list) {
-            const key = String(
-                category.category_key ??
-                category.name ??
-                category.name_ar ??
-                ""
+        if (pharmacies.length === 0) {
+            base = await rawCategories(undefined, signal)
+            scope = "all"
+            pharmacyIds = [undefined]
+        } else {
+            const { results } = await gather(
+                pharmacies.map((p) => rawCategories(p.id, signal)),
+                FANOUT_SOFT_DEADLINE_MS,
+                signal
             )
 
-            if (!key) continue
+            const merged = new Map<string, ApiCategory>()
 
-            const previous = merged.get(key)
+            for (const list of results) {
+                if (!list) continue
+                for (const category of list) {
+                    const key = categoryKeyOf(category)
+                    if (!key) continue
 
-            merged.set(key, {
-                ...(previous ?? category),
-                category_key:
-                    category.category_key ?? key,
-                product_count:
-                    (previous?.product_count ?? 0) +
-                    (category.product_count ?? 0),
-                pharmacy_count:
-                    (previous?.pharmacy_count ?? 0) + 1,
-            })
+                    const previous = merged.get(key)
+                    merged.set(key, {
+                        ...(previous ?? category),
+                        category_key: category.category_key ?? key,
+                        product_count:
+                            (previous?.product_count ?? 0) + (category.product_count ?? 0),
+                        pharmacy_count: (previous?.pharmacy_count ?? 0) + 1,
+                    })
+                }
+            }
+
+            base = Array.from(merged.values()).sort((a, b) =>
+                (a.name ?? "").localeCompare(b.name ?? "")
+            )
+            scope = "all"
+            pharmacyIds = pharmacies.map((p) => p.id)
         }
     }
 
-    const sorted = Array.from(merged.values()).sort(
-        (a, b) =>
-            (a.name ?? "").localeCompare(
-                b.name ?? ""
-            )
-    )
+    const visible = applyVerdicts(base, scope)
 
-    return onlyStockedCategories(
-        sorted,
-        pharmacies.map((pharmacy) => pharmacy.id),
-        signal
-    )
+    if (onRefined) {
+        void verifyInBackground(visible, scope, pharmacyIds).then((removed) => {
+            if (removed && !signal?.aborted) onRefined(applyVerdicts(visible, scope))
+        })
+    }
+
+    return visible
 }
 
 /* ---------- single product API ---------- */
+
+const productUrl = (id: string, pharmacyId?: string) =>
+    `/api/pharmacy/products/${encodeURIComponent(id)}${qs({ pharmacy_id: pharmacyId })}`
+
+/** Call on hover / touchstart / when a card enters the viewport. */
+export function prefetchProduct(id: string, pharmacyId?: string) {
+    prefetch(productUrl(id, pharmacyId))
+}
 
 export async function fetchProduct(
     id: string,
     pharmacyId?: string,
     signal?: AbortSignal
 ): Promise<ApiProduct> {
-    const raw = await getJson<Record<string, unknown>>(
-        `/api/pharmacy/products/${encodeURIComponent(id)}${qs({
-            pharmacy_id: pharmacyId,
-        })}`,
-        signal
-    )
+    const raw = await getJson<Record<string, unknown>>(productUrl(id, pharmacyId), signal)
 
-    const record = (
-        raw?.product ??
-        raw?.item ??
-        raw
-    ) as ApiProduct | null
+    const record = (raw?.product ?? raw?.item ?? raw) as ApiProduct | null
 
-    if (
-        !record ||
-        typeof record !== "object" ||
-        record.id == null
-    ) {
-        throw new ApiError(
-            502,
-            "The product API returned an invalid response."
-        )
+    if (!record || typeof record !== "object" || record.id == null) {
+        throw new ApiError(502, "The product API returned an invalid response.")
     }
 
     registerPharmacies([record])
-
     return record
 }

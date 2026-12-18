@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from "@/components/logo"
+import { LanguageSwitcher, useLanguage } from "@/lib/i18n"
 import { useToast } from "@/hooks/use-toast"
 
 const API_BASE = (
@@ -127,6 +128,7 @@ async function resolveDestination(
 }
 
 export default function LoginPage() {
+  const { t } = useLanguage()
   const router = useRouter()
   const { toast } = useToast()
 
@@ -259,8 +261,8 @@ export default function LoginPage() {
       const data = await handleLogin({ email, password })
 
       toast({
-        title: "Login successful",
-        description: "You are now logged in to your account.",
+        title: t("Login successful"),
+        description: t("You are now logged in to your account."),
       })
 
       // Redirect using the role returned by the backend.
@@ -286,8 +288,8 @@ export default function LoginPage() {
       setFormError(errorMessage)
 
       toast({
-        title: "Login failed",
-        description: errorMessage,
+        title: t("Login failed"),
+        description: t(errorMessage),
         variant: "destructive",
       })
     } finally {
@@ -302,12 +304,14 @@ export default function LoginPage() {
           <div className="flex justify-between items-center">
             <Logo />
 
+            <LanguageSwitcher className="ms-auto me-4" />
+
             <Link
               href="/"
               className="flex items-center gap-2 text-secondary hover:text-primary transition-colors"
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to Home</span>
+              <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+              <span>{t("Back to Home")}</span>
             </Link>
           </div>
         </div>
@@ -317,26 +321,26 @@ export default function LoginPage() {
         <Card className="w-full max-w-md border-0 shadow-lg">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center text-secondary">
-              {asPharmacy ? "Pharmacy sign in" : "Sign in to your account"}
+              {asPharmacy ? t("Pharmacy sign in") : t("Sign in to your account")}
             </CardTitle>
 
             <CardDescription className="text-center">
               {asPharmacy
-                ? "Enter your email and password to open the pharmacy portal"
-                : "Enter your email and password to access your health dashboard"}
+                ? t("Enter your email and password to open the pharmacy portal")
+                : t("Enter your email and password to access your health dashboard")}
             </CardDescription>
           </CardHeader>
 
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Account type">
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("Account type")}>
                 <Button
                   type="button"
                   variant={asPharmacy ? "outline" : "default"}
                   aria-pressed={!asPharmacy}
                   onClick={() => setAsPharmacy(false)}
                 >
-                  Personal
+                  {t("Personal")}
                 </Button>
                 <Button
                   type="button"
@@ -344,7 +348,7 @@ export default function LoginPage() {
                   aria-pressed={asPharmacy}
                   onClick={() => setAsPharmacy(true)}
                 >
-                  Pharmacy
+                  {t("Pharmacy")}
                 </Button>
               </div>
 
@@ -353,13 +357,13 @@ export default function LoginPage() {
                   role="alert"
                   className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 whitespace-pre-line"
                 >
-                  {formError}
+                  {t(formError)}
                 </p>
               )}
 
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-secondary">
-                  Email
+                  {t("Email")}
                 </Label>
 
                 <Input
@@ -377,14 +381,14 @@ export default function LoginPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password" className="text-secondary">
-                    Password
+                    {t("Password")}
                   </Label>
 
                   <Link
                     href="/forgot-password"
                     className="text-sm text-primary hover:underline"
                   >
-                    Forgot password?
+                    {t("Forgot password?")}
                   </Link>
                 </div>
 
@@ -396,14 +400,14 @@ export default function LoginPage() {
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="border-gray-300 focus:border-primary focus:ring-primary pr-10"
+                    className="border-gray-300 focus:border-primary focus:ring-primary pe-10"
                   />
 
                   <button
                     type="button"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={showPassword ? t("Hide password") : t("Show password")}
                     aria-pressed={showPassword}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
+                    className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-500"
                     onClick={() => setShowPassword((previous) => !previous)}
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -411,7 +415,7 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   id="remember"
@@ -419,7 +423,7 @@ export default function LoginPage() {
                 />
 
                 <Label htmlFor="remember" className="text-sm text-gray-600">
-                  Remember me
+                  {t("Remember me")}
                 </Label>
               </div>
             </CardContent>
@@ -430,7 +434,7 @@ export default function LoginPage() {
                 className="w-full bg-primary text-white hover:bg-primary/90"
                 disabled={isLoading}
               >
-                {isLoading ? "Signing in..." : "Sign In"}
+                {isLoading ? t("Signing in...") : t("Sign In")}
               </Button>
 
               <div className="relative">
@@ -440,7 +444,7 @@ export default function LoginPage() {
 
                 <div className="relative flex justify-center text-xs uppercase">
                   <span className="bg-white px-2 text-gray-500">
-                    Or continue with
+                    {t("Or continue with")}
                   </span>
                 </div>
               </div>
@@ -457,7 +461,7 @@ export default function LoginPage() {
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="mr-2"
+                    className="me-2"
                     aria-hidden="true"
                   >
                     <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
@@ -476,7 +480,7 @@ export default function LoginPage() {
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="mr-2"
+                    className="me-2"
                     aria-hidden="true"
                   >
                     <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z" />
@@ -486,9 +490,9 @@ export default function LoginPage() {
               </div>
 
               <div className="text-center text-sm mt-4">
-                <span className="text-gray-600">Don&apos;t have an account?</span>{" "}
+                <span className="text-gray-600">{t("Don't have an account?")}</span>{" "}
                 <Link href={signupHref} className="text-primary hover:underline">
-                  Sign up
+                  {t("Sign up")}
                 </Link>
               </div>
             </CardFooter>

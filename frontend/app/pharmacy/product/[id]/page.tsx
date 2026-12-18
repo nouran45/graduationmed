@@ -1,7 +1,9 @@
-﻿"use client"
+﻿
+"use client"
 
-import { Suspense, useMemo, useRef, useState } from "react"
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
+import { useLanguage } from "@/lib/i18n"
 import { useParams, useSearchParams } from "next/navigation"
 import {
     Clock3, Snowflake, Store, Tag, ShoppingCart,
@@ -14,12 +16,13 @@ import { CartDrawer } from "@/components/pharmacy/cart-drawer"
 import { fetchProduct, fetchProducts } from "@/lib/pharmacy/api"
 import { useAsync } from "@/lib/pharmacy/hooks"
 import {
-    formatEGP, groupProducts, productKey, safeDecode,
+    groupProducts, productKey, safeDecode,
     STATUS_STYLES, timeAgo,
 } from "@/lib/pharmacy/marketplace"
 import type { Availability, Offer } from "@/lib/pharmacy/types"
 import { getCart, setCartQuantity, type Cart } from "@/lib/pharmacy/cart"
 import { SaveProductButton } from "@/components/pharmacy/saved-products"
+import { addRecentlyViewed } from "@/lib/pharmacy/recently-viewed"
 
 const STATUS_DETAIL: Record<Availability, string> = {
     in_stock: "Stock confirmed by the pharmacy.",
@@ -35,7 +38,67 @@ const STATUS_LABEL: Record<Availability, string> = {
     unknown: "Not confirmed",
 }
 
+/* Convert English digits to Arabic-Indic digits */
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
+
+const localizeDigits = (value: string, isArabic: boolean) => {
+    if (!isArabic) return value
+
+    return value.replace(/[0-9]/g, (digit) =>
+        ARABIC_DIGITS[Number(digit)]
+    )
+}
+
+/* Localized number formatting */
+const formatNumber = (
+    value: number | string | null | undefined,
+    isArabic: boolean,
+) => {
+    if (value == null || value === "") return ""
+
+    const number = Number(value)
+
+    if (!Number.isFinite(number)) {
+        return localizeDigits(String(value), isArabic)
+    }
+
+    const formatted = new Intl.NumberFormat("en-EG", {
+        maximumFractionDigits: 2,
+    }).format(number)
+
+    return localizeDigits(formatted, isArabic)
+}
+
+/* Localized price formatting */
+const formatPrice = (
+    value: number | string | null | undefined,
+    isArabic: boolean,
+) => {
+    if (value == null || value === "") return ""
+
+    const number = Number(value)
+    if (!Number.isFinite(number)) return ""
+
+    const formattedNumber = new Intl.NumberFormat("en-EG", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+    }).format(number)
+
+    const localizedNumber = localizeDigits(formattedNumber, isArabic)
+
+    return isArabic
+        ? `${localizedNumber} ج.م.`
+        : `${localizedNumber} EGP`
+}
+
 function Details() {
+    const { locale, t } = useLanguage()
+
+    /* Detect Arabic using the active locale and translation dictionary */
+    const isArabic =
+        String(locale ?? "").toLowerCase().startsWith("ar") ||
+        t("Pharmacy") === "الصيدلية"
+
     const adding = useRef(false)
     const [cartBusy, setCartBusy] = useState(false)
     const [cartError, setCartError] = useState("")
@@ -60,6 +123,7 @@ function Details() {
     const related = useAsync(async (signal) => {
         const currentProduct = base.data!
         const key = productKey(currentProduct)
+
         const term =
             currentProduct.barcode?.trim() && key.startsWith("bc:")
                 ? currentProduct.barcode.trim()
@@ -68,6 +132,7 @@ function Details() {
         if (!term || term === "*") return []
 
         const response = await fetchProducts({ q: term, limit: 50 }, signal)
+
         return response.items.filter((item) => productKey(item) === key)
     }, `related-${base.data?.id}`, !!base.data)
 
@@ -77,6 +142,12 @@ function Details() {
             : null,
         [base.data, related.data],
     )
+
+    // Save the product to browsing history when its details are available.
+    useEffect(() => {
+        if (!product) return
+        addRecentlyViewed(product)
+    }, [product])
 
     const offers = useMemo(() => {
         if (!product) return []
@@ -89,7 +160,9 @@ function Details() {
                     : 2
 
         return [...product.offers].sort(
-            (a, b) => rank(a) - rank(b) || (a.price ?? Infinity) - (b.price ?? Infinity),
+            (a, b) =>
+                rank(a) - rank(b) ||
+                (a.price ?? Infinity) - (b.price ?? Infinity),
         )
     }, [product])
 
@@ -113,6 +186,7 @@ function Details() {
 
         try {
             const currentCart = await getCart()
+
             const existing = currentCart.lines.find(
                 (line) =>
                     line.pharmacy_id === offer.pharmacyId &&
@@ -132,6 +206,7 @@ function Details() {
             )
 
             setDrawerCart(updated)
+
             setDrawerImages({
                 [`${offer.pharmacyId}:${offer.productId}`]: {
                     src: product?.imageUrl,
@@ -146,7 +221,9 @@ function Details() {
             )
         } catch (error) {
             setCartError(
-                error instanceof Error ? error.message : "Could not add this offer to your cart.",
+                error instanceof Error
+                    ? error.message
+                    : "Could not add this offer to your cart.",
             )
         } finally {
             adding.current = false
@@ -157,7 +234,7 @@ function Details() {
     if (!/^\d+$/.test(id)) {
         return (
             <div className="container py-10">
-                <ErrorState message="This product ID is invalid." />
+                <ErrorState message={t("This product ID is invalid.")} />
             </div>
         )
     }
@@ -165,7 +242,10 @@ function Details() {
     if (base.error) {
         return (
             <div className="container py-10">
-                <ErrorState message={base.error} onRetry={() => window.location.reload()} />
+                <ErrorState
+                    message={t(base.error)}
+                    onRetry={() => window.location.reload()}
+                />
             </div>
         )
     }
@@ -185,18 +265,26 @@ function Details() {
     }
 
     const best = product.bestOffer
-    const bestPrice = formatEGP(best?.price)
+    const bestPrice = formatPrice(best?.price, isArabic)
+    const oldBestPrice = formatPrice(best?.oldPrice, isArabic)
 
     const rows: [string, string | null][] = [
-        ["Category", product.category],
-        ["Barcode", product.barcode],
-        ["Product ID", String(base.data!.id)],
-        ["Parts", base.data!.parts == null ? null : String(base.data!.parts)],
-        ["Type", product.isMedicine ? "Medicine" : "Healthcare product"],
+        [t("Category"), product.category ? t(product.category) : null],
+        [t("Barcode"), product.barcode ? localizeDigits(product.barcode, isArabic) : null],
+        [t("Product ID"), formatNumber(base.data!.id, isArabic)],
         [
-            "Latest inventory sync",
+            t("Parts"),
+            base.data!.parts == null
+                ? null
+                : formatNumber(base.data!.parts, isArabic),
+        ],
+        [t("Type"), product.isMedicine ? t("Medicine") : t("Healthcare product")],
+        [
+            t("Latest inventory sync"),
             product.latestSync
-                ? `${new Date(product.latestSync).toLocaleString()} (${timeAgo(product.latestSync)})`
+                ? `${new Date(product.latestSync).toLocaleString(
+                    isArabic ? "ar-EG" : locale || "en-EG",
+                )} (${timeAgo(product.latestSync)})`
                 : null,
         ],
     ]
@@ -204,10 +292,10 @@ function Details() {
     return (
         <div className="container py-6 sm:py-9">
             <Breadcrumbs items={[
-                { label: "Pharmacy", href: "/pharmacy" },
+                { label: t("Pharmacy"), href: "/pharmacy" },
                 ...(product.categoryKey
                     ? [{
-                        label: product.category ?? "",
+                        label: t(product.category ?? ""),
                         href: `/pharmacy/category/${encodeURIComponent(product.categoryKey)}`,
                     }]
                     : []),
@@ -227,16 +315,18 @@ function Details() {
                                 className="aspect-square w-full"
                             />
                         </div>
-                        <div className="absolute left-6 top-6 flex flex-wrap gap-2">
+
+                        <div className="absolute start-6 top-6 flex flex-wrap gap-2">
                             {product.isMedicine && (
                                 <span className="rounded-full border border-white/80 bg-white/95 px-3 py-1.5 text-[11px] font-bold text-secondary shadow-sm">
-                                    Medicine
+                                    {t("Medicine")}
                                 </span>
                             )}
+
                             {product.isFridge && (
                                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/95 px-3 py-1.5 text-[11px] font-bold text-sky-700 shadow-sm">
                                     <Snowflake className="h-3.5 w-3.5" />
-                                    Keep refrigerated
+                                    {t("Keep refrigerated")}
                                 </span>
                             )}
                         </div>
@@ -246,16 +336,28 @@ function Details() {
                         <div className="rounded-2xl border border-gray-100 bg-white p-4">
                             <div className="flex items-center gap-2 text-primary">
                                 <Store className="h-4 w-4" />
-                                <span className="text-xs font-bold">Pharmacy offers</span>
+                                <span className="text-xs font-bold">
+                                    {t("Pharmacy offers")}
+                                </span>
                             </div>
-                            <p className="mt-2 text-2xl font-extrabold text-secondary">{offers.length}</p>
-                            <p className="mt-1 text-[11px] text-gray-400">Available comparisons</p>
+
+                            <p className="mt-2 text-2xl font-extrabold text-secondary">
+                                {formatNumber(offers.length, isArabic)}
+                            </p>
+
+                            <p className="mt-1 text-[11px] text-gray-400">
+                                {t("Available comparisons")}
+                            </p>
                         </div>
+
                         <div className="rounded-2xl border border-gray-100 bg-white p-4">
                             <div className="flex items-center gap-2 text-primary">
                                 <PackageCheck className="h-4 w-4" />
-                                <span className="text-xs font-bold">Availability</span>
+                                <span className="text-xs font-bold">
+                                    {t("Availability")}
+                                </span>
                             </div>
+
                             <div className="mt-3">
                                 <AvailabilityBadge summary={product.availability} />
                             </div>
@@ -266,8 +368,9 @@ function Details() {
                 <div className="space-y-5">
                     <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
                         <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-primary">
-                            {product.category ?? "Healthcare essentials"}
+                            {t(product.category ?? "Healthcare essentials")}
                         </p>
+
                         <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-secondary sm:text-4xl">
                             {product.name}
                         </h1>
@@ -281,38 +384,61 @@ function Details() {
                         <div className="mt-6 rounded-2xl bg-[#F5F8F7] p-5 sm:p-6">
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
-                                    {product.offerCount > 1 ? "Best available price" : "Current price"}
+                                    {product.offerCount > 1
+                                        ? t("Best available price")
+                                        : t("Current price")}
                                 </p>
+
                                 {product.offerCount > 1 && (
                                     <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-700">
-                                        Compare {product.offerCount} offers
+                                        {t("Compare {n} offers", {
+                                            n: formatNumber(product.offerCount, isArabic),
+                                        })}
                                     </span>
                                 )}
                             </div>
 
                             {bestPrice ? (
                                 <div className="mt-2 flex flex-wrap items-baseline gap-3">
-                                    <span className="text-3xl font-extrabold tracking-tight text-secondary sm:text-4xl">
-                                        {bestPrice} EGP
+                                    <span
+                                        className="text-3xl font-extrabold tracking-tight text-secondary sm:text-4xl"
+                                        dir="auto"
+                                    >
+                                        {bestPrice}
                                     </span>
-                                    {formatEGP(best?.oldPrice) && (
-                                        <span className="text-sm text-gray-400 line-through">
-                                            {formatEGP(best?.oldPrice)} EGP
+
+                                    {oldBestPrice && (
+                                        <span
+                                            className="text-sm text-gray-400 line-through"
+                                            dir="auto"
+                                        >
+                                            {oldBestPrice}
                                         </span>
                                     )}
+
                                     {best?.discountPercent ? (
                                         <span className="rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold text-white">
-                                            {Math.round(best.discountPercent)}% OFF
+                                            {t("{n}% OFF", {
+                                                n: formatNumber(
+                                                    Math.round(best.discountPercent),
+                                                    isArabic,
+                                                ),
+                                            })}
                                         </span>
                                     ) : null}
                                 </div>
                             ) : (
-                                <p className="mt-2 text-lg font-bold text-gray-400">Price unavailable</p>
+                                <p className="mt-2 text-lg font-bold text-gray-400">
+                                    {t("Price unavailable")}
+                                </p>
                             )}
 
                             {best && (
                                 <p className="mt-2 text-xs text-gray-500">
-                                    Best offer from <span className="font-bold text-secondary">{best.pharmacyName}</span>
+                                    {t("Best offer from")}{" "}
+                                    <span className="font-bold text-secondary">
+                                        {best.pharmacyName}
+                                    </span>
                                 </p>
                             )}
 
@@ -320,61 +446,80 @@ function Details() {
                                 <AvailabilityBadge summary={product.availability} />
                             </div>
 
-                            {best && best.availability !== "out_of_stock" && best.price != null && (
-                                <button
-                                    type="button"
-                                    disabled={cartBusy || !best.pharmacyId || !best.productId}
-                                    onClick={() => void addOffer(best)}
-                                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary/15 transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    <ShoppingCart className="h-4 w-4" />
-                                    {cartBusy ? "Adding to cart…" : "Add best offer to cart"}
-                                </button>
-                            )}
+                            {best &&
+                                best.availability !== "out_of_stock" &&
+                                best.price != null && (
+                                    <button
+                                        type="button"
+                                        disabled={cartBusy || !best.pharmacyId || !best.productId}
+                                        onClick={() => void addOffer(best)}
+                                        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary/15 transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        <ShoppingCart className="h-4 w-4" />
+                                        {cartBusy
+                                            ? t("Adding to cart…")
+                                            : t("Add best offer to cart")}
+                                    </button>
+                                )}
 
                             <SaveProductButton product={{
-                                id, name: product.name, category: product.category, imageUrl: product.imageUrl,
-                                isMedicine: product.isMedicine, isFridge: product.isFridge,
+                                id,
+                                name: product.name,
+                                category: product.category,
+                                imageUrl: product.imageUrl,
+                                isMedicine: product.isMedicine,
+                                isFridge: product.isFridge,
                             }} />
 
                             {cartError && (
                                 <p role="alert" className="mt-3 text-xs font-medium text-red-600">
-                                    {cartError}
+                                    {t(cartError)}
                                 </p>
                             )}
                         </div>
                     </section>
 
-                    <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="offers">
+                    <section
+                        className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7"
+                        aria-labelledby="offers"
+                    >
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div>
                                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
-                                    Marketplace comparison
+                                    {t("Marketplace comparison")}
                                 </p>
+
                                 <h2 id="offers" className="mt-1 text-xl font-extrabold text-secondary">
-                                    Compare pharmacies
-                                    <span className="ml-2 text-sm font-semibold text-gray-400">({offers.length})</span>
+                                    {t("Compare pharmacies")}
+                                    <span className="ms-2 text-sm font-semibold text-gray-400">
+                                        ({formatNumber(offers.length, isArabic)})
+                                    </span>
                                 </h2>
                             </div>
+
                             {related.loading && (
                                 <span className="flex items-center gap-1.5 text-xs text-gray-400">
                                     <Clock3 className="h-3.5 w-3.5 animate-pulse" />
-                                    Checking other pharmacies…
+                                    {t("Checking other pharmacies…")}
                                 </span>
                             )}
                         </div>
 
                         {related.error && (
                             <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                                Other pharmacies could not be checked right now; showing the available offer data.
+                                {t("Other pharmacies could not be checked right now; showing the available offer data.")}
                             </p>
                         )}
 
                         {offers.length === 0 ? (
                             <div className="mt-5 rounded-2xl bg-gray-50 p-6 text-center">
                                 <Store className="mx-auto h-7 w-7 text-gray-300" />
-                                <p className="mt-2 text-sm font-semibold text-secondary">No pharmacy offers found</p>
-                                <p className="mt-1 text-xs text-gray-400">Please check again later.</p>
+                                <p className="mt-2 text-sm font-semibold text-secondary">
+                                    {t("No pharmacy offers found")}
+                                </p>
+                                <p className="mt-1 text-xs text-gray-400">
+                                    {t("Please check again later.")}
+                                </p>
                             </div>
                         ) : (
                             <ul className="mt-5 space-y-3">
@@ -383,7 +528,9 @@ function Details() {
                                         offers.length > 1 &&
                                         offer.price != null &&
                                         offer === best
+
                                     const status = STATUS_STYLES[offer.availability]
+
                                     const canAdd =
                                         !!offer.pharmacyId &&
                                         /^[0-9]{1,32}$/.test(offer.productId) &&
@@ -405,40 +552,66 @@ function Details() {
                                                         className="inline-flex items-center gap-2 text-sm font-bold text-secondary transition hover:text-primary"
                                                     >
                                                         <Store className="h-4 w-4 text-primary" />
-                                                        <span className="truncate">{offer.pharmacyName}</span>
+                                                        <span className="truncate">
+                                                            {offer.pharmacyName}
+                                                        </span>
                                                     </Link>
+
                                                     <p className={`mt-2 text-xs font-bold ${status.text}`}>
-                                                        {STATUS_LABEL[offer.availability]}
-                                                        {offer.availability === "in_stock" && offer.availablePacks != null
-                                                            ? ` · ${offer.availablePacks} packs`
+                                                        {t(STATUS_LABEL[offer.availability])}
+
+                                                        {offer.availability === "in_stock" &&
+                                                            offer.availablePacks != null
+                                                            ? ` · ${t("{n} packs", {
+                                                                n: formatNumber(
+                                                                    offer.availablePacks,
+                                                                    isArabic,
+                                                                ),
+                                                            })}`
                                                             : ""}
                                                     </p>
+
                                                     <p className="mt-1 text-[11px] leading-5 text-gray-400">
-                                                        {STATUS_DETAIL[offer.availability]}
+                                                        {t(STATUS_DETAIL[offer.availability])}
+
                                                         {offer.lastSyncedAt
-                                                            ? ` Last synced ${timeAgo(offer.lastSyncedAt)}.`
-                                                            : " No sync time reported."}
+                                                            ? ` ${t("Last synced {time}.", {
+                                                                time: timeAgo(offer.lastSyncedAt) ?? "",
+                                                            })}`
+                                                            : ` ${t("No sync time reported.")}`}
                                                     </p>
                                                 </div>
 
-                                                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-gray-100 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
+                                                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-gray-100 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-end">
                                                     <div>
                                                         {cheapest && (
                                                             <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">
-                                                                <Tag className="h-3 w-3" /> Best price
+                                                                <Tag className="h-3 w-3" />{" "}
+                                                                {t("Best price")}
                                                             </span>
                                                         )}
-                                                        <p className="text-lg font-extrabold text-secondary">
-                                                            {formatEGP(offer.price)
-                                                                ? `${formatEGP(offer.price)} EGP`
-                                                                : <span className="text-sm text-gray-400">Price unavailable</span>}
+
+                                                        <p
+                                                            className="text-lg font-extrabold text-secondary"
+                                                            dir="auto"
+                                                        >
+                                                            {formatPrice(offer.price, isArabic) || (
+                                                                <span className="text-sm text-gray-400">
+                                                                    {t("Price unavailable")}
+                                                                </span>
+                                                            )}
                                                         </p>
-                                                        {formatEGP(offer.oldPrice) && (
-                                                            <p className="text-[11px] text-gray-400 line-through">
-                                                                {formatEGP(offer.oldPrice)} EGP
+
+                                                        {offer.oldPrice != null && (
+                                                            <p
+                                                                className="text-[11px] text-gray-400 line-through"
+                                                                dir="auto"
+                                                            >
+                                                                {formatPrice(offer.oldPrice, isArabic)}
                                                             </p>
                                                         )}
                                                     </div>
+
                                                     <button
                                                         type="button"
                                                         disabled={cartBusy || !canAdd}
@@ -446,7 +619,7 @@ function Details() {
                                                         className="inline-flex items-center justify-center gap-2 rounded-lg bg-secondary px-4 py-2.5 text-xs font-bold text-white transition hover:bg-primary disabled:cursor-not-allowed disabled:bg-gray-300"
                                                     >
                                                         <ShoppingCart className="h-3.5 w-3.5" />
-                                                        Add to cart
+                                                        {t("Add to cart")}
                                                     </button>
                                                 </div>
                                             </div>
@@ -459,7 +632,7 @@ function Details() {
                         <div className="mt-4 flex items-start gap-2 rounded-xl bg-blue-50/70 p-3">
                             <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
                             <p className="text-[11px] leading-5 text-blue-800">
-                                Prices and stock reflect the latest reported pharmacy synchronisation. Confirm availability before visiting.
+                                {t("Prices and stock reflect the latest reported pharmacy synchronisation. Confirm availability before visiting.")}
                             </p>
                         </div>
                     </section>
@@ -467,20 +640,27 @@ function Details() {
                     <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
                         <div className="flex items-center gap-2">
                             <ShieldCheck className="h-5 w-5 text-primary" />
-                            <h2 className="text-lg font-extrabold text-secondary">Product information</h2>
+                            <h2 className="text-lg font-extrabold text-secondary">
+                                {t("Product information")}
+                            </h2>
                         </div>
+
                         <dl className="mt-4 divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-100">
                             {rows.map(([label, value]) => (
-                                <div key={label} className="flex flex-wrap justify-between gap-3 px-4 py-3.5 text-xs">
+                                <div
+                                    key={label}
+                                    className="flex flex-wrap justify-between gap-3 px-4 py-3.5 text-xs"
+                                >
                                     <dt className="text-gray-400">{label}</dt>
-                                    <dd className="max-w-[65%] break-words text-right font-semibold text-secondary">
-                                        {value || "Not provided by catalogue"}
+                                    <dd className="max-w-[65%] break-words text-end font-semibold text-secondary">
+                                        {value || t("Not provided by catalogue")}
                                     </dd>
                                 </div>
                             ))}
                         </dl>
+
                         <p className="mt-4 text-[11px] leading-5 text-gray-400">
-                            Product information is provided by the catalogue and participating pharmacies. It is not a substitute for professional medical advice.
+                            {t("Product information is provided by the catalogue and participating pharmacies. It is not a substitute for professional medical advice.")}
                         </p>
                     </section>
                 </div>

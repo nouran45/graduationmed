@@ -2,6 +2,7 @@
 "use client"
 
 import Link from "next/link"
+import { useLanguage } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import {
     ArrowRight,
@@ -20,12 +21,11 @@ import {
 } from "@/lib/pharmacy/orders"
 import type { CheckoutHistoryItem } from "@/lib/pharmacy/orders"
 
-const checkoutDate = new Intl.DateTimeFormat("en-EG", {
-    dateStyle: "medium",
-    timeZone: "Africa/Cairo",
-})
+const checkoutDate = (locale: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "Africa/Cairo" })
 
 export default function OrderHistoryPage() {
+    const { locale, t } = useLanguage()
     const [history, setHistory] = useState<CheckoutHistoryItem[] | null>(null)
     const [failed, setFailed] = useState(false)
     const [refreshing, setRefreshing] = useState(false)
@@ -74,8 +74,8 @@ export default function OrderHistoryPage() {
                             href="/pharmacy"
                             className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-primary"
                         >
-                            <ArrowRight className="h-4 w-4 rotate-180" />
-                            Continue browsing
+                            <ArrowRight className="h-4 w-4 rotate-180 rtl:rotate-0" />
+                            {t("Continue browsing")}
                         </Link>
 
                         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -86,13 +86,13 @@ export default function OrderHistoryPage() {
 
                                 <div>
                                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-                                        Your account
+                                        {t("Your account")}
                                     </p>
                                     <h1 className="mt-1 text-2xl font-bold tracking-tight text-secondary sm:text-3xl">
-                                        My orders
+                                        {t("My orders")}
                                     </h1>
                                     <p className="mt-1 max-w-xl text-sm leading-6 text-slate-500">
-                                        View your previous checkouts and follow the progress of your pharmacy orders.
+                                        {t("View your previous checkouts and follow the progress of your pharmacy orders.")}
                                     </p>
                                 </div>
                             </div>
@@ -104,7 +104,7 @@ export default function OrderHistoryPage() {
                                 className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-secondary shadow-sm transition hover:border-primary/30 hover:bg-primary/5 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
                             >
                                 <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-                                Refresh
+                                {t("Refresh")}
                             </button>
                         </div>
                     </section>
@@ -118,16 +118,16 @@ export default function OrderHistoryPage() {
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold text-secondary">
-                                        Order history
+                                        {t("Order history")}
                                     </p>
                                     <p className="mt-0.5 text-xs text-slate-500">
-                                        Your previous checkouts
+                                        {t("Your previous checkouts")}
                                     </p>
                                 </div>
                             </div>
 
                             <span className="rounded-full bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary">
-                                {history.length} {history.length === 1 ? "order" : "orders"}
+                                {t(history.length === 1 ? "{n} order" : "{n} orders", { n: history.length })}
                             </span>
                         </section>
                     )}
@@ -135,7 +135,7 @@ export default function OrderHistoryPage() {
                     {/* Loading */}
                     {!history && !failed && (
                         <div className="space-y-3" role="status" aria-live="polite">
-                            <p className="text-sm text-slate-500">Loading your orders…</p>
+                            <p className="text-sm text-slate-500">{t("Loading your orders…")}</p>
 
                             {[1, 2, 3].map((item) => (
                                 <div
@@ -163,11 +163,10 @@ export default function OrderHistoryPage() {
 
                                 <div className="flex-1">
                                     <h2 className="font-semibold text-secondary">
-                                        Unable to load your orders
+                                        {t("Unable to load your orders")}
                                     </h2>
                                     <p className="mt-1 text-sm leading-6 text-slate-500">
-                                        Something went wrong while retrieving your order history.
-                                        Please try again.
+                                        {t("Something went wrong while retrieving your order history. Please try again.")}
                                     </p>
 
                                     <button
@@ -177,7 +176,7 @@ export default function OrderHistoryPage() {
                                         className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
                                     >
                                         <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-                                        Try again
+                                        {t("Try again")}
                                     </button>
                                 </div>
                             </div>
@@ -192,26 +191,25 @@ export default function OrderHistoryPage() {
                             </div>
 
                             <h2 className="mt-5 text-lg font-bold text-secondary">
-                                No orders yet
+                                {t("No orders yet")}
                             </h2>
                             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
-                                Your checkouts will appear here. Browse the pharmacy catalogue
-                                to find the products you need.
+                                {t("Your checkouts will appear here. Browse the pharmacy catalogue to find the products you need.")}
                             </p>
 
                             <Link
                                 href="/pharmacy"
                                 className="mt-6 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
                             >
-                                Browse pharmacy
-                                <ArrowRight className="h-4 w-4" />
+                                {t("Browse pharmacy")}
+                                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                             </Link>
                         </section>
                     )}
 
                     {/* Orders */}
                     {history && history.length > 0 && (
-                        <section className="space-y-3" aria-label="Your order history">
+                        <section className="space-y-3" aria-label={t("Your order history")}>
                             {history.map((checkout, index) => (
                                 <article
                                     key={checkout.checkout_reference}
@@ -226,7 +224,7 @@ export default function OrderHistoryPage() {
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                                                         <Package className="h-3.5 w-3.5" />
-                                                        Checkout
+                                                        {t("Checkout")}
                                                     </span>
 
                                                     <span className="text-xs text-slate-400">
@@ -238,13 +236,13 @@ export default function OrderHistoryPage() {
                                                     <div className="flex items-center gap-2 text-sm text-slate-500">
                                                         <CalendarDays className="h-4 w-4 text-slate-400" />
                                                         <span>
-                                                            {checkoutDate.format(new Date(checkout.created_at))}
+                                                            {checkoutDate(locale).format(new Date(checkout.created_at))}
                                                         </span>
                                                     </div>
 
                                                     <div>
                                                         <p className="text-xs text-slate-400">
-                                                            Original total
+                                                            {t("Original total")}
                                                         </p>
                                                         <p className="mt-0.5 text-base font-bold text-secondary">
                                                             {formatOrderTotal(checkout.original_total_piastres)}
@@ -257,8 +255,8 @@ export default function OrderHistoryPage() {
                                                 href={`/pharmacy/orders/${encodeURIComponent(checkout.checkout_reference)}`}
                                                 className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                             >
-                                                Track order
-                                                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                                                {t("Track order")}
+                                                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 rtl:rotate-180" />
                                             </Link>
                                         </div>
                                     </div>
@@ -268,15 +266,15 @@ export default function OrderHistoryPage() {
                                     <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 px-5 py-3 sm:px-6">
                                         <p className="flex items-center gap-2 text-xs text-slate-500">
                                             <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
-                                            Your checkout details are available
+                                            {t("Your checkout details are available")}
                                         </p>
 
                                         <Link
                                             href={`/pharmacy/orders/${encodeURIComponent(checkout.checkout_reference)}`}
                                             className="inline-flex items-center gap-1 text-xs font-semibold text-primary transition hover:opacity-75"
                                         >
-                                            View order details
-                                            <ArrowRight className="h-3.5 w-3.5" />
+                                            {t("View order details")}
+                                            <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
                                         </Link>
                                     </div>
                                 </article>
@@ -287,7 +285,7 @@ export default function OrderHistoryPage() {
                     {history && history.length > 0 && (
                         <p className="flex items-center justify-center gap-2 pt-2 text-center text-xs text-slate-400">
                             <Package className="h-3.5 w-3.5" />
-                            Select an order to view its pharmacy tracking details.
+                            {t("Select an order to view its pharmacy tracking details.")}
                         </p>
                     )}
                 </div>

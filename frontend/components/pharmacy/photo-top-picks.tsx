@@ -1,3 +1,4 @@
+
 "use client"
 
 // components/pharmacy/photo-top-picks.tsx
@@ -8,6 +9,7 @@ import { ProductRow } from "@/components/pharmacy/product-carousel"
 import { categoryKeyOf, isRealProduct } from "@/lib/pharmacy/categories"
 import { useProductFeed } from "@/lib/pharmacy/hooks"
 import { getImageUrl, imagesFirst } from "@/lib/pharmacy/images"
+import { useLanguage } from "@/lib/i18n"
 import type { ApiCategory } from "@/lib/pharmacy/types"
 
 type Group = ReturnType<typeof useProductFeed>["groups"][number]
@@ -36,9 +38,11 @@ export function PhotoTopPicks({ categories, fallback, loading }: {
     fallback: Group[] // shown if no product photo can be found
     loading: boolean
 }) {
+    const { t } = useLanguage()
+
     const [limit, setLimit] = useState(STEP)
     const [results, setResults] = useState<Record<string, Group[]>>({})
-    const [status, setStatus] = useState<Record<string, boolean>>({}) // url -> loaded
+    const [status, setStatus] = useState<Record<string, boolean>>({})
     const requested = useRef(new Set<string>())
 
     const keys = useMemo(() => categories.slice(0, MAX).map(categoryKeyOf), [categories])
@@ -54,16 +58,19 @@ export function PhotoTopPicks({ categories, fallback, loading }: {
         const longest = Math.max(0, ...lists.map((l) => l.length))
         const seen = new Set<string>()
         const out: { url: string; group: Group }[] = []
+
         for (let i = 0; i < longest; i++) {
             for (const list of lists) {
                 const group = list[i]
                 const url = group && getImageUrl(group)
+
                 if (group && url && !seen.has(url)) {
                     seen.add(url)
                     out.push({ url, group })
                 }
             }
         }
+
         return out
     }, [keys, results])
 
@@ -71,7 +78,9 @@ export function PhotoTopPicks({ categories, fallback, loading }: {
     useEffect(() => {
         for (const { url } of candidates.slice(0, 60)) {
             if (requested.current.has(url)) continue
+
             requested.current.add(url)
+
             const img = new window.Image()
             img.onload = () => setStatus((s) => ({ ...s, [url]: true }))
             img.onerror = () => setStatus((s) => ({ ...s, [url]: false }))
@@ -79,14 +88,24 @@ export function PhotoTopPicks({ categories, fallback, loading }: {
         }
     }, [candidates])
 
-    const products = candidates.filter((c) => status[c.url]).slice(0, TARGET).map((c) => c.group)
+    const products = candidates
+        .filter((c) => status[c.url])
+        .slice(0, TARGET)
+        .map((c) => c.group)
 
-    const settled = active.every((k) => results[k]) && candidates.slice(0, 60).every((c) => c.url in status)
-    const searching = keys.length > 0 && (products.length < TARGET && (!settled || limit < keys.length))
+    const settled =
+        active.every((k) => results[k]) &&
+        candidates.slice(0, 60).every((c) => c.url in status)
+
+    const searching =
+        keys.length > 0 &&
+        (products.length < TARGET && (!settled || limit < keys.length))
 
     // Not enough yet: search the next few categories.
     useEffect(() => {
-        if (settled && products.length < TARGET && limit < keys.length) setLimit((n) => n + STEP)
+        if (settled && products.length < TARGET && limit < keys.length) {
+            setLimit((n) => n + STEP)
+        }
     }, [settled, products.length, limit, keys.length])
 
     // Keep the loading state until there are photos to show, or the search has finished.
@@ -94,10 +113,14 @@ export function PhotoTopPicks({ categories, fallback, loading }: {
 
     return (
         <>
-            {products.length < TARGET && active.map((k) => <Source key={k} categoryKey={k} onDone={onDone} />)}
+            {products.length < TARGET &&
+                active.map((k) => (
+                    <Source key={k} categoryKey={k} onDone={onDone} />
+                ))}
+
             <ProductRow
-                title="Top picks"
-                subtitle="Popular health essentials, available at many of our partner pharmacies."
+                title={t("Top picks")}
+                subtitle={t("Popular health essentials, available at many of our partner pharmacies.")}
                 products={products.length > 0 ? products : imagesFirst(fallback)}
                 loading={waiting}
             />
