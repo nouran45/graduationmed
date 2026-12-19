@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
+import AiMediCompanion from '@/components/patient-dashboard/ai-medi-companion'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default async function RootLayout({
         >
             <body suppressHydrationWarning>
                 {children}
+                <AiMediCompanion />
             </body>
         </html>
     )
