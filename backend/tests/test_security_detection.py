@@ -324,12 +324,20 @@ def test_live_features_and_scores_equal_the_offline_pipeline(client):
     sys.path.insert(0, str(ROOT))
     from security_pipeline.preprocessing.xgboost_features import build_rows
 
+    # Event times have millisecond precision, so fast requests can share a timestamp (common on Windows). The live
+    # detector sees requests in the order they finished; the offline builder breaks timestamp ties by request_id.
+    # Renaming request ids to their real order (= storage order) makes both use the same order.
+    raw = list(database.security_events_collection.find())          # insertion order = order the detector saw
+    order: dict = {}
+    for e in raw:
+        order.setdefault(e["request_id"], len(order))
     evs = []
-    for e in stored_events():
+    for e in raw:
         e = dict(e)
         ts = e["timestamp"] if e["timestamp"].tzinfo else e["timestamp"].replace(tzinfo=timezone.utc)
         e.update(timestamp=ts, ts=ts.timestamp(), label_class="normal", family=None, run_id="r",
-                 violation_succeeded=False)
+                 violation_succeeded=False, original_request_id=e["request_id"],
+                 request_id=f"r{order[e['request_id']]:06d}")
         evs.append(e)
     evs.sort(key=lambda e: (e["ts"], e["request_id"], e["seq"]))
     from security.detection.features import SessionKeyer
@@ -337,7 +345,7 @@ def test_live_features_and_scores_equal_the_offline_pipeline(client):
     for e in evs:
         e["session_key"] = keyer.key(e)
     offline = {r["request_id"]: r for r in build_rows(evs, {})}
-    stored = {s["request_id"]: s for s in scores.find()}
+    stored = {f"r{order[s['request_id']]:06d}": s for s in scores.find()}
     assert len(stored) == len(offline) > 10
     for rid, row in offline.items():
         want = d.scorer.score_request(row)
@@ -352,7 +360,8 @@ def test_live_features_and_scores_equal_the_offline_pipeline(client):
         st = d.scorer.gru.new_stream()
         for e in es:
             st.update(e["event_type"], e.get("outcome"), e.get("status_code"), e["ts"])
-        last = max((s for s in stored.values() if s["session_key"] == key), key=lambda s: s["timestamp"], default=None)
+        mine = [rid for rid, s in stored.items() if s["session_key"] == key]
+        last = stored[max(mine)] if mine else None                       # the session's last request, real order
         if last:
             assert last["gru_session_max"] == round(st.max_score, 4), key
 
