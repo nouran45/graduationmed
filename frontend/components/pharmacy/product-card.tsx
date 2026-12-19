@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import {
     ArrowRight,
+    GripVertical,
     Package,
     Pill,
     Snowflake,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/pharmacy/cart"
 
 import { CartDrawer } from "./cart-drawer"
+import { useCartDrop } from "./floating-cart"
 import { useLanguage } from "@/lib/i18n"
 
 const hue = (s: string) =>
@@ -204,15 +206,23 @@ export function ProductCard({
     const [message, setMessage] = useState("")
 
     const addingRef = useRef(false)
+    const cartDrop = useCartDrop()
+    const imageDragStart = useRef<{ x: number; y: number } | null>(null)
+    const suppressImageClick = useRef(false)
+    const canAdd = Boolean(
+        best?.pharmacyId && best.productId && best.price != null &&
+        best.price > 0 && best.availability !== "out_of_stock" && !adding
+    )
 
-    async function addToCart(offer: Offer) {
+    async function addToCart(offer: Offer, openDrawer = true): Promise<boolean> {
         if (
             addingRef.current ||
             !offer.pharmacyId ||
             !offer.productId ||
             offer.price == null ||
-            offer.price <= 0
-        ) return
+            offer.price <= 0 ||
+            offer.availability === "out_of_stock"
+        ) return false
 
         addingRef.current = true
         setAdding(true)
@@ -229,7 +239,7 @@ export function ProductCard({
 
             if ((existing?.quantity ?? 0) >= 99) {
                 setMessage(t("Maximum quantity reached."))
-                return
+                return false
             }
 
             const updated = await setCartQuantity(
@@ -247,13 +257,16 @@ export function ProductCard({
                 })
             )
 
-            setDrawerOpen(true)
+            window.dispatchEvent(new Event("pharmacy-item-added"))
+            if (openDrawer) setDrawerOpen(true)
+            return true
         } catch (error) {
             setMessage(
                 error instanceof Error
                     ? t(error.message)
                     : t("Could not add this product.")
             )
+            return false
         } finally {
             addingRef.current = false
             setAdding(false)
@@ -265,7 +278,37 @@ export function ProductCard({
             <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-gray-200 hover:shadow-xl">
                 <Link
                     href={productHref(product, pharmacyId)}
-                    className="relative block aspect-[4/3] overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    draggable={false}
+                    onDragStart={(event) => event.preventDefault()}
+                    onPointerDown={(event) => {
+                        suppressImageClick.current = false
+                        if (event.pointerType !== "mouse" || event.ctrlKey || event.metaKey ||
+                            event.shiftKey || event.altKey || !cartDrop || !best || !canAdd) return
+                        if (cartDrop.start(event, product.name, () => addToCart(best, false))) {
+                            imageDragStart.current = { x: event.clientX, y: event.clientY }
+                        }
+                    }}
+                    onPointerMove={(event) => cartDrop?.move(event)}
+                    onPointerUp={(event) => {
+                        const start = imageDragStart.current
+                        if (!start) return
+                        imageDragStart.current = null
+                        suppressImageClick.current = Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 6
+                        void cartDrop?.end(event)
+                    }}
+                    onPointerCancel={(event) => {
+                        imageDragStart.current = null
+                        cartDrop?.cancel(event)
+                    }}
+                    onLostPointerCapture={(event) => {
+                        imageDragStart.current = null
+                        cartDrop?.cancel(event)
+                    }}
+                    onClick={(event) => {
+                        if (event.detail > 0 && suppressImageClick.current) event.preventDefault()
+                        suppressImageClick.current = false
+                    }}
+                    className={`relative block aspect-[4/3] overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${cartDrop && canAdd ? "select-none cursor-grab active:cursor-grabbing" : ""}`}
                 >
                     <ProductImage
                         src={product.imageUrl}
@@ -377,22 +420,14 @@ export function ProductCard({
                         )}
 
                         {/* Buttons */}
-                        <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
+                        <div className="mt-3 flex flex-wrap gap-2">
                             <button
                                 type="button"
-                                disabled={
-                                    !best ||
-                                    !best.pharmacyId ||
-                                    !best.productId ||
-                                    best.price == null ||
-                                    best.price <= 0 ||
-                                    best.availability === "out_of_stock" ||
-                                    adding
-                                }
+                                disabled={!canAdd}
                                 onClick={() =>
                                     best && void addToCart(best)
                                 }
-                                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-xs font-bold text-white transition hover:bg-secondary disabled:cursor-not-allowed disabled:bg-gray-300"
+                                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-2 text-xs font-bold text-white transition hover:bg-secondary disabled:cursor-not-allowed disabled:bg-gray-300"
                             >
                                 <ShoppingCart className="h-3.5 w-3.5" />
 
@@ -400,6 +435,21 @@ export function ProductCard({
                                     ? t("Adding…")
                                     : t("Add to cart")}
                             </button>
+
+                            {cartDrop && best && canAdd && (
+                                <span
+                                    title={t("Drag to cart")}
+                                    aria-hidden="true"
+                                    onPointerDown={(event) => cartDrop.start(event, product.name, () => addToCart(best, false))}
+                                    onPointerMove={cartDrop.move}
+                                    onPointerUp={(event) => void cartDrop.end(event)}
+                                    onPointerCancel={cartDrop.cancel}
+                                    onLostPointerCapture={cartDrop.cancel}
+                                    className="inline-flex h-10 touch-none cursor-grab select-none items-center rounded-lg border border-gray-200 px-2 hover:border-primary active:cursor-grabbing"
+                                >
+                                    <GripVertical className="h-4 w-4" />
+                                </span>
+                            )}
 
                             <Link
                                 href={productHref(product, pharmacyId)}
