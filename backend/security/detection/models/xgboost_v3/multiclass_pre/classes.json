@@ -1,0 +1,7 @@
+[
+ "normal",
+ "benign_operational_anomaly",
+ "authentication_abuse",
+ "unauthorized_access",
+ "api_abuse"
+]

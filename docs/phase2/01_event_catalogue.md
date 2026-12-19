@@ -1,4 +1,4 @@
-# Event catalogue (76 event types)
+# Event catalogue (78 event types)
 
 Generated from the registry in `backend/security/event_schema.py` (`EVENT_TYPES`); the script that built this file
 asserts that every registered type is described here and vice-versa. The vocabulary is **closed**: an unknown type is
@@ -85,6 +85,8 @@ Timestamps: the `seq 0` record carries the request START time; audit events carr
 | `prescription.upload.rejected` | prescription | audit | details.reason = branch_unavailable | validation_failed |
 | `resource.rate_limited` | resource | audit | a rate-limit dependency refused the call (HTTP 429); details.limiter = quota name |
 | `security.events.read` | security | audit | an admin read the event store; details.record_count |
+| `security.alert.updated` | security | audit | an admin changed a dashboard alert (Phase 7); details.decision = new status or note_added, target_ref = alert pseudonym |
+| `security.settings.changed` | security | audit | the Super Admin changed security-data retention (Phase 7); details.operation = retention |
 | `security.request` | security | middleware | middleware - /api/security/* |
 
 ## Vocabulary used in `target_relation`

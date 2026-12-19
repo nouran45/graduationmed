@@ -71,3 +71,7 @@ pharmacy_staff_collection = db["pharmacy_staff"]
 # training detectors is never mixed with patient data.
 security_db = client[os.getenv("SECURITY_DB_NAME", "medicheck_security")]
 security_events_collection = security_db["security_events"]
+# Phase 7 (security dashboard): alerts raised by the live detection, experimental model scores, retention settings
+security_alerts_collection = security_db["security_alerts"]
+security_model_scores_collection = security_db["security_model_scores"]
+security_settings_collection = security_db["security_settings"]

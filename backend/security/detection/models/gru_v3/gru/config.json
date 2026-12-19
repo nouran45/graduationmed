@@ -1,0 +1,42 @@
+{
+ "model_type": "gru",
+ "gap_edges_seconds": [
+  0.01,
+  0.05,
+  0.2,
+  0.5,
+  1.0,
+  2.0,
+  5.0,
+  10.0,
+  30.0,
+  60.0,
+  120.0,
+  300.0
+ ],
+ "gap_noise_sigma_training": 0.25,
+ "aggregation": "win5",
+ "n_tokens": 60,
+ "bos": 60,
+ "train_classes": [
+  "normal",
+  "benign_operational_anomaly"
+ ],
+ "cell": "gru",
+ "architecture": {
+  "emb_token": 32,
+  "emb_outcome": 4,
+  "emb_status": 3,
+  "emb_gap": 4,
+  "hidden": 64,
+  "layers": 1,
+  "dropout": 0.2
+ },
+ "members": 3,
+ "member_seeds": [
+  42,
+  43,
+  44
+ ],
+ "parameters_per_member": 26886
+}

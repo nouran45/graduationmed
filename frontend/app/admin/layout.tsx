@@ -17,6 +17,7 @@ import {
   Menu,
   ScrollText,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   Stethoscope,
   Users,
@@ -32,7 +33,7 @@ type NavItem = {
   href: string
   label: string
   icon: React.ElementType
-  badge?: "approvals"
+  badge?: "approvals" | "alerts"
 }
 
 const NAV: { title?: string; items: NavItem[] }[] = [
@@ -96,6 +97,12 @@ const NAV: { title?: string; items: NavItem[] }[] = [
     title: "Security & Configuration",
     items: [
       {
+        href: "/admin/security",
+        label: "Security Dashboard",
+        icon: ShieldAlert,
+        badge: "alerts",
+      },
+      {
         href: "/admin/audit-logs",
         label: "Audit Logs",
         icon: ScrollText,
@@ -139,6 +146,7 @@ export default function AdminLayout({
 
   const [me, setMe] = useState<any>(null)
   const [pending, setPending] = useState<number | null>(null)
+  const [openAlerts, setOpenAlerts] = useState<number | null>(null)
   const [open, setOpen] = useState(false)
 
   // Administrator authentication and role verification.
@@ -195,9 +203,24 @@ export default function AdminLayout({
         })
     }
 
-    loadPendingApprovals()
+    // Open security alerts (Security Dashboard badge).
+    const loadOpenAlerts = () => {
+      adminFetch<{ total: number }>("/api/security/alerts?status=open&limit=1")
+        .then((data) => {
+          if (!cancelled) setOpenAlerts(data.total)
+        })
+        .catch(() => {
+          // Keep the existing badge value if the request fails.
+        })
+    }
 
-    const interval = setInterval(loadPendingApprovals, 60000)
+    loadPendingApprovals()
+    loadOpenAlerts()
+
+    const interval = setInterval(() => {
+      loadPendingApprovals()
+      loadOpenAlerts()
+    }, 60000)
 
     return () => {
       cancelled = true
@@ -291,6 +314,15 @@ export default function AdminLayout({
                       {item.badge === "approvals" && pending !== null && pending > 0 && (
                         <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
                           {pending}
+                        </span>
+                      )}
+
+                      {item.badge === "alerts" && openAlerts !== null && openAlerts > 0 && (
+                        <span
+                          className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white"
+                          title="Open security alerts"
+                        >
+                          {openAlerts}
                         </span>
                       )}
                     </Link>

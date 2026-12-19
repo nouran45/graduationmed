@@ -91,6 +91,15 @@ def require_admin(user: dict = Depends(get_current_user)) -> dict:
     return user
 
 
+def require_super_admin(user: dict = Depends(require_admin)) -> dict:
+    """Super Admin only (on top of require_admin). A plain administrator is recorded as ADMIN-01 admin_not_super_admin."""
+    if user.get("role") != "super_admin":
+        audit.authz("admin.access", False, rule_id=audit.RULE_ADMIN, resource_type="admin_area",
+                    target_relation="admin_not_super_admin")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Super Admin access required")
+    return user
+
+
 # --------------------------------------------------------------------------
 # Membership data access
 # --------------------------------------------------------------------------

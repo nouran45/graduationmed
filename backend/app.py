@@ -22,6 +22,7 @@ from security.config import get_settings
 from security.identity import get_current_user
 from security import audit_events as audit
 from security.event_sink import get_sink
+from security.detection.worker import get_detector
 from security.indexes import ensure_indexes
 from security.logging_middleware import SecurityLoggingMiddleware
 from security.request_context import add_detail
@@ -44,6 +45,7 @@ from routers.pharmacy_portal import router as pharmacy_portal_router
 from routers.prescriptions import router as prescriptions_router
 from routers.saved_products import router as saved_products_router
 from routers.security_events import router as security_events_router
+from routers.security_dashboard import router as security_dashboard_router
 from routers.cart import router as cart_router
 from routers.checkout import router as checkout_router
 from routers.orders import router as orders_router
@@ -144,10 +146,13 @@ async def lifespan(_app: FastAPI):
 
     sink = get_sink()
     sink.start()
+    detector = get_detector()          # Phase 7: live rules / alerts (+ experimental model scores)
+    detector.start()
 
     try:
         yield
     finally:
+        detector.stop(timeout=5.0)
         sink.stop(timeout=5.0)
 
 
@@ -193,6 +198,7 @@ app.include_router(pharmacies_router)
 app.include_router(pharmacy_portal_router)
 app.include_router(inventory_router)
 app.include_router(security_events_router)
+app.include_router(security_dashboard_router)
 app.include_router(admin_users_router)
 app.include_router(cart_router)
 app.include_router(checkout_router)
