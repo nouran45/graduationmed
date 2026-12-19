@@ -41,7 +41,15 @@ def list_events(
     actor_id: Optional[str] = Query(None, max_length=64),
     session_id: Optional[str] = Query(None, max_length=64),
     source: Optional[str] = Query(None, pattern="^(middleware|audit)$"),
-    limit: int = Query(50, ge=1, le=200),
+    # Phase 7 (dashboard events explorer)
+    outcome: Optional[str] = Query(None, pattern="^(success|failure|denied|rejected|blocked|error)$"),
+    authorization_result: Optional[str] = Query(None, pattern="^(allowed|denied)$"),
+    rule_id: Optional[str] = Query(None, pattern=r"^[A-Z]+-\d{2}$"),
+    ip_hash: Optional[str] = Query(None, pattern=r"^ip_[0-9a-f]{16}$"),
+    endpoint_template: Optional[str] = Query(None, max_length=200),
+    since: Optional[datetime] = Query(None, description="ISO time, inclusive"),
+    until: Optional[datetime] = Query(None, description="ISO time, exclusive (use the oldest timestamp shown to page back)"),
+    limit: int = Query(50, ge=1, le=500),
     _admin: dict = Depends(require_admin),
 ):
     if event_type and event_type not in EVENT_TYPES:
@@ -52,8 +60,13 @@ def list_events(
         k: v for k, v in {
             "request_id": request_id, "event_type": event_type,
             "actor_id": actor_id, "session_id": session_id, "source": source,
+            "outcome": outcome, "authorization_result": authorization_result, "rule_id": rule_id,
+            "ip_hash": ip_hash, "endpoint_template": endpoint_template,
         }.items() if v
     }
+    if since or until:
+        utc = lambda d: d if d.tzinfo else d.replace(tzinfo=timezone.utc)     # noqa: E731
+        query["timestamp"] = {**({"$gte": utc(since)} if since else {}), **({"$lt": utc(until)} if until else {})}
     docs = list(
         security_events_collection.find(query).sort([("timestamp", -1), ("seq", -1)]).limit(limit)
     )

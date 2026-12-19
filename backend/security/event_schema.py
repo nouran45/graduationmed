@@ -128,6 +128,9 @@ for _t in [
 for _t in ["inventory.write.completed", "inventory.write.rejected"]:
     _reg(_t, "inventory")
 _reg("security.events.read", "security")
+# Phase 7 security dashboard: an administrator changed an alert / the Super Admin changed retention
+_reg("security.alert.updated", "security")
+_reg("security.settings.changed", "security")
 
 # -- admin user management (added with the role-management screen) ----------
 _reg("admin.user.created", "admin")
@@ -190,6 +193,15 @@ _STATIC: dict[str, RouteInfo] = {
     "/api/admin/pharmacies/pending": RouteInfo("pharmacy_verification_queue", "admin", "high", "pharmacy"),
     "/api/security/events": RouteInfo("security_event_viewer", "security", "high", "security_events"),
     "/api/security/events/stats": RouteInfo("security_event_stats", "security", "medium", "security_events"),
+    # Phase 7 security dashboard (routers/security_dashboard.py)
+    "/api/security/overview": RouteInfo("security_overview", "security", "medium", "security_events"),
+    "/api/security/alerts": RouteInfo("security_alert_list", "security", "high", "security_alert"),
+    "/api/security/alerts/{alert_id}": RouteInfo("security_alert_item", "security", "high", "security_alert"),
+    "/api/security/sessions/{session_key}/events": RouteInfo("security_session_timeline", "security", "high", "security_events"),
+    "/api/security/rules": RouteInfo("security_rule_catalog", "security", "medium", "security_events"),
+    "/api/security/health": RouteInfo("security_health", "security", "medium", "system"),
+    "/api/security/model-scores": RouteInfo("security_model_scores", "security", "medium", "model"),
+    "/api/security/settings/retention": RouteInfo("security_retention_settings", "security", "high", "system"),
     # admin user / role management
     "/api/admin/users": RouteInfo("admin_user_create", "admin", "high", "account"),
     "/api/admin/pharmacies": RouteInfo("admin_pharmacy_directory", "admin", "medium", "pharmacy"),

@@ -1,0 +1,7 @@
+{
+ "alert_threshold": 4.207330226898194,
+ "target_false_alarm_rate": 0.01,
+ "chosen_on": "val_cal (non-malicious sessions)",
+ "unit": "surprise in nats, aggregated by `method`",
+ "method": "win5"
+}

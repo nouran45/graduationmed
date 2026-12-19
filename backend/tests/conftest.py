@@ -22,6 +22,7 @@ os.environ["TRUSTED_PROXY_COUNT"] = "0"
 import tempfile as _tempfile
 os.environ["SECURITY_EVENTS_STRICT"] = "true"     # unknown event types / bad events RAISE in tests
 os.environ["SECURITY_SINK_MODE"] = "sync"         # deterministic: events are stored before the response returns
+os.environ["SECURITY_DETECTION_MODE"] = "sync"    # deterministic: alerts exist before the response returns
 os.environ["SECURITY_SPILL_PATH"] = os.path.join(_tempfile.mkdtemp(prefix="mc_spill_"), "events_spill.jsonl")
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -67,6 +68,8 @@ def clean_db(tmp_path, monkeypatch):
     for name in database.security_db.list_collection_names():
         database.security_db[name].delete_many({})
     limiter.reset()
+    from security.detection.worker import get_detector
+    get_detector().reset()
     monkeypatch.setenv("PRIVATE_UPLOAD_ROOT", str(tmp_path))
     import services.prescription_service as ps
     monkeypatch.setattr(ps, "PRIVATE_UPLOAD_ROOT", tmp_path)

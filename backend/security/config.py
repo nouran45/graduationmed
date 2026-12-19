@@ -111,6 +111,13 @@ class Settings:
     security_spill_max_bytes: int
     security_event_signing_key: str    # signs each event so later phases can detect tampering
 
+    # --- Phase 7: live detection for the security dashboard -----------------
+    security_detection_mode: str       # "thread" (background worker) | "sync" (tests) | "off"
+    security_model_scoring: bool       # experimental model scores (display only, never alerts)
+    security_events_retention_days: int    # defaults until a Super Admin saves retention settings
+    security_alerts_retention_days: int    # resolved alerts only
+    security_scores_retention_days: int
+
     # --- Phase 3: staging-only fault injection ------------------------------
     fault_injection: frozenset         # EMPTY in any real deployment
 
@@ -154,6 +161,10 @@ def get_settings() -> Settings:
                 "Fault injection deliberately disables security checks and may only run in staging."
             )
 
+    detection_mode = os.getenv("SECURITY_DETECTION_MODE", "thread").strip().lower()
+    if detection_mode not in ("thread", "sync", "off"):
+        raise RuntimeError("SECURITY_DETECTION_MODE must be thread, sync or off.")
+
     default_spill = str(Path(__file__).resolve().parents[1] / "security_spill" / "events_spill.jsonl")
 
     return Settings(
@@ -193,6 +204,11 @@ def get_settings() -> Settings:
         security_spill_path=os.getenv("SECURITY_SPILL_PATH", "").strip() or default_spill,
         security_spill_max_bytes=_int("SECURITY_SPILL_MAX_BYTES", 50 * 1024 * 1024),
         security_event_signing_key=signing,
+        security_detection_mode=detection_mode,
+        security_model_scoring=_bool("SECURITY_MODEL_SCORING", True),
+        security_events_retention_days=_int("SECURITY_EVENTS_RETENTION_DAYS", 180),
+        security_alerts_retention_days=_int("SECURITY_ALERTS_RETENTION_DAYS", 365),
+        security_scores_retention_days=_int("SECURITY_SCORES_RETENTION_DAYS", 30),
         fault_injection=faults,
         docs_enabled=_bool("DOCS_ENABLED", app_env != "production"),
     )
