@@ -771,9 +771,9 @@ export const ar: Record<string, string> = {
     "Within diabetes screening range": "ضمن نطاق فحص السكري",
     "Clinical review needed": "تحتاج النتيجة إلى مراجعة سريرية",
     // Dashboard assessment labels and statuses
-    "Kidney Risk": "مخاطر الكلى",
-    "Skin Analysis": "تحليل البشرة",
-    "Anemia Prediction": "توقع فقر الدم",
+    "Kidney Risk": "مخاطر أمراض الكلى",
+    "Skin Analysis": "تحليل الجلد",
+    "Anemia Prediction": "التنبؤ بفقر الدم",
     "Bone Screening": "فحص العظام",
     "Kidney health screening": "فحص صحة الكلى",
     "Diabetes screening": "فحص السكري",
@@ -790,7 +790,6 @@ export const ar: Record<string, string> = {
     "Outdated result": "نتيجة قديمة",
     "Status unavailable": "الحالة غير متاحة",
     "Below screening threshold": "دون عتبة الفحص",
-    "Clinical review needed": "تتطلب مراجعة سريرية",
     "Inconclusive result": "نتيجة غير حاسمة",
     "Result available": "توجد نتيجة",
     "Assessment history": "سجل التقييمات",
@@ -969,7 +968,6 @@ export const ar: Record<string, string> = {
 
         "Screening centre": "مركز الفحوصات الصحية",
 
-        "Health assessments": "التقييمات الصحية",
 
         "Explore each screening area and open its latest saved result. Categories without a recent result remain clearly marked.": "استكشف كل مجال من مجالات الفحص الصحي واطّلع على أحدث نتيجة محفوظة. يتم توضيح المجالات التي لا تتوفر لها نتائج حديثة.",
 
@@ -979,17 +977,11 @@ export const ar: Record<string, string> = {
 
         "{coverage} of {total} areas have a recent saved result.": "تتوفر نتائج حديثة محفوظة في {coverage} من أصل {total} مجالات للفحص.",
 
-        "Kidney Risk": "مخاطر أمراض الكلى",
 
-        "Diabetes Risk": "مخاطر الإصابة بالسكري",
 
-        "Skin Analysis": "تحليل الجلد",
 
-        "Heart Assessment": "تقييم صحة القلب",
 
-        "Anemia Prediction": "التنبؤ بفقر الدم",
 
-        "Bone Screening": "فحص العظام",
 
         "Review kidney-related screening inputs and saved results.": "راجع بيانات فحص الكلى والنتائج المحفوظة.",
 
