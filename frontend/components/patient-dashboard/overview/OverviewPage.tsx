@@ -26,7 +26,6 @@ import { useDashboardData } from "@/components/patient-dashboard/dashboard-data-
 import {
   createScreeningSummary,
   formatCategory,
-  formatDate,
   getMediContext,
   getRecommendation,
   getScreeningCoverage,
@@ -52,6 +51,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatPatientDate } from "@/components/patient-dashboard/formatting";
+import { useLanguage } from "@/lib/i18n";
 
 type IconComponent = typeof HeartPulse;
 type MetricTone = "green" | "amber" | "blue" | "navy";
@@ -99,6 +100,7 @@ async function settleSource<T>(request: Promise<T>): Promise<SourceResult<T>> {
 }
 
 function StatusBadge({ screening }: { screening: ScreeningSummary }) {
+  const { t } = useLanguage();
   const variant = needsReview(screening)
     ? "destructive"
     : isLow(screening) || screening.status === "below-threshold"
@@ -107,7 +109,7 @@ function StatusBadge({ screening }: { screening: ScreeningSummary }) {
 
   return (
     <Badge variant={variant} className="whitespace-nowrap font-medium">
-      {statusLabel(screening.status)}
+      {t(statusLabel(screening.status))}
     </Badge>
   );
 }
@@ -118,13 +120,17 @@ function SummaryMetric({
   detail,
   icon: Icon,
   tone,
+  valueDirection,
 }: {
   label: string;
   value: string;
   detail: string;
   icon: IconComponent;
   tone: MetricTone;
+  valueDirection?: "ltr" | "auto";
 }) {
+  const { language } = useLanguage();
+
   return (
     <Card className="rounded-2xl border-slate-200 shadow-sm">
       <CardContent className="flex min-h-[112px] items-start gap-3 p-4 sm:p-5">
@@ -132,10 +138,14 @@ function SummaryMetric({
           <Icon className="size-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500">{label}</p>
-          <p className="mt-1 truncate text-lg font-semibold tracking-tight text-[#082C52]" title={value}>
-            {value}
-          </p>
+            <p
+              className={`mt-1 text-lg font-semibold tracking-tight text-[#082C52] ${language === "ar" ? "break-words" : "truncate"}`}
+              title={value}
+            >
+              <bdi dir={valueDirection ?? "auto"}>
+                {value}
+              </bdi>
+            </p>
           <p className="mt-0.5 text-xs leading-5 text-slate-500">{detail}</p>
         </div>
       </CardContent>
@@ -161,6 +171,7 @@ function ActivityIcon({ kind }: { kind: OverviewActivityKind }) {
 
 export default function OverviewPage() {
   const { data, records, loading, error, refresh } = useDashboardData();
+  const { language, locale, t } = useLanguage();
   const screenings = useMemo(
     () => SUPPORTED_CATEGORIES.map((category) => createScreeningSummary(records, category)),
     [records],
@@ -169,7 +180,73 @@ export default function OverviewPage() {
   const elevated = screenings.filter(needsReview);
   const medi = getMediContext(screenings);
   const { pose, greet } = useMediPose({ needsReview: elevated.length > 0 });
-  const firstName = data?.name?.trim().split(/\s+/)[0] || "there";
+  const originalFirstName =
+  data?.name?.trim().split(/\s+/)[0] || "there";
+
+const arabicNames: Record<string, string> = {
+  farida: "فريدة",
+  fareeda: "فريدة",
+  nour: "نور",
+  noor: "نور",
+  nouran: "نوران",
+  ahmed: "أحمد",
+  ahmad: "أحمد",
+  mohamed: "محمد",
+  mohammed: "محمد",
+  muhammad: "محمد",
+  mahmoud: "محمود",
+  mostafa: "مصطفى",
+  mustafa: "مصطفى",
+  mariam: "مريم",
+  maryam: "مريم",
+  hana: "هنا",
+  hanaa: "هناء",
+  salma: "سلمى",
+  sara: "سارة",
+  sarah: "سارة",
+  omar: "عمر",
+  ali: "علي",
+  youssef: "يوسف",
+  yusuf: "يوسف",
+  ziad: "زياد",
+  shahd: "شهد",
+  engy: "إنجي",
+  nada: "ندى",
+  menna: "منة",
+  habiba: "حبيبة",
+  fatma: "فاطمة",
+  fatima: "فاطمة",
+  malak: "ملك",
+  jana: "جنى",
+  adam: "آدم",
+  ibrahim: "إبراهيم",
+  khaled: "خالد",
+  hassan: "حسن",
+  hussein: "حسين",
+};
+
+const firstName =
+  language === "ar"
+    ? arabicNames[originalFirstName.toLowerCase()] ?? originalFirstName
+    : originalFirstName;
+  const formatNumber = (value: number) => new Intl.NumberFormat(locale).format(value);
+  const isolatedNumber = (value: number) =>
+    language === "ar" ? `\u2066${formatNumber(value)}\u2069` : formatNumber(value);
+  const mentionedScreening = medi.title === "A result deserves attention"
+    ? screenings.find((screening) =>
+      medi.message.includes(formatCategory(screening.category))
+      && medi.message.includes(statusLabel(screening.status)),
+    )
+    : undefined;
+  const mediMessage = mentionedScreening
+    ? t(
+      "Your recent {category} screening was recorded as “{status}”. Open the saved result to review the details.",
+      {
+        category: t(formatCategory(mentionedScreening.category)),
+        status: t(statusLabel(mentionedScreening.status)),
+      },
+    )
+    : t(medi.message);
   const latestAssessment = records[0] ?? null;
   const healthDataAvailable = Boolean(data);
 
@@ -225,8 +302,8 @@ export default function OverviewPage() {
       documents: sources.documents ?? [],
       prescriptions: sources.prescriptions ?? [],
       orders: sources.orders ?? [],
-    }),
-    [records, sources.documents, sources.prescriptions, sources.orders],
+    }, 6, language === "ar" ? "ar-EG" : "en-EG"),
+    [records, sources.documents, sources.prescriptions, sources.orders, language],
   );
 
   const latestDocument = useMemo(() => {
@@ -256,17 +333,19 @@ export default function OverviewPage() {
   }
 
   const medicalLibraryValue = sources.loading
-    ? "Loading"
+    ? t("Loading")
     : sources.documents === null
-      ? "Unavailable"
-      : sources.documents.length ? `${sources.documents.length} saved` : "None yet";
-  const medicalLibraryDetail = sources.loading
-    ? "Checking your medical library"
-    : sources.documents === null
-      ? "Saved documents could not be retrieved"
+      ? t("Unavailable")
       : sources.documents.length
-        ? "Uploaded medical documents"
-        : "No uploaded documents yet";
+        ? t("{count} saved", { count: sources.documents.length })
+        : t("None yet");
+  const medicalLibraryDetail = sources.loading
+    ? t("Checking your medical library")
+    : sources.documents === null
+      ? t("Saved documents could not be retrieved")
+      : sources.documents.length
+        ? t("Uploaded medical documents")
+        : t("No uploaded documents yet");
 
   return (
     <div className="flex flex-col gap-6">
@@ -275,31 +354,43 @@ export default function OverviewPage() {
         <div className="relative grid min-h-[220px] items-center gap-3 px-5 py-6 sm:grid-cols-[minmax(0,1fr)_210px] sm:px-8 sm:py-7">
           <div className="relative z-10 min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.17em] text-emerald-800">
-              Your patient workspace
+              {t("Your patient workspace")}
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#082C52] sm:text-[36px]">
-              Welcome back, {firstName}
+              {firstName === "there" && language === "ar"
+                ? t("Welcome back")
+                : t("Welcome back, {name}", { name: firstName })}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              Your health information, recent activity and saved documents, gathered in one clear place.
+              {t("Your health information, recent activity and saved documents, gathered in one clear place.")}
             </p>
             <div className="mt-4 max-w-2xl rounded-2xl border border-emerald-100 bg-white/75 px-4 py-3 shadow-sm backdrop-blur-sm">
-              <p className="text-sm font-semibold text-[#082C52]">{medi.title}</p>
+              <p className="text-sm font-semibold text-[#082C52]">{t(medi.title)}</p>
               <p className="mt-1 text-xs leading-5 text-slate-600">
                 {healthDataAvailable
-                  ? medi.message
-                  : "Your assessment history is temporarily unavailable. Try again to reload your saved health information."}
+                  ? mediMessage
+                  : t("Your assessment history is temporarily unavailable. Try again to reload your saved health information.")}
               </p>
             </div>
             <p className="mt-3 text-[11px] leading-5 text-slate-500">
-              Medi reflects recorded screening information, not a medical diagnosis.
+              {t("Medi reflects recorded screening information, not a medical diagnosis.")}
             </p>
           </div>
 
           <div className="relative mx-auto flex w-full max-w-[190px] items-center justify-center sm:justify-end">
             <div aria-hidden="true" className="absolute inset-5 rounded-full bg-white/80 blur-xl" />
             <div className="relative w-full rounded-2xl outline-none focus-within:ring-2 focus-within:ring-emerald-600 focus-within:ring-offset-2">
-              <MediPet pose={pose} size={184} onInteract={greet} />
+              <MediPet
+                pose={pose}
+                size={184}
+                onInteract={greet}
+                labels={{
+                  alt: t("Medi, your health companion"),
+                  unavailable: t("Medi is unavailable"),
+                  loading: t("Loading Medi..."),
+                  interact: t("Say hello to Medi"),
+                }}
+              />
             </div>
           </div>
         </div>
@@ -308,38 +399,40 @@ export default function OverviewPage() {
       {error && (
         <Alert variant="destructive" className="rounded-xl">
           <AlertCircle />
-          <AlertTitle>We couldn't load your health information</AlertTitle>
+          <AlertTitle>{t("We couldn't load your health information")}</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>{error}</span>
-            <Button size="sm" variant="outline" onClick={refresh}>Try again</Button>
+            <span>{t(error)}</span>
+            <Button size="sm" variant="outline" onClick={refresh}>{t("Try again")}</Button>
           </AlertDescription>
         </Alert>
       )}
 
-      <section aria-label="Health summary" className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+      <section aria-label={t("Health summary")} className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
         <SummaryMetric
-          label="Recent screening results"
-          value={healthDataAvailable ? `${coverage} / ${SUPPORTED_CATEGORIES.length}` : "Unavailable"}
-          detail={`Saved within the past ${RECENCY_DAYS} days`}
+          label={t("Recent screening results")}
+          value={healthDataAvailable ? `${coverage} / ${SUPPORTED_CATEGORIES.length}` : t("Unavailable")}
+          valueDirection={healthDataAvailable ? "ltr" : "auto"}
+          detail={t("Saved within the past {days} days", { days: RECENCY_DAYS })}
           icon={ShieldCheck}
           tone="green"
         />
         <SummaryMetric
-          label="Results needing review"
-          value={healthDataAvailable ? String(elevated.length) : "Unavailable"}
-          detail="Recorded elevated-risk or clinical-review labels"
+          label={t("Results needing review")}
+          value={healthDataAvailable ? formatNumber(elevated.length) : t("Unavailable")}
+          valueDirection={healthDataAvailable ? "ltr" : "auto"}
+          detail={t("Recorded elevated-risk or clinical-review labels")}
           icon={AlertCircle}
           tone="amber"
         />
         <SummaryMetric
-          label="Latest assessment"
-          value={!healthDataAvailable ? "Unavailable" : latestAssessment?.condition || "No assessments yet"}
-          detail={latestAssessment ? formatDate(latestAssessment.date) : healthDataAvailable ? "Your first saved assessment will appear here" : "Assessment history could not be loaded"}
+          label={t("Latest assessment")}
+          value={!healthDataAvailable ? t("Unavailable") : latestAssessment?.condition ? t(latestAssessment.condition) : t("No assessments yet")}
+          detail={latestAssessment ? formatPatientDate(latestAssessment.date, locale, t("Date not recorded")) : healthDataAvailable ? t("Your first saved assessment will appear here") : t("Assessment history could not be loaded")}
           icon={CalendarDays}
           tone="blue"
         />
         <SummaryMetric
-          label="Medical library"
+          label={t("Medical library")}
           value={medicalLibraryValue}
           detail={medicalLibraryDetail}
           icon={FolderOpen}
@@ -351,14 +444,17 @@ export default function OverviewPage() {
         <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
           <CardHeader className="flex flex-col gap-2 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
-              <CardTitle className="text-lg text-[#082C52]">Health snapshot</CardTitle>
+              <CardTitle className="text-lg text-[#082C52]">{t("Health snapshot")}</CardTitle>
               <CardDescription className="mt-1">
-                The latest recorded status for each of your six screening areas.
+                {t("The latest recorded status for each of your {count} screening areas.", { count: SUPPORTED_CATEGORIES.length })}
               </CardDescription>
             </div>
             <div className="flex items-center gap-2 self-start rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 sm:self-auto">
               <ShieldCheck className="size-4" />
-              {coverage} of {SUPPORTED_CATEGORIES.length} with recent results
+              {t("{coverage} of {total} with recent results", {
+                coverage: isolatedNumber(coverage),
+                total: isolatedNumber(SUPPORTED_CATEGORIES.length),
+              })}
             </div>
           </CardHeader>
           <CardContent className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
@@ -379,29 +475,31 @@ export default function OverviewPage() {
                     <Icon className="size-5" />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <span className="font-semibold text-[#082C52]">{details.title}</span>
+                    <span className="font-semibold text-[#082C52]">{t(details.title)}</span>
                     <span className="text-xs text-slate-500">
-                      {screening.record ? formatDate(screening.record.date) : details.description}
+                      {screening.record
+                        ? formatPatientDate(screening.record.date, locale, t("Date not recorded"))
+                        : t(details.description)}
                     </span>
                     <span className="pt-1"><StatusBadge screening={screening} /></span>
                   </span>
-                  <ArrowRight className="mt-1 size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-700" />
+                  <ArrowRight className={`mt-1 size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-700 ${language === "ar" ? "rotate-180" : ""}`} />
                 </Link>
               );
             })}
           </CardContent>
           <div className="border-t border-slate-100 px-5 py-3 sm:px-6">
             <p className="text-xs leading-5 text-slate-500">
-              Coverage counts supported results saved within the past {RECENCY_DAYS} days. It is not an overall health score or a diagnosis. Missing, outdated and unavailable results remain separate from low-risk findings.
+              {t("Coverage counts supported results saved within the past {days} days. It is not an overall health score or a diagnosis. Missing, outdated and unavailable results remain separate from low-risk findings.", { days: RECENCY_DAYS })}
             </p>
           </div>
         </Card>
       ) : (
         <Card className="rounded-2xl border-amber-200 bg-amber-50/60 shadow-sm">
           <CardHeader>
-            <CardTitle className="text-lg text-[#082C52]">Health snapshot unavailable</CardTitle>
+            <CardTitle className="text-lg text-[#082C52]">{t("Health snapshot unavailable")}</CardTitle>
             <CardDescription>
-              Screening areas are not marked as unassessed because the saved assessment history could not be retrieved.
+              {t("Screening areas are not marked as unassessed because the saved assessment history could not be retrieved.")}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -411,11 +509,11 @@ export default function OverviewPage() {
         <Card className="rounded-2xl border-amber-200 shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-800">Follow-up</p>
-              <CardTitle className="mt-1 text-lg text-[#082C52]">Needs your attention</CardTitle>
-              <CardDescription className="mt-1">Only results with an explicitly recorded review or elevated-risk label appear here.</CardDescription>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-800">{t("Follow-up")}</p>
+              <CardTitle className="mt-1 text-lg text-[#082C52]">{t("Needs your attention")}</CardTitle>
+              <CardDescription className="mt-1">{t("Only results with an explicitly recorded review or elevated-risk label appear here.")}</CardDescription>
             </div>
-            <Badge variant="destructive" className="shrink-0">{elevated.length} to review</Badge>
+            <Badge variant="destructive" className="shrink-0">{t("{count} to review", { count: isolatedNumber(elevated.length) })}</Badge>
           </CardHeader>
           <CardContent className="space-y-3">
             {elevated.map((screening) => {
@@ -429,17 +527,17 @@ export default function OverviewPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-semibold text-[#082C52]">{formatCategory(screening.category)}</p>
+                      <p className="text-sm font-semibold text-[#082C52]">{t(formatCategory(screening.category))}</p>
                       <StatusBadge screening={screening} />
                     </div>
                     <p className="mt-1 text-xs leading-5 text-slate-600">
-                      {getRecommendation(record) ?? "Open the saved result to review its recorded details and recommendations."}
+                      {t(getRecommendation(record) ?? "Open the saved result to review its recorded details and recommendations.")}
                     </p>
-                    <p className="mt-1 text-[11px] text-slate-500">Recorded {formatDate(record.date)}</p>
+                    <p className="mt-1 text-[11px] text-slate-500">{t("Recorded {date}", { date: formatPatientDate(record.date, locale, t("Date not recorded")) })}</p>
                   </div>
                   <Button asChild size="sm" variant="outline" className="shrink-0 rounded-xl border-amber-200 bg-white text-amber-900 hover:bg-amber-50">
                     <Link href={`/dashboard/assessments#${encodeURIComponent(record.id)}`}>
-                      View saved result <ArrowRight data-icon="inline-end" />
+                      {t("View saved result")} <ArrowRight className={language === "ar" ? "rotate-180" : undefined} data-icon="inline-end" />
                     </Link>
                   </Button>
                 </div>
@@ -451,8 +549,8 @@ export default function OverviewPage() {
 
       <Card className="rounded-2xl border-slate-200 shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg text-[#082C52]">Recent activity</CardTitle>
-          <CardDescription>Assessments, medical uploads, prescriptions and pharmacy orders in one timeline.</CardDescription>
+          <CardTitle className="text-lg text-[#082C52]">{t("Recent activity")}</CardTitle>
+          <CardDescription>{t("Assessments, medical uploads, prescriptions and pharmacy orders in one timeline.")}</CardDescription>
         </CardHeader>
         <CardContent>
           {sources.loading && activity.length === 0 ? (
@@ -463,7 +561,7 @@ export default function OverviewPage() {
             <>
               {sources.hasErrors && (
                 <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
-                  Some activity sources could not be loaded. The entries below show the sources that were available.
+                  {t("Some activity sources could not be loaded. The entries below show the sources that were available.")}
                 </p>
               )}
               <div className="divide-y divide-slate-100">
@@ -471,11 +569,13 @@ export default function OverviewPage() {
                   <Link href={item.href} key={item.id} className="group flex items-center gap-3 py-3 first:pt-1 last:pb-1">
                     <ActivityIcon kind={item.kind} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-[#082C52]">{item.title}</span>
-                      <span className="mt-0.5 block truncate text-xs text-slate-500">{item.description}</span>
+                      <span className={`block text-sm font-semibold text-[#082C52] ${language === "ar" ? "break-words" : "truncate"}`}>
+                        {item.kind === "document" ? item.title : t(item.title)}
+                      </span>
+                      <span dir={item.kind === "order" ? "auto" : undefined} className={`mt-0.5 block text-xs text-slate-500 ${language === "ar" ? "break-words" : "truncate"}`}>{t(item.description)}</span>
                     </span>
-                    <span className="hidden shrink-0 text-xs text-slate-500 sm:block">{formatDate(item.date)}</span>
-                    <ArrowRight className="size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-700" />
+                    <span className="hidden shrink-0 text-xs text-slate-500 sm:block"><bdi>{formatPatientDate(item.date, locale, t("Date not recorded"))}</bdi></span>
+                    <ArrowRight className={`size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-700 ${language === "ar" ? "rotate-180" : ""}`} />
                   </Link>
                 ))}
               </div>
@@ -483,14 +583,14 @@ export default function OverviewPage() {
           ) : sources.hasErrors || !healthDataAvailable ? (
             <Alert variant="destructive" className="rounded-xl">
               <AlertCircle />
-              <AlertTitle>Recent activity is unavailable</AlertTitle>
-              <AlertDescription>One or more patient record sources could not be retrieved. Try again later.</AlertDescription>
+              <AlertTitle>{t("Recent activity is unavailable")}</AlertTitle>
+              <AlertDescription>{t("One or more patient record sources could not be retrieved. Try again later.")}</AlertDescription>
             </Alert>
           ) : (
             <div className="rounded-xl border border-dashed border-slate-200 px-4 py-10 text-center">
               <Clock3 className="mx-auto size-7 text-slate-400" />
-              <p className="mt-2 text-sm font-medium text-[#082C52]">No recent activity yet</p>
-              <p className="mt-1 text-xs text-slate-500">Your saved assessments, uploads and pharmacy activity will appear here.</p>
+              <p className="mt-2 text-sm font-medium text-[#082C52]">{t("No recent activity yet")}</p>
+              <p className="mt-1 text-xs text-slate-500">{t("Your saved assessments, uploads and pharmacy activity will appear here.")}</p>
             </div>
           )}
         </CardContent>
@@ -498,8 +598,8 @@ export default function OverviewPage() {
 
       <section aria-labelledby="records-prescriptions-heading" className="flex flex-col gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-800">Your documents</p>
-          <h2 id="records-prescriptions-heading" className="mt-1 text-xl font-semibold tracking-tight text-[#082C52]">Records and prescriptions</h2>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-800">{t("Your documents")}</p>
+          <h2 id="records-prescriptions-heading" className="mt-1 text-xl font-semibold tracking-tight text-[#082C52]">{t("Records and prescriptions")}</h2>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <Card className="rounded-2xl border-slate-200 shadow-sm">
@@ -508,8 +608,8 @@ export default function OverviewPage() {
                 <FolderOpen className="size-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <CardTitle className="text-base text-[#082C52]">Medical library</CardTitle>
-                <CardDescription className="mt-1">Your uploaded reports and saved medical documents.</CardDescription>
+                <CardTitle className="text-base text-[#082C52]">{t("Medical library")}</CardTitle>
+                <CardDescription className="mt-1">{t("Your uploaded reports and saved medical documents.")}</CardDescription>
               </div>
             </CardHeader>
             <CardContent className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
@@ -517,18 +617,18 @@ export default function OverviewPage() {
                 {sources.loading ? (
                   <Skeleton className="h-4 w-40" />
                 ) : sources.documents === null ? (
-                  <p className="text-sm text-slate-500">Library status unavailable</p>
+                  <p className="text-sm text-slate-500">{t("Library status unavailable")}</p>
                 ) : latestDocument ? (
                   <>
-                    <p className="truncate text-sm font-semibold text-[#082C52]">{latestDocument.title || latestDocument.original_filename}</p>
-                    <p className="mt-1 text-xs text-slate-500">Latest upload · {formatDate(latestDocument.uploaded_at)}</p>
+                    <p dir="auto" className={`text-sm font-semibold text-[#082C52] ${language === "ar" ? "break-words" : "truncate"}`}>{latestDocument.title || latestDocument.original_filename}</p>
+                    <p className="mt-1 text-xs text-slate-500">{t("Latest upload · {date}", { date: formatPatientDate(latestDocument.uploaded_at, locale, t("Date not recorded")) })}</p>
                   </>
                 ) : (
-                  <p className="text-sm text-slate-500">No medical documents uploaded yet.</p>
+                  <p className="text-sm text-slate-500">{t("No medical documents uploaded yet.")}</p>
                 )}
               </div>
               <Button asChild variant="outline" size="sm" className="shrink-0 rounded-xl">
-                <Link href="/dashboard/medical-history">Open library <ArrowRight data-icon="inline-end" /></Link>
+                <Link href="/dashboard/medical-history">{t("Open library")} <ArrowRight className={language === "ar" ? "rotate-180" : undefined} data-icon="inline-end" /></Link>
               </Button>
             </CardContent>
           </Card>
@@ -539,8 +639,8 @@ export default function OverviewPage() {
                 <Pill className="size-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <CardTitle className="text-base text-[#082C52]">Prescription activity</CardTitle>
-                <CardDescription className="mt-1">Uploaded prescriptions and pharmacist review progress.</CardDescription>
+                <CardTitle className="text-base text-[#082C52]">{t("Prescription activity")}</CardTitle>
+                <CardDescription className="mt-1">{t("Uploaded prescriptions and pharmacist review progress.")}</CardDescription>
               </div>
             </CardHeader>
             <CardContent className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
@@ -548,18 +648,18 @@ export default function OverviewPage() {
                 {sources.loading ? (
                   <Skeleton className="h-4 w-40" />
                 ) : sources.prescriptions === null ? (
-                  <p className="text-sm text-slate-500">Prescription status unavailable</p>
+                  <p className="text-sm text-slate-500">{t("Prescription status unavailable")}</p>
                 ) : latestPrescription ? (
                   <>
-                    <p className="truncate text-sm font-semibold text-[#082C52]">{latestPrescription.file.original_name}</p>
-                    <p className="mt-1 text-xs text-slate-500">Latest upload · {latestPrescription.status.replaceAll("_", " ")}</p>
+                    <p dir="auto" className={`text-sm font-semibold text-[#082C52] ${language === "ar" ? "break-words" : "truncate"}`}>{latestPrescription.file.original_name}</p>
+                    <p className="mt-1 text-xs text-slate-500">{t("Latest upload · {status}", { status: t(latestPrescription.status.replaceAll("_", " ")) })}</p>
                   </>
                 ) : (
-                  <p className="text-sm text-slate-500">No prescriptions uploaded yet.</p>
+                  <p className="text-sm text-slate-500">{t("No prescriptions uploaded yet.")}</p>
                 )}
               </div>
               <Button asChild variant="outline" size="sm" className="shrink-0 rounded-xl">
-                <Link href="/dashboard/prescriptions">View prescriptions <ArrowRight data-icon="inline-end" /></Link>
+                <Link href="/dashboard/prescriptions">{t("View prescriptions")} <ArrowRight className={language === "ar" ? "rotate-180" : undefined} data-icon="inline-end" /></Link>
               </Button>
             </CardContent>
           </Card>

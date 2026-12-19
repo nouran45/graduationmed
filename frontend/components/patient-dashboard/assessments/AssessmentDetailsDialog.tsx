@@ -1,7 +1,7 @@
 "use client";
 
 import type { Assessment } from "@/lib/patient-dashboard/api";
-import { formatCategory, formatDate, riskLabel } from "@/lib/patient-dashboard/health";
+import { formatCategory, riskLabel } from "@/lib/patient-dashboard/health";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,11 +12,31 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatPatientDate } from "@/components/patient-dashboard/formatting";
+import { useLanguage } from "@/lib/i18n";
+
+const INPUT_LABEL_OVERRIDES: Record<string, string> = {
+  a1c: "HbA1c",
+  bmi: "BMI",
+  mch: "MCH",
+  mchc: "MCHC",
+  mcv: "MCV",
+  plasma_glucose: "Plasma glucose",
+  st_depression: "ST Depression",
+};
 
 function prettyValue(value: unknown) {
   if (value === null || value === undefined || value === "") return "Not recorded";
   if (typeof value === "object") return JSON.stringify(value, null, 2);
   return String(value);
+}
+
+function valueDirection(value: unknown): "ltr" | "auto" {
+  if (typeof value === "number") return "ltr";
+  if (typeof value !== "string") return "auto";
+  return /^[+-]?\d[\d.,\s/%:+-]*(?:[A-Za-z][A-Za-z0-9/%._-]*)?$/.test(value.trim())
+    ? "ltr"
+    : "auto";
 }
 
 export default function AssessmentDetailsDialog({
@@ -26,6 +46,7 @@ export default function AssessmentDetailsDialog({
   record: Assessment | null;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { language, locale, t } = useLanguage();
   const risk = record ? riskLabel(record) : null;
 
   return (
@@ -35,25 +56,25 @@ export default function AssessmentDetailsDialog({
           <>
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">{formatCategory(record.type)}</Badge>
-                {risk && <Badge variant={risk === "high" || risk === "very high" || risk === "moderate" ? "destructive" : "default"}>{risk} risk</Badge>}
+                <Badge variant="secondary">{t(formatCategory(record.type))}</Badge>
+                {risk && <Badge variant={risk === "high" || risk === "very high" || risk === "moderate" ? "destructive" : "default"}>{t(`${risk[0].toUpperCase()}${risk.slice(1)} risk`)}</Badge>}
               </div>
-              <DialogTitle className="pt-1 text-xl text-[#082C52]">{record.condition || "Saved assessment"}</DialogTitle>
-              <DialogDescription>Recorded on {formatDate(record.date)}. AI-assisted screening results are not confirmed medical diagnoses.</DialogDescription>
+              <DialogTitle dir="auto" className="pt-1 text-xl text-[#082C52]">{record.condition ? t(record.condition) : t("Saved assessment")}</DialogTitle>
+              <DialogDescription>{t("Recorded on {date}. AI-assisted screening results are not confirmed medical diagnoses.", { date: formatPatientDate(record.date, locale, t("Date not recorded")) })}</DialogDescription>
             </DialogHeader>
 
             {record.type === "diabetes" && Array.isArray(record.prediction?.measurements) && (
               <section className="rounded-xl border border-slate-200 p-4">
-                <h3 className="text-sm font-semibold text-[#082C52]">Confirmed laboratory measurements</h3>
+                <h3 className="text-sm font-semibold text-[#082C52]">{t("Confirmed laboratory measurements")}</h3>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {record.prediction.measurements.map((measurement: any, index: number) => (
                     <div key={`${measurement.test ?? "measurement"}-${index}`} className="rounded-lg bg-slate-50 p-3">
-                      <p className="text-xs font-medium text-slate-500">{measurement.test === "a1c" ? "HbA1c" : measurement.test === "plasma_glucose" ? "Plasma glucose" : String(measurement.test ?? "Measurement")}</p>
-                      <p className="mt-1 text-lg font-semibold text-[#082C52]">{measurement.value} <span className="text-xs font-medium text-slate-500">{measurement.unit}</span></p>
-                      {measurement.date && <p className="mt-1 text-xs text-slate-500">Test date: {formatDate(String(measurement.date))}</p>}
-                      {measurement.reference_range && <p className="mt-1 text-xs text-slate-500">Reported reference: {measurement.reference_range}</p>}
-                      {measurement.interpretation && <p className="mt-1 text-xs text-slate-600">{measurement.interpretation}</p>}
-                      {measurement.attention && <p className="mt-1 text-xs font-medium text-amber-700">{measurement.attention}</p>}
+                      <p className="text-xs font-medium text-slate-500">{t(measurement.test === "a1c" ? "HbA1c" : measurement.test === "plasma_glucose" ? "Plasma glucose" : String(measurement.test ?? "Measurement"))}</p>
+                      <p className="mt-1 text-lg font-semibold text-[#082C52]"><bdi dir="ltr">{measurement.value} <span className="text-xs font-medium text-slate-500">{measurement.unit}</span></bdi></p>
+                      {measurement.date && <p className="mt-1 text-xs text-slate-500">{t("Test date: {date}", { date: formatPatientDate(String(measurement.date), locale, t("Date not recorded")) })}</p>}
+                      {measurement.reference_range && <p className="mt-1 text-xs text-slate-500">{t("Reported reference: {value}", { value: measurement.reference_range })}</p>}
+                      {measurement.interpretation && <p className="mt-1 text-xs text-slate-600">{t(measurement.interpretation)}</p>}
+                      {measurement.attention && <p className="mt-1 text-xs font-medium text-amber-700">{t(measurement.attention)}</p>}
                     </div>
                   ))}
                 </div>
@@ -61,32 +82,32 @@ export default function AssessmentDetailsDialog({
             )}
 
             <section>
-              <h3 className="text-sm font-semibold text-[#082C52]">Information submitted</h3>
+              <h3 className="text-sm font-semibold text-[#082C52]">{t("Information submitted")}</h3>
               {record.inputs && Object.keys(record.inputs).length ? (
                 <dl className="mt-3 grid gap-2 sm:grid-cols-2">
                   {Object.entries(record.inputs).map(([key, value]) => (
                     <div key={key} className="min-w-0 rounded-lg border border-slate-100 px-3 py-2.5">
-                      <dt className="text-[11px] font-medium capitalize text-slate-500">{key.replaceAll("_", " ")}</dt>
-                      <dd className="mt-1 break-words text-sm text-slate-800">{prettyValue(value)}</dd>
+                      <dt className="text-[11px] font-medium capitalize text-slate-500">{t(INPUT_LABEL_OVERRIDES[key.toLowerCase()] ?? key.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase()))}</dt>
+                      <dd dir={valueDirection(value)} className="mt-1 break-words text-sm text-slate-800">{prettyValue(value)}</dd>
                     </div>
                   ))}
                 </dl>
               ) : (
-                <p className="mt-2 text-sm text-slate-500">Original inputs were not saved with this assessment.</p>
+                <p className="mt-2 text-sm text-slate-500">{t("Original inputs were not saved with this assessment.")}</p>
               )}
             </section>
 
             {record.recommendations.length > 0 && (
               <section>
-                <h3 className="text-sm font-semibold text-[#082C52]">Recorded recommendations</h3>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-600">
-                  {record.recommendations.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}
+                <h3 className="text-sm font-semibold text-[#082C52]">{t("Recorded recommendations")}</h3>
+                <ul className={`mt-2 list-disc space-y-1 text-sm leading-6 text-slate-600 ${language === "ar" ? "pr-5 pl-0" : "pl-5"}`}>
+                  {record.recommendations.map((item, index) => <li dir="auto" key={`${index}-${item}`}>{t(item)}</li>)}
                 </ul>
               </section>
             )}
 
             <DialogFooter>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>Close details</Button>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>{t("Close details")}</Button>
             </DialogFooter>
           </>
         )}

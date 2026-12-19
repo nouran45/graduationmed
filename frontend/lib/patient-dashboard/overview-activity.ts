@@ -25,11 +25,6 @@ interface TimestampedActivity extends OverviewActivityItem {
   timestamp: number;
 }
 
-const egp = new Intl.NumberFormat("en-EG", {
-  style: "currency",
-  currency: "EGP",
-});
-
 function timestampOf(value: string | undefined): number | null {
   if (!value) return null;
   const timestamp = Date.parse(value);
@@ -65,6 +60,7 @@ function assessmentCategory(type: string): string {
 export function buildOverviewActivity(
   input: OverviewActivityInput,
   limit = 6,
+  locale = "en-EG",
 ): OverviewActivityItem[] {
   const items: TimestampedActivity[] = [];
 
@@ -117,7 +113,10 @@ export function buildOverviewActivity(
     const timestamp = timestampOf(checkout.created_at);
     if (timestamp === null) continue;
 
-    const amount = egp.format(checkout.original_total_piastres / 100);
+    const amount = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "EGP",
+    }).format(checkout.original_total_piastres / 100);
     items.push({
       id: `order:${checkout.checkout_reference}`,
       kind: "order",

@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { ApiError, apiJson } from "@/lib/auth-client";
 import { openPrescriptionFile, type PrescriptionResponse } from "@/lib/api/prescriptions";
-import { formatDate } from "@/lib/patient-dashboard/health";
 import type { Assessment } from "@/lib/patient-dashboard/api";
 import { useDashboardData } from "@/components/patient-dashboard/dashboard-data-provider";
 import { deleteMedicalDocument, listMedicalDocuments, openMedicalDocument, type MedicalDocument, type MedicalDocumentType } from "@/lib/patient-dashboard/documents-api";
@@ -31,6 +30,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatPatientDate, formatPatientFileSize, formatPatientStatus } from "@/components/patient-dashboard/formatting";
+import { useLanguage } from "@/lib/i18n";
 
 type LibraryFilter = "all" | "lab_test" | "prescription" | "other";
 type LibraryEntry = {
@@ -43,6 +44,8 @@ type LibraryEntry = {
   dateLabel: string;
   uploadedAt: string;
   subtitle: string;
+  sizeBytes?: number;
+  measurementCount?: number;
   status?: string;
   sourceRecord?: Assessment;
   vaultDocument?: MedicalDocument;
@@ -67,13 +70,9 @@ function typeIcon(type: MedicalDocumentType) {
   return FileText;
 }
 
-function fileSize(bytes: number) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "File size unavailable";
-  return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 export default function MedicalLibraryPage() {
   const { records } = useDashboardData();
+  const { language, locale, t } = useLanguage();
   const [documents, setDocuments] = useState<MedicalDocument[]>([]);
   const [prescriptions, setPrescriptions] = useState<PrescriptionResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -140,7 +139,8 @@ export default function MedicalLibraryPage() {
       documentDate: document.document_date,
       dateLabel: "Document date",
       uploadedAt: document.uploaded_at,
-      subtitle: [document.source, fileSize(document.size_bytes)].filter(Boolean).join(" · "),
+      subtitle: document.source || "",
+      sizeBytes: document.size_bytes,
       vaultDocument: document,
     }));
 
@@ -153,8 +153,9 @@ export default function MedicalLibraryPage() {
       documentDate: prescription.created_at,
       dateLabel: "Uploaded",
       uploadedAt: prescription.created_at,
-      subtitle: `Pharmacy prescription · ${fileSize(prescription.file.size_bytes)}`,
-      status: prescription.status.replaceAll("_", " "),
+      subtitle: "Pharmacy prescription",
+      sizeBytes: prescription.file.size_bytes,
+      status: prescription.status,
       prescriptionId: prescription.prescription_id,
     }));
 
@@ -180,7 +181,8 @@ export default function MedicalLibraryPage() {
           documentDate: record.date,
           dateLabel: "Assessment date",
           uploadedAt: record.date,
-          subtitle: `${measurements.length} confirmed measurement(s) · Original PDF not available`,
+          subtitle: "Original PDF not available",
+          measurementCount: measurements.length,
           sourceRecord: record,
         };
       });
@@ -193,9 +195,9 @@ export default function MedicalLibraryPage() {
       || (filter === "lab_test" && entry.documentType === "lab_test")
       || (filter === "prescription" && entry.documentType === "prescription")
       || (filter === "other" && !["lab_test", "prescription"].includes(entry.documentType));
-    const searchable = `${entry.title} ${entry.filename} ${entry.subtitle} ${entry.documentDate}`.toLowerCase();
+    const searchable = `${entry.title} ${entry.filename} ${entry.subtitle} ${entry.documentDate} ${t(categoryLabel(entry.documentType))}`.toLowerCase();
     return matchesFilter && searchable.includes(query.trim().toLowerCase());
-  }), [entries, filter, query]);
+  }), [entries, filter, query, t]);
 
   async function openDocument(entry: LibraryEntry) {
     if (entry.kind === "assessment" && entry.sourceRecord) {
@@ -238,7 +240,7 @@ export default function MedicalLibraryPage() {
 
   async function removeDocument(entry: LibraryEntry) {
     if (!entry.vaultDocument || deletingId) return;
-    const confirmed = window.confirm(`Remove "${entry.title}" from your medical library?`);
+    const confirmed = window.confirm(t('Remove "{title}" from your medical library?', { title: entry.title }));
     if (!confirmed) return;
     setDeletingId(entry.id);
     setActionError(null);
@@ -255,44 +257,66 @@ export default function MedicalLibraryPage() {
   const labCount = entries.filter((entry) => entry.documentType === "lab_test").length;
   const prescriptionCount = entries.filter((entry) => entry.documentType === "prescription").length;
   const otherCount = entries.length - labCount - prescriptionCount;
+  const formatNumber = (value: number) => new Intl.NumberFormat(locale).format(value);
+  const isolatedNumber = (value: number) =>
+    language === "ar" ? `\u2066${formatNumber(value)}\u2069` : formatNumber(value);
+  const fileSizeLabel = (entry: LibraryEntry) =>
+    formatPatientFileSize(entry.sizeBytes ?? 0, locale, t("File size unavailable"));
+  const entrySubtitle = (entry: LibraryEntry) => {
+    if (entry.kind === "assessment") {
+      return entry.measurementCount === 1
+        ? t("1 confirmed measurement · Original PDF not available")
+        : t("{count} confirmed measurements · Original PDF not available", {
+          count: entry.measurementCount ?? 0,
+        });
+    }
+
+    return [
+      entry.kind === "prescription" ? t(entry.subtitle) : entry.subtitle,
+      fileSizeLabel(entry),
+    ].filter(Boolean).join(" · ");
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">Personal health archive</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#082C52]">Medical records</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Keep your blood tests, prescriptions and medical documents together. Your original files stay available even when their contents are not supported for analysis.</p></div>
-        <Button onClick={() => setUploadOpen(true)} className="shrink-0 rounded-xl bg-emerald-700 hover:bg-emerald-800"><FileUp data-icon="inline-start" /> Add document</Button>
+        <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">{t("Personal health archive")}</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#082C52]">{t("Medical records")}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{t("Keep your blood tests, prescriptions and medical documents together. Your original files stay available even when their contents are not supported for analysis.")}</p></div>
+        <Button onClick={() => setUploadOpen(true)} className="shrink-0 rounded-xl bg-emerald-700 hover:bg-emerald-800"><FileUp data-icon="inline-start" /> {t("Add document")}</Button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
         {[{ label: "Lab tests", count: labCount, icon: Microscope }, { label: "Prescriptions", count: prescriptionCount, icon: Pill }, { label: "Other documents", count: otherCount, icon: FolderOpen }].map((item) => {
           const Icon = item.icon;
-          return <Card key={item.label} className="rounded-2xl border-slate-200 shadow-sm"><CardContent className="flex items-center gap-3 p-4"><span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><span className="block text-xs text-slate-500">{item.label}</span><span className="mt-0.5 block text-2xl font-semibold tabular-nums text-[#082C52]">{loading ? "—" : item.count}</span></span></CardContent></Card>;
+          return <Card key={item.label} className="rounded-2xl border-slate-200 shadow-sm"><CardContent className="flex items-center gap-3 p-4"><span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><span className="block text-xs text-slate-500">{t(item.label)}</span><span dir="ltr" className="mt-0.5 block text-2xl font-semibold tabular-nums text-[#082C52]">{loading ? "—" : formatNumber(item.count)}</span></span></CardContent></Card>;
         })}
       </div>
 
       {vaultAvailable === false && (
         <Alert className="rounded-xl border-amber-200 bg-amber-50 text-amber-950">
           <AlertCircle className="text-amber-700" />
-          <AlertTitle>Personal document storage needs its backend connection</AlertTitle>
-          <AlertDescription className="text-amber-900">Your existing prescription uploads and saved laboratory measurements are shown below. General PDF/image uploads require the authenticated Medical Vault API; this frontend expects <code>GET/POST /api/medical-documents</code> and <code>GET /api/medical-documents/{"{id}"}/file</code>. Until that backend is added, a new file cannot be saved here.</AlertDescription>
+          <AlertTitle>{t("Personal document storage needs its backend connection")}</AlertTitle>
+          <AlertDescription className="text-amber-900">{t("Your existing prescription uploads and saved laboratory measurements are shown below. General PDF/image uploads require the authenticated Medical Vault API; this frontend expects {listEndpoint} and {fileEndpoint}. Until that backend is added, a new file cannot be saved here.", {
+            listEndpoint: "GET/POST /api/medical-documents",
+            fileEndpoint: "GET /api/medical-documents/{id}/file",
+          })}</AlertDescription>
         </Alert>
       )}
-      {loadError && <Alert variant="destructive" className="rounded-xl"><AlertTitle>Some records could not be loaded</AlertTitle><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{loadError}</span><Button size="sm" variant="outline" onClick={() => setReload((value) => value + 1)}>Retry</Button></AlertDescription></Alert>}
-      {actionError && <Alert variant="destructive" className="rounded-xl"><AlertTitle>Couldn't open this document</AlertTitle><AlertDescription>{actionError}</AlertDescription></Alert>}
+      {loadError && <Alert variant="destructive" className="rounded-xl"><AlertTitle>{t("Some records could not be loaded")}</AlertTitle><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{t(loadError)}</span><Button size="sm" variant="outline" onClick={() => setReload((value) => value + 1)}>{t("Retry")}</Button></AlertDescription></Alert>}
+      {actionError && <Alert variant="destructive" className="rounded-xl"><AlertTitle>{t("Couldn't open this document")}</AlertTitle><AlertDescription>{t(actionError)}</AlertDescription></Alert>}
 
       <Card className="rounded-2xl border-slate-200 shadow-sm">
         <CardHeader className="gap-3 pb-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-lg text-[#082C52]">Your document library</CardTitle><CardDescription className="mt-1">Sorted by the date printed on the document, newest first.</CardDescription></div><Button variant="outline" size="sm" className="w-fit rounded-lg" onClick={() => setReload((value) => value + 1)}><RefreshCw data-icon="inline-start" /> Refresh</Button></div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-lg text-[#082C52]">{t("Your document library")}</CardTitle><CardDescription className="mt-1">{t("Sorted by the date printed on the document, newest first.")}</CardDescription></div><Button variant="outline" size="sm" className="w-fit rounded-lg" onClick={() => setReload((value) => value + 1)}><RefreshCw data-icon="inline-start" /> {t("Refresh")}</Button></div>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <Tabs value={filter} onValueChange={(value) => setFilter(value as LibraryFilter)}>
               <TabsList className="h-auto flex-wrap justify-start rounded-xl bg-slate-100 p-1">
-                <TabsTrigger value="all" className="rounded-lg">All ({entries.length})</TabsTrigger>
-                <TabsTrigger value="lab_test" className="rounded-lg">Lab tests ({labCount})</TabsTrigger>
-                <TabsTrigger value="prescription" className="rounded-lg">Prescriptions ({prescriptionCount})</TabsTrigger>
-                <TabsTrigger value="other" className="rounded-lg">Other ({otherCount})</TabsTrigger>
+                <TabsTrigger value="all" className="rounded-lg">{t("All ({count})", { count: isolatedNumber(entries.length) })}</TabsTrigger>
+                <TabsTrigger value="lab_test" className="rounded-lg">{t("Lab tests ({count})", { count: isolatedNumber(labCount) })}</TabsTrigger>
+                <TabsTrigger value="prescription" className="rounded-lg">{t("Prescriptions ({count})", { count: isolatedNumber(prescriptionCount) })}</TabsTrigger>
+                <TabsTrigger value="other" className="rounded-lg">{t("Other ({count})", { count: isolatedNumber(otherCount) })}</TabsTrigger>
               </TabsList>
             </Tabs>
-            <div className="relative w-full lg:max-w-xs"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your documents…" aria-label="Search medical documents" className="h-10 rounded-xl pl-9" /></div>
+            <div className="relative w-full lg:max-w-xs"><Search className={`pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-slate-400 ${language === "ar" ? "right-3" : "left-3"}`} /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Search your documents…")} aria-label={t("Search medical documents")} className={`h-10 rounded-xl ${language === "ar" ? "pr-9 pl-3 text-right" : "pl-9"}`} /></div>
           </div>
         </CardHeader>
         <CardContent className="pt-0">
@@ -304,17 +328,17 @@ export default function MedicalLibraryPage() {
                   <article key={`${entry.kind}-${entry.id}`} className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-200 hover:shadow-sm">
                     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600"><Icon className="size-5" /></span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2"><h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-[#082C52]">{entry.title}</h3><Badge variant="secondary">{categoryLabel(entry.documentType)}</Badge></div>
-                      <p className="mt-1 truncate text-xs text-slate-500">{entry.filename}</p>
-                      <p className="mt-2 text-xs text-slate-600">{entry.dateLabel}: <strong className="font-medium text-slate-700">{formatDate(entry.documentDate)}</strong></p>
-                      <p className="mt-1 text-[11px] text-slate-400">Added: {formatDate(entry.uploadedAt)}{entry.subtitle ? ` · ${entry.subtitle}` : ""}</p>
+                      <div className="flex flex-wrap items-center gap-2"><h3 dir="auto" className={`min-w-0 flex-1 text-sm font-semibold text-[#082C52] ${language === "ar" ? "break-words" : "truncate"}`}>{entry.kind === "assessment" && entry.title === "Confirmed laboratory measurements" ? t(entry.title) : entry.title}</h3><Badge variant="secondary">{t(categoryLabel(entry.documentType))}</Badge></div>
+                      <p dir="auto" className={`mt-1 text-xs text-slate-500 ${language === "ar" ? "break-words" : "truncate"}`}>{entry.filename}</p>
+                      <p className="mt-2 text-xs text-slate-600">{t(entry.dateLabel)}: <strong className="font-medium text-slate-700"><bdi>{formatPatientDate(entry.documentDate, locale, t("Date not recorded"))}</bdi></strong></p>
+                      <p className="mt-1 text-[11px] text-slate-400">{t("Added: {date}", { date: formatPatientDate(entry.uploadedAt, locale, t("Date not recorded")) })}{entrySubtitle(entry) ? <span dir="auto" className={language === "ar" ? "break-words" : ""}> · {entrySubtitle(entry)}</span> : null}</p>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
-                        {entry.status && <Badge variant="outline" className="capitalize">{entry.status}</Badge>}
+                        {entry.status && <Badge variant="outline">{formatPatientStatus(entry.status, language, t)}</Badge>}
                         <Button size="sm" variant="outline" className="h-8 rounded-lg" disabled={openingId === entry.id} onClick={() => void openDocument(entry)}>
-                          {entry.kind === "assessment" ? "View measurements" : openingId === entry.id ? "Opening…" : "Open original file"}
+                          {entry.kind === "assessment" ? t("View measurements") : openingId === entry.id ? t("Opening…") : t("Open original file")}
                           <ArrowUpRight data-icon="inline-end" />
                         </Button>
-                        {entry.kind === "prescription" && entry.prescriptionId && <Button asChild size="sm" variant="ghost" className="h-8 rounded-lg text-emerald-700"><Link href={`/patient/prescriptions/${encodeURIComponent(entry.prescriptionId)}`}>Review status</Link></Button>}
+                        {entry.kind === "prescription" && entry.prescriptionId && <Button asChild size="sm" variant="ghost" className="h-8 rounded-lg text-emerald-700"><Link href={`/patient/prescriptions/${encodeURIComponent(entry.prescriptionId)}`}>{t("Review status")}</Link></Button>}
                         {entry.kind === "vault" && entry.vaultDocument && (
                           <Button
                             size="sm"
@@ -324,7 +348,7 @@ export default function MedicalLibraryPage() {
                             onClick={() => void removeDocument(entry)}
                           >
                             <Trash2 data-icon="inline-start" />
-                            {deletingId === entry.id ? "Removing…" : "Remove"}
+                            {deletingId === entry.id ? t("Removing…") : t("Remove")}
                           </Button>
                         )}
                       </div>
@@ -334,12 +358,12 @@ export default function MedicalLibraryPage() {
               })}
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-slate-200 px-5 py-12 text-center"><FolderOpen className="mx-auto size-8 text-slate-400" /><h3 className="mt-3 text-sm font-semibold text-[#082C52]">{entries.length ? "No matching documents" : "Your medical library is empty"}</h3><p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{entries.length ? "Try a different search or category." : "Add your previous blood tests, prescriptions and other medical files to keep them organized here."}</p><Button variant="outline" className="mt-4 rounded-xl" onClick={() => setUploadOpen(true)}>Add your first document</Button></div>
+            <div className="rounded-xl border border-dashed border-slate-200 px-5 py-12 text-center"><FolderOpen className="mx-auto size-8 text-slate-400" /><h3 className="mt-3 text-sm font-semibold text-[#082C52]">{entries.length ? t("No matching documents") : t("Your medical library is empty")}</h3><p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{entries.length ? t("Try a different search or category.") : t("Add your previous blood tests, prescriptions and other medical files to keep them organized here.")}</p><Button variant="outline" className="mt-4 rounded-xl" onClick={() => setUploadOpen(true)}>{t("Add your first document")}</Button></div>
           )}
         </CardContent>
       </Card>
 
-      <div className="flex items-start gap-2 rounded-xl bg-slate-100/80 px-4 py-3 text-xs leading-5 text-slate-500"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-700" /><p>Medical files are private documents, not public links. The backend must enforce ownership on every list, upload and file request. Uploaded files are preserved in their original format; extracting or interpreting results is optional.</p></div>
+      <div className="flex items-start gap-2 rounded-xl bg-slate-100/80 px-4 py-3 text-xs leading-5 text-slate-500"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-700" /><p>{t("Medical files are private documents, not public links. The backend must enforce ownership on every list, upload and file request. Uploaded files are preserved in their original format; extracting or interpreting results is optional.")}</p></div>
 
       <DocumentUploadDialog open={uploadOpen} onOpenChange={setUploadOpen} onUploaded={handleUploaded} />
       <AssessmentDetailsDialog record={openedAssessment} onOpenChange={(open) => { if (!open) setOpenedAssessment(null); }} />

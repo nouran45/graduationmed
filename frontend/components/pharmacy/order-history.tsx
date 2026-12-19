@@ -42,16 +42,16 @@ const LABELS: Record<string, string> = {
     cancelled: "Cancelled",
 }
 
-const money = (piastres: number, currency: string) =>
-    (piastres / 100).toLocaleString("en-EG", {
+const money = (piastres: number, currency: string, locale: string) =>
+    (piastres / 100).toLocaleString(locale, {
         style: "currency",
         currency,
     })
 
 // MongoDB dates can arrive without a timezone; they are UTC.
-const when = (value: string) =>
+const when = (value: string, locale: string) =>
     new Date(/(Z|[+-]\d\d:?\d\d)$/.test(value) ? value : `${value}Z`)
-        .toLocaleString("en-EG", {
+        .toLocaleString(locale, {
             dateStyle: "medium",
             timeStyle: "short",
             timeZone: "Africa/Cairo",
@@ -134,7 +134,9 @@ function Progress({ status }: { status: string }) {
 }
 
 export default function OrderHistory() {
-    const { t } = useLanguage()
+    const { language, t } = useLanguage()
+    const displayLocale = language === "ar" ? "ar-EG" : "en-EG"
+    const formatCount = (value: number) => new Intl.NumberFormat(displayLocale).format(value)
 
     const [rows, setRows] = useState<Row[] | null>(null)
     const [error, setError] = useState("")
@@ -274,7 +276,7 @@ export default function OrderHistory() {
                     >
                         {value === "current" ? t("Current") : t("Past")}
                         {rows
-                            ? ` (${value === "current" ? current.length : past.length})`
+                            ? <bdi dir="ltr"> ({formatCount(value === "current" ? current.length : past.length)})</bdi>
                             : ""}
                     </button>
                 ))}
@@ -327,11 +329,11 @@ export default function OrderHistory() {
                         <header className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-4">
                             <div className="min-w-0">
                                 <h3 className="font-semibold text-[#082C52]">
-                                    {when(row.created_at)}
+                                    <bdi dir="auto">{when(row.created_at, displayLocale)}</bdi>
                                 </h3>
 
                                 <p className="mt-1 break-all text-xs text-slate-500">
-                                    {row.checkout_reference}
+                                    <bdi dir="ltr">{row.checkout_reference}</bdi>
                                 </p>
                             </div>
 
@@ -341,10 +343,11 @@ export default function OrderHistory() {
                                 </p>
 
                                 <p className="font-bold tabular-nums text-[#082C52]">
-                                    {money(
+                                    <bdi dir="auto">{money(
                                         row.original_total_piastres,
                                         row.currency,
-                                    )}
+                                        displayLocale,
+                                    )}</bdi>
                                 </p>
                             </div>
                         </header>
@@ -364,7 +367,7 @@ export default function OrderHistory() {
                                         className="py-4"
                                     >
                                         <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <strong className="text-[#082C52]">
+                                            <strong dir="auto" className="text-[#082C52]">
                                                 {order.pharmacy_name}
                                             </strong>
 
@@ -384,10 +387,11 @@ export default function OrderHistory() {
                                         </div>
 
                                         <p className="mt-2 text-sm text-slate-600">
-                                            {money(
+                                            <bdi dir="auto">{money(
                                                 order.original_total_piastres,
                                                 row.currency,
-                                            )}
+                                                displayLocale,
+                                            )}</bdi>
 
                                             {order.cod?.status === "collected" &&
                                                 ` · ${t("Paid in cash")}`}
@@ -399,7 +403,7 @@ export default function OrderHistory() {
                                         <Progress status={order.status} />
 
                                         {order.rejection_message && (
-                                            <p className="mt-3 text-sm text-slate-600">
+                                            <p dir="auto" className="mt-3 text-sm text-slate-600">
                                                 {t(order.rejection_message)}
                                             </p>
                                         )}
@@ -435,7 +439,7 @@ export default function OrderHistory() {
                                 className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700"
                             >
                                 {t("View order details")}
-                                <ArrowRight className="h-4 w-4" />
+                                <ArrowRight className={language === "ar" ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
                             </Link>
                         </footer>
                     </article>

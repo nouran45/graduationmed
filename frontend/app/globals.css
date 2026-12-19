@@ -78,3 +78,18 @@
 div[data-nextjs-dev-overlay] {
   display: none !important;
 }
+/* Medi companion focus styling */
+button.medi-pet-button,
+button.medi-pet-button:focus,
+button.medi-pet-button:active {
+  outline: none !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* Preserve keyboard accessibility */
+button.medi-pet-button:focus-visible {
+  outline: 2px solid #10b981 !important;
+  outline-offset: 4px;
+  box-shadow: none !important;
+}

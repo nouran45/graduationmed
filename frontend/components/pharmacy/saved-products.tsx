@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Bookmark } from "lucide-react"
 import { apiJson } from "@/lib/auth-client"
 import { ProductImage } from "@/components/pharmacy/product-card"
+import { useLanguage } from "@/lib/i18n"
 
 type Saved = {
     product_id: string
@@ -81,6 +82,7 @@ export function SaveProductButton({ product }: {
 }
 
 export function SavedProducts() {
+    const { t } = useLanguage()
     const [rows, setRows] = useState<Saved[] | null>(null)
     const [error, setError] = useState("")
     const [retry, setRetry] = useState(0)
@@ -107,24 +109,24 @@ export function SavedProducts() {
     return (
         <section className="my-5 rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-extrabold text-secondary">Saved products</h2>
-                <Link href="/pharmacy/cart" className="text-sm font-bold text-primary">View cart →</Link>
+                <h2 className="text-lg font-extrabold text-secondary">{t("Saved products")}</h2>
+                <Link href="/pharmacy/cart" className="text-sm font-bold text-primary">{t("View cart →")}</Link>
             </div>
             {error && (
                 <p role="alert" className="mt-3 text-sm text-red-600">
-                    {error} <button onClick={() => setRetry((n) => n + 1)}>Try again</button>
+                    {t(message(error))} <button onClick={() => setRetry((n) => n + 1)}>{t("Try again")}</button>
                 </p>
             )}
-            {!rows ? (!error && <p role="status">Loading saved products…</p>) : !rows.length ? (
-                <p className="mt-3 text-sm text-gray-500">Nothing saved yet. <Link href="/pharmacy">Explore pharmacy →</Link></p>
+            {!rows ? (!error && <p role="status">{t("Loading saved products…")}</p>) : !rows.length ? (
+                <p className="mt-3 text-sm text-gray-500">{t("Nothing saved yet.")} <Link href="/pharmacy">{t("Explore pharmacy →")}</Link></p>
             ) : (
                 <ul className="mt-4 space-y-3">
                     {rows.map((r) => (
                         <li key={r.product_id} className="flex items-center gap-3 rounded-2xl border border-gray-100 p-3">
                             <ProductImage src={r.image_url} name={r.name} category={r.category}
                                 isMedicine={r.is_medicine} isFridge={r.is_fridge} className="h-16 w-16 shrink-0" />
-                            <Link href={r.href} className="min-w-0 flex-1 text-sm font-bold text-secondary">{r.name}</Link>
-                            <button onClick={() => void drop(r.product_id)} className="text-xs font-bold text-red-600">Remove</button>
+                            <Link href={r.href} dir="auto" className="min-w-0 flex-1 text-sm font-bold text-secondary">{r.name}</Link>
+                            <button onClick={() => void drop(r.product_id)} aria-label={t("Remove {name}", { name: r.name })} className="text-xs font-bold text-red-600">{t("Remove")}</button>
                         </li>
                     ))}
                 </ul>

@@ -22,6 +22,12 @@ interface MediPetProps {
   size?: number;
   paused?: boolean;
   onInteract?: () => void;
+  labels?: {
+    alt: string;
+    unavailable: string;
+    loading: string;
+    interact: string;
+  };
 }
 
 const POSES: MediPose[] = [
@@ -103,6 +109,7 @@ export default function MediPet({
   size = 240,
   paused = false,
   onInteract,
+  labels,
 }: MediPetProps) {
   const prefersReducedMotion = useReducedMotion();
 
@@ -236,7 +243,7 @@ export default function MediPet({
               src={ASSETS[item]}
               alt={
                 activePose === item
-                  ? "Medi, your health companion"
+                  ? labels?.alt ?? "Medi, your health companion"
                   : ""
               }
               fill
@@ -282,8 +289,8 @@ export default function MediPet({
           }}
         >
           {imageUnavailable
-            ? "Medi is unavailable"
-            : "Loading Medi..."}
+            ? labels?.unavailable ?? "Medi is unavailable"
+            : labels?.loading ?? "Loading Medi..."}
         </span>
       )}
     </span>
@@ -294,23 +301,27 @@ export default function MediPet({
   }
 
   return (
-    <button
-      type="button"
-      onClick={onInteract}
-      aria-label="Say hello to Medi"
-      title="Say hello to Medi"
-      style={{
-        display: "block",
-        background: "transparent",
-        border: "none",
-        borderRadius: 24,
-        padding: 0,
-        cursor: "pointer",
-        width: "100%",
-        touchAction: "manipulation",
-      }}
-    >
-      {mascot}
-    </button>
+    
+<button
+  type="button"
+  onClick={onInteract}
+  aria-label={labels?.interact ?? "Say hello to Medi"}
+  title={labels?.interact ?? "Say hello to Medi"}
+  className="medi-pet-button"
+  style={{
+    display: "block",
+    background: "transparent",
+    border: "none",
+    borderRadius: 24,
+    padding: 0,
+    cursor: "pointer",
+    width: "100%",
+    touchAction: "manipulation",
+    WebkitTapHighlightColor: "transparent",
+  }}
+>
+  {mascot}
+</button>
+
   );
 }
