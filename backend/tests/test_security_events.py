@@ -398,12 +398,13 @@ def test_clients_cannot_forge_or_submit_events(client):
     for bad in ("req_EVIL", "victim-actor", "6.6.6.6", "EVIL-AGENT"):
         assert bad not in dump
 
-    # no route lets anyone WRITE security events
+    # no route lets anyone WRITE security events. The only write routes under /api/security are the dashboard's
+    # alert status change and the retention setting (Phase 7); neither creates or edits an event.
     import app as app_module
     from fastapi.routing import APIRoute
-    writers = [(r_.path, m) for r_ in app_module.app.routes if isinstance(r_, APIRoute)
-               if r_.path.startswith("/api/security") for m in r_.methods if m not in ("GET", "HEAD", "OPTIONS")]
-    assert writers == []
+    writers = sorted((r_.path, m) for r_ in app_module.app.routes if isinstance(r_, APIRoute)
+                     if r_.path.startswith("/api/security") for m in r_.methods if m not in ("GET", "HEAD", "OPTIONS"))
+    assert writers == [("/api/security/alerts/{alert_id}", "PATCH"), ("/api/security/settings/retention", "PUT")]
     assert client.post("/api/security/events", headers=h, json={"event_type": "auth.login.success"}).status_code in (403, 405)
 
 

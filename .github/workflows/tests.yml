@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y libtesseract-dev libleptonica-dev tesseract-ocr-eng tesseract-ocr-ara
-      - run: pip install -r security_pipeline/requirements.txt tesserocr==2.13.0 pypdfium2==5.15.2
+      - run: pip install -r security_pipeline/requirements.txt tesserocr==2.13.0 pypdfium2==5.15.2 numpy==1.26.4
       - run: python -m pytest -q
         working-directory: backend
         env:

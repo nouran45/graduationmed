@@ -6,7 +6,6 @@ import Link from "next/link"
 import {
   Activity,
   ArrowRight,
-  BadgeCheck,
   Brain,
   Check,
   CheckCircle,
@@ -29,6 +28,7 @@ import { Button } from "@/components/ui/button"
 import { Logo } from "@/components/logo"
 import { LanguageSwitcher, useLanguage } from "@/lib/i18n"
 import { AuthStateHandler } from "@/components/auth-state-handler"
+import { HomeMediGuide } from "@/components/home-medi-guide"
 
 import { SearchBox } from "@/components/pharmacy/search-box"
 import { ProductImage } from "@/components/pharmacy/product-card"
@@ -366,33 +366,6 @@ export default function Home() {
                   </p>
                 </Reveal>
 
-                <Reveal delay={240}>
-                  <div className="mt-9 flex flex-wrap gap-3">
-                    <Button
-                      asChild
-                      size="lg"
-                      className="h-12 rounded-xl bg-primary px-6 text-sm font-bold text-white shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5 hover:bg-primary/90"
-                    >
-                      <Link href="/symptom-checker">
-                        {t("Start an Assessment")}
-                        <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
-                      </Link>
-                    </Button>
-
-                    <Button
-                      asChild
-                      size="lg"
-                      variant="outline"
-                      className="h-12 rounded-xl border-white/20 bg-transparent px-6 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-white hover:text-secondary"
-                    >
-                      <Link href="/pharmacy">
-                        <ShoppingBag className="me-2 h-4 w-4" />
-                        {t("Visit Pharmacy")}
-                      </Link>
-                    </Button>
-                  </div>
-                </Reveal>
-
                 <Reveal delay={320}>
                   <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium text-gray-400">
                     <div className="flex items-center gap-2">
@@ -413,158 +386,8 @@ export default function Home() {
                 </Reveal>
               </div>
 
-              {/* Hero dashboard visual */}
-
               <Reveal delay={180} y={32}>
-                <div className="relative mx-auto w-full max-w-[510px] lg:ms-auto">
-                  <div className="mc-float-slow relative rounded-[30px] border border-white/10 bg-white/[0.045] p-5 shadow-2xl backdrop-blur-sm sm:p-6">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-5">
-                      <div>
-                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500">
-                          {t("SHIFAI HEALTH HUB")}
-                        </p>
-                        <p className="mt-1.5 text-sm font-semibold text-white">
-                          {t("Your health overview")}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5">
-                        <span className="relative flex h-2 w-2">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70" />
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-                        </span>
-                        <span className="text-[10px] font-semibold text-primary">
-                          {t("Connected")}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-5 rounded-2xl bg-white p-5 sm:p-6">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <p className="text-xs font-medium text-gray-400">
-                            {t("Your digital health workspace")}
-                          </p>
-                          <h3 className="mt-1.5 text-xl font-bold tracking-tight text-secondary">
-                            {t("Explore your health")}
-                          </h3>
-                        </div>
-
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-                          <HeartPulse className="h-5 w-5 text-primary" />
-                        </div>
-                      </div>
-
-                      <div className="mt-6 grid grid-cols-3 gap-2.5">
-                        {[
-                          {
-                            href: "/skin-checker",
-                            icon: HeartPulse,
-                            title: t("Skin check"),
-                            subtitle: t("Analysis"),
-                          },
-                          {
-                            href: "/x-ray",
-                            icon: ScanLine,
-                            title: t("X-ray"),
-                            subtitle: t("Analyze"),
-                          },
-                          {
-                            href: "/lab-assessments",
-                            icon: FlaskConical,
-                            title: t("Laboratory"),
-                            subtitle: t("Assess"),
-                          },
-                        ].map(({ href, icon: Icon, title, subtitle }) => (
-                          <Link
-                            key={href}
-                            href={href}
-                            className="group rounded-xl border border-gray-100 p-3 transition-all hover:-translate-y-1 hover:border-primary/30 hover:bg-primary/[0.035]"
-                          >
-                            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
-                              <Icon className="h-4 w-4 text-primary transition-transform group-hover:scale-110" />
-                            </div>
-
-                            <p className="mt-3 text-[11px] font-bold text-secondary">
-                              {title}
-                            </p>
-
-                            <p className="mt-1 text-[10px] text-gray-400">
-                              {subtitle}
-                            </p>
-                          </Link>
-                        ))}
-                      </div>
-
-                      <Link
-                        href="/health-assessments"
-                        className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4 text-xs font-bold text-primary"
-                      >
-                        {t("Explore all health tools")}
-                        <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-                      </Link>
-                    </div>
-
-                    <Link
-                      href="/pharmacy"
-                      className="group mt-3 flex items-center justify-between rounded-2xl bg-primary p-4 transition-all hover:bg-primary/90"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
-                          <ShoppingBag className="h-5 w-5 text-white" />
-                        </div>
-
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/65">
-                            {t("Online pharmacy")}
-                          </p>
-
-                          <p className="mt-1 text-sm font-bold text-white">
-                            {pharmacyCount > 0
-                              ? t("Compare prices across {n} pharmacies", { n: pharmacyCount })
-                              : t("Healthcare essentials in one place")}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
-                        <ArrowRight className="h-4 w-4 text-white transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
-                      </div>
-                    </Link>
-
-                    <div className="mt-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-3.5">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-                        <Sparkles className="h-4 w-4 text-primary" />
-                      </div>
-
-                      <div>
-                        <p className="text-xs font-bold text-white">
-                          {t("The ShifAI experience")}
-                        </p>
-                        <p className="mt-0.5 text-[10px] text-gray-400">
-                          {t("Health insights and pharmacy access, connected.")}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mc-float pointer-events-none absolute -bottom-5 -start-5 hidden rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-xl sm:block">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-                        <BadgeCheck className="h-4 w-4 text-primary" />
-                      </div>
-
-                      <div>
-                        <p className="text-[10px] font-bold text-secondary">
-                          {t("Pharmacy comparison")}
-                        </p>
-                        <p className="text-[9px] text-gray-400">
-                          {t("Prices and availability together")}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <HomeMediGuide />
               </Reveal>
             </div>
           </div>

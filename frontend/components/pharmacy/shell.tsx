@@ -3,6 +3,8 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { FloatingCart } from "./floating-cart"
 import { ChevronRight, ShieldCheck, ShoppingCart } from "lucide-react"
 import { SearchBox } from "./search-box"
 import { getCart, type Cart } from "@/lib/pharmacy/cart"
@@ -17,9 +19,12 @@ export function PharmacyShell({
 }) {
     const { t } = useLanguage()
     const [cartCount, setCartCount] = useState(0)
+    const pathname = usePathname()
+    const showFloatingCart = pathname === "/pharmacy" || /^\/pharmacy\/(category|store)\//.test(pathname ?? "")
 
     useEffect(() => {
         let active = true
+        let receivedUpdate = false
 
         const syncCount = (cart: Cart) => {
             setCartCount(
@@ -29,15 +34,18 @@ export function PharmacyShell({
 
         getCart()
             .then((cart) => {
-                if (active) syncCount(cart)
+                if (active && !receivedUpdate) syncCount(cart)
             })
             .catch(() => {
-                if (active) setCartCount(0)
+                if (active && !receivedUpdate) setCartCount(0)
             })
 
         const handleCartUpdate = (event: Event) => {
             const customEvent = event as CustomEvent<Cart>
-            if (customEvent.detail) syncCount(customEvent.detail)
+            if (customEvent.detail) {
+                receivedUpdate = true
+                syncCount(customEvent.detail)
+            }
         }
 
         window.addEventListener("pharmacy-cart-updated", handleCartUpdate)
@@ -127,7 +135,7 @@ export function PharmacyShell({
                 </div>
             </header>
 
-            {children}
+            {showFloatingCart ? <FloatingCart count={cartCount}>{children}</FloatingCart> : children}
 
             <footer className="mt-12 border-t border-gray-100 bg-white">
                 <div className="container flex items-start gap-3 py-8 text-xs leading-5 text-gray-500">

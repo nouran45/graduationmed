@@ -19,7 +19,10 @@ from database import (
     pharmacy_staff_collection,
     orders_collection,
     prescriptions_collection,
+    security_alerts_collection,
     security_events_collection,
+    security_model_scores_collection,
+    security_settings_collection,
     sessions_collection,
     stock_movements_collection,
     users,
@@ -73,4 +76,9 @@ def ensure_indexes() -> list[str]:
             logger.error("INDEX FAILED %s", msg)
             problems.append(msg)
 
+    # ---- Phase 7: security dashboard (alerts, model scores) and retention TTL indexes ------
+    from .detection.settings import apply_retention, ensure_dashboard_indexes
+    problems += ensure_dashboard_indexes(security_alerts_collection, security_model_scores_collection)
+    problems += apply_retention(security_events_collection, security_alerts_collection,
+                                security_model_scores_collection, security_settings_collection)
     return problems

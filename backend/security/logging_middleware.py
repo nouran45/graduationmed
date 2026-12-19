@@ -25,6 +25,7 @@ from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from .config import get_settings
+from .detection.worker import get_detector
 from .event_schema import SecurityEvent, classify_route, resolve_template
 from .event_sink import get_sink
 from .request_context import RequestContext, reset_context, set_context
@@ -88,6 +89,12 @@ class SecurityLoggingMiddleware(BaseHTTPMiddleware):
         info = classify_route(template)
         latency = ctx.elapsed_ms()
         sink = get_sink()
+        docs: list = []
+
+        def send(doc: dict) -> None:
+            docs.append(doc)
+            sink.emit(doc)
+
         common = dict(
             request_id=ctx.request_id,
             session_id=ctx.session_id,
@@ -114,7 +121,7 @@ class SecurityLoggingMiddleware(BaseHTTPMiddleware):
             details=dict(ctx.details),
             **common,
         )
-        sink.emit(http_event.to_document())
+        send(http_event.to_document())
 
         # 1.. - audit events raised by dependencies / handlers
         seq = 0
@@ -135,7 +142,7 @@ class SecurityLoggingMiddleware(BaseHTTPMiddleware):
                 "staff_role": ev.staff_role or ctx.staff_role,
                 "sig": None,
             }
-            sink.emit(SecurityEvent(**merged).to_document())
+            send(SecurityEvent(**merged).to_document())
 
         # last - model-usage outcome derived from the HTTP result
         if info.group == "inference" and status not in (401, 403, 429):
@@ -147,7 +154,7 @@ class SecurityLoggingMiddleware(BaseHTTPMiddleware):
             else:
                 etype = "inference.rejected"
                 details = {"reason": _INFERENCE_REASON.get(status, "client_error"), **ctx.details}
-            sink.emit(
+            send(
                 SecurityEvent(
                     event_type=etype,
                     source="audit",
@@ -158,3 +165,6 @@ class SecurityLoggingMiddleware(BaseHTTPMiddleware):
                     **common,
                 ).to_document()
             )
+
+        # Phase 7: hand the finished request to the live detection (a queue put; never blocks or raises)
+        get_detector().submit(docs)
