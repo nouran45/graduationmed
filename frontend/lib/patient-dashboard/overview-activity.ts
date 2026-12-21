@@ -67,12 +67,16 @@ export function buildOverviewActivity(
   for (const record of input.records) {
     const timestamp = timestampOf(record.date);
     if (timestamp === null) continue;
+    const experimentalNami = record.prediction?.assessment_type === "experimental-ai"
+      || record.prediction?.method === "transfer_nami";
 
     items.push({
       id: `assessment:${record.id}`,
       kind: "assessment",
       title: record.condition?.trim() || "Saved assessment",
-      description: `${assessmentCategory(record.type)} · Result saved`,
+      description: experimentalNami
+        ? "Experimental Transfer-NAMI screening · Result saved"
+        : `${assessmentCategory(record.type)} · Result saved`,
       date: record.date,
       href: `/dashboard/assessments#${encodeURIComponent(record.id)}`,
       timestamp,

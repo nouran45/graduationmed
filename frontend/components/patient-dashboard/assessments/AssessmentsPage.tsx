@@ -86,7 +86,7 @@ export default function AssessmentsPage() {
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600"><Activity className="size-5" /></span>
                     <span className="min-w-0 flex-1">
                       <span dir="auto" className={`block text-sm font-semibold text-[#082C52] ${language === "ar" ? "break-words" : "truncate"}`}>{record.condition ? t(record.condition) : t("Saved assessment")}</span>
-                      <span className="mt-1 block text-xs text-slate-500">{t(formatCategory(record.type))} · {formatPatientDate(record.date, locale, t("Date not recorded"))}</span>
+                      <span className="mt-1 block text-xs text-slate-500">{record.prediction?.assessment_type === "experimental-ai" || record.prediction?.method === "transfer_nami" ? t("Experimental AI screening") : t(formatCategory(record.type))} · {formatPatientDate(record.date, locale, t("Date not recorded"))}</span>
                     </span>
                     <span className="hidden sm:inline-flex">{risk ? <Badge variant={riskVariant(record)}>{t(`${risk[0].toUpperCase()}${risk.slice(1)} risk`)}</Badge> : <Badge variant="secondary">{t("Saved result")}</Badge>}</span>
                     <span className="text-xs font-semibold text-emerald-700">{t("View")}</span>

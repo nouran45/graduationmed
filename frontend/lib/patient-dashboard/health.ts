@@ -128,6 +128,10 @@ export function createScreeningSummary(
 ): ScreeningSummary {
   const latest = records
     .filter((record) => normalizeCategory(record.type) === category)
+    .filter((record) => !(
+      category === "diabetes" &&
+      (record.prediction?.assessment_type === "experimental-ai" || record.prediction?.method === "transfer_nami")
+    ))
     .map((record) => ({ record, timestamp: safeTimestamp(record.date) }))
     .sort((left, right) => (right.timestamp ?? 0) - (left.timestamp ?? 0))[0];
 
