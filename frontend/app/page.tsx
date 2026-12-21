@@ -2,12 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
+import Image, { type StaticImageData } from "next/image"
+
+import babyPhoto from "@/components/images/baby products.jpg"
+import creamsPhoto from "@/components/images/creams.jpg"
+import dropsPhoto from "@/components/images/drops.jpg"
+import inhalerPhoto from "@/components/images/inhaler.jpg"
+import injectionsPhoto from "@/components/images/injections.jpg"
+import skincarePhoto from "@/components/images/skincare products.jpg"
+import syrupsPhoto from "@/components/images/syrups medicine.jpg"
+import tabletsPhoto from "@/components/images/tablets.jpg"
 
 import {
-  Activity,
   ArrowRight,
   Brain,
-  Check,
   CheckCircle,
   ChevronDown,
   ChevronLeft,
@@ -63,7 +71,197 @@ import {
   savingsPct,
 } from "@/lib/pharmacy/marketplace"
 
-import type { MarketProduct } from "@/lib/pharmacy/types"
+import type { ApiCategory, MarketProduct } from "@/lib/pharmacy/types"
+import { getRecentlyViewed } from "@/lib/pharmacy/recently-viewed"
+
+const HOME_AR_EG: Record<string, string> = {
+  "A connected digital experience.": "تجربة صحية متكاملة في مكان واحد.",
+  "A simple flow from your information to an understandable result.": "في خطوات بسيطة، حوّل معلوماتك الصحية لنتيجة سهلة الفهم.",
+  "AI Assessment": "تقييم بالذكاء الاصطناعي",
+  "AI-assisted health tools": "أدوات صحية بالذكاء الاصطناعي",
+  "AI-assisted insights": "معلومات بمساعدة الذكاء الاصطناعي",
+  "AI-assisted tools": "أدوات مدعومة بالذكاء الاصطناعي",
+  "About": "عن شِفاي",
+  "About Us": "اعرف عن شِفاي",
+  "Access": "اختار اللي تحتاجه",
+  "Access personal dashboard information by signing in to your account. Never share your password.": "سجّل دخولك عشان تشوف بياناتك الشخصية، ومتشاركش كلمة السر مع أي حد.",
+  "Account access": "حسابك الشخصي",
+  "All rights reserved.": "جميع الحقوق محفوظة.",
+  "Are pharmacy prices updated in real time?": "أسعار الصيدليات بتتحدّث لحظة بلحظة؟",
+  "Assess": "قيّم صحتك",
+  "Assess selected clinical measurements.": "قيّم بعض نتائج تحاليلك ومؤشراتك الصحية.",
+  "At {n} pharmacies": "في {n} صيدلية",
+  "Available at {n} pharmacies": "متوفر في {n} صيدلية",
+  "Browse all categories": "شوف كل الأقسام",
+  "Browse available products": "شوف المنتجات المتاحة",
+  "Browse healthcare products and compare prices across participating pharmacies.": "اتصفح المنتجات الصحية وقارن أسعارها بين الصيدليات المشاركة.",
+  "Browse products": "اتصفح المنتجات",
+  "Browse the pharmacy": "اتصفح الصيدلية",
+  "CONNECTED CARE": "رعاية صحية متكاملة",
+  "Can I compare pharmacy prices?": "أقدر أقارن الأسعار بين الصيدليات؟",
+  "Can ShifAI diagnose a medical condition?": "هل شِفاي يقدر يشخّص حالتي؟",
+  "Careers": "فرص العمل",
+  "Choosing the lowest price saves up to": "لو اخترت أقل سعر، ممكن توفر لحد",
+  "Clinical Data": "بيانات وتحاليل طبية",
+  "Company": "عن المنصة",
+  "Compare": "قارن الأسعار",
+  "Compare all {n} pharmacies": "قارن الأسعار في {n} صيدلية",
+  "Compare before you choose": "قارن قبل ما تختار",
+  "Compare prices and availability across pharmacies.": "قارن الأسعار وتوفّر المنتجات في الصيدليات.",
+  "Connect your digital healthcare experience with real pharmacy products and price comparisons.": "كمّل رحلتك الصحية، وشوف المنتجات المتاحة وقارن أسعارها بين الصيدليات.",
+  "Contact Us": "تواصل معانا",
+  "Deals & Offers": "العروض والخصومات",
+  "Describe your symptoms and receive an AI-assisted assessment to help you understand possible health concerns.": "احكيلنا عن أعراضك، وخد تقييم مبدئي بمساعدة الذكاء الاصطناعي عشان تفهم المشاكل الصحية المحتملة بشكل أحسن.",
+  "Designed as one platform": "كل خدماتك في مكان واحد",
+  "Diabetes Risk": "تقييم خطر الإصابة بالسكري",
+  "Different prices.": "بس بأسعار مختلفة.",
+  "EGP": "ج.م",
+  "Enter symptoms, laboratory values, or upload an X-ray depending on the assessment you choose.": "اكتب أعراضك أو نتائج تحاليلك، أو ارفع صورة الأشعة، على حسب التقييم اللي اخترته.",
+  "Enter your laboratory results and explore AI-assisted risk assessments across several health conditions.": "دخّل نتائج تحاليلك واستكشف مؤشرات الخطورة لحالات صحية مختلفة بمساعدة الذكاء الاصطناعي.",
+  "Explore": "استكشف",
+  "Explore AI-assisted medical image screening.": "استكشف الفحص المبدئي للأشعة بمساعدة الذكاء الاصطناعي.",
+  "Explore Pharmacy": "اتصفح الصيدلية",
+  "Explore ShifAI": "اكتشف شِفاي",
+  "Explore ShifAI's digital health services and choose the assessment that matches what you need.": "اتعرّف على أدوات شِفاي الصحية واختار التقييم المناسب لاحتياجك.",
+  "Explore an assessment, compare prices in the online pharmacy, or start discovering what ShifAI can offer.": "ابدأ تقييم صحي، قارن أسعار المنتجات في الصيدلية، أو اكتشف باقي خدمات شِفاي.",
+  "Explore assessment": "شوف التقييم",
+  "Explore pharmacy": "اكتشف الصيدلية",
+  "Explore specialized tools for symptoms, laboratory data and medical images.": "جرّب أدوات متخصصة لتقييم الأعراض ونتائج التحاليل والأشعة.",
+  "Explore symptoms and health information.": "افهم أعراضك ومعلوماتك الصحية بشكل أحسن.",
+  "Explore symptoms, laboratory information and medical images with AI-assisted tools.": "استكشف أعراضك ونتائج تحاليلك والأشعة بمساعدة الذكاء الاصطناعي.",
+  "Explore the full range of ShifAI health assessments.": "شوف كل التقييمات الصحية اللي شِفاي بيقدّمها.",
+  "Find what you need": "كل اللي بتدور عليه",
+  "Frequently asked questions": "أسئلة بتتكرر كتير",
+  "HEALTH ASSESSMENTS": "التقييمات الصحية",
+  "HOW IT WORKS": "إزاي شِفاي بيشتغل؟",
+  "Health": "صحتك",
+  "Health Assessment": "تقييم صحي",
+  "Health Assessments": "التقييمات الصحية",
+  "Healthcare": "الرعاية الصحية",
+  "Healthcare made easier to navigate": "افهم صحتك في ٣ خطوات بسيطة",
+  "Healthcare that": "رعاية صحية",
+  "Healthcare tools in one place": "أدوات تساعدك تفهم صحتك",
+  "Heart Assessment": "تقييم صحة القلب",
+  "Home": "الرئيسية",
+  "Image Analysis": "تحليل الصور",
+  "Important medical information": "معلومة طبية مهمة",
+  "Integrated online pharmacy": "صيدلية أونلاين متكاملة",
+  "Intelligent healthcare": "رعاية صحية ذكية",
+  "Is ShifAI an emergency medical service?": "ينفع أعتمد على شِفاي في الطوارئ؟",
+  "Lab Assessments": "تقييم نتائج التحاليل",
+  "Laboratory Results": "نتائج التحاليل",
+  "Learn more about ShifAI, its health assessment tools and pharmacy services.": "اعرف أكتر عن شِفاي والتقييمات الصحية وخدمات الصيدلية.",
+  "Let ShifAI analyze": "سيب شِفاي يساعدك في التحليل",
+  "Looking for more health tools?": "بتدور على تقييمات صحية تانية؟",
+  "Lowest": "أقل سعر",
+  "Main navigation": "القائمة الرئيسية",
+  "Medical Disclaimer:": "تنبيه طبي:",
+  "Medical Image Analysis": "تحليل الصور الطبية",
+  "More than individual tools.": "مش مجرد أدوات منفصلة.",
+  "Move between health tools and pharmacy services without leaving the ShifAI experience.": "تنقّل بسهولة بين التقييمات الصحية وخدمات الصيدلية من غير ما تخرج من شِفاي.",
+  "NEED TO KNOW": "اللي محتاج تعرفه",
+  "No. ShifAI is not an emergency service. If you experience severe or urgent symptoms, seek immediate medical attention instead of relying on an online assessment.": "لأ، شِفاي مش خدمة طوارئ. لو عندك أعراض شديدة أو طارئة، اطلب رعاية طبية فورًا ومتستناش نتيجة تقييم أونلاين.",
+  "No. ShifAI provides informational, AI-assisted screening and assessment results. These results are not a medical diagnosis and should not replace advice from a qualified healthcare professional.": "لأ، شِفاي بيقدّم تقييمات وفحوصات مبدئية بمساعدة الذكاء الاصطناعي للتوعية الصحية. النتائج دي مش تشخيص طبي ومش بديل عن استشارة طبيب أو مختص مؤهل.",
+  "ONLINE PHARMACY": "الصيدلية الأونلاين",
+  "One connected experience": "خدمات صحية متكاملة",
+  "Online Pharmacy": "الصيدلية الأونلاين",
+  "Open the pharmacy": "ادخل الصيدلية",
+  "Open the pharmacy to browse products": "ادخل الصيدلية وشوف المنتجات",
+  "Our AI-powered tools process the information and provide an easy-to-understand assessment.": "أدواتنا بتحلل المعلومات بالذكاء الاصطناعي وبتقدّم لك تقييم مبدئي سهل تفهمه.",
+  "PHARMACY CATEGORIES": "أقسام الصيدلية",
+  "Participating pharmacies may offer different prices for the same product. ShifAI brings the available offers together so you can compare them before choosing.": "ممكن تلاقي نفس المنتج بسعر مختلف من صيدلية للتانية. شِفاي بيجمع لك الأسعار المتاحة عشان تقارن بينها قبل ما تختار.",
+  "Partner pharmacies": "الصيدليات المشاركة",
+  "Pharmacy": "الصيدلية",
+  "Pharmacy Home": "الصفحة الرئيسية للصيدلية",
+  "Pharmacy catalogue data": "بيانات منتجات الصيدليات",
+  "Pharmacy categories": "أقسام الصيدلية",
+  "Pharmacy hot deals": "أحدث عروض الصيدليات",
+  "Pharmacy price comparison": "مقارنة أسعار الصيدليات",
+  "Pharmacy product information is supplied through the platform's synchronization services. The displayed information reflects the latest data received from participating pharmacies and may not represent their current shelf availability.": "بيانات المنتجات بتتحدّث من خلال المزامنة مع الصيدليات المشاركة. اللي بتشوفه هو آخر بيانات وصلتنا، ومش بالضرورة يعكس التوفّر الفعلي للمنتج دلوقتي.",
+  "Price at {n} pharmacies": "الأسعار في {n} صيدلية",
+  "Prices differ between pharmacies": "الأسعار بتختلف من صيدلية للتانية",
+  "Prices reflect the latest information received from each pharmacy. Confirm current price and availability with the pharmacy.": "الأسعار المعروضة حسب آخر تحديث وصلنا من كل صيدلية. اتأكد من السعر الحالي والتوفّر قبل الشراء.",
+  "Privacy Policy": "سياسة الخصوصية",
+  "Receive accessible assessment results that help you better understand your health information.": "شوف نتائج واضحة وسهلة الفهم تساعدك تعرف أكتر عن صحتك.",
+  "Reduced prices reported by our partner pharmacies.": "شوف آخر الخصومات اللي وصلتنا من الصيدليات المشاركة.",
+  "Reduced prices reported by pharmacies": "آخر الخصومات اللي وصلتنا",
+  "Responsible AI": "ذكاء اصطناعي مسؤول",
+  "Responsible health information": "معلومات صحية بمسؤولية",
+  "Responsible healthcare": "رعاية صحية بمسؤولية",
+  "Review your results and use the information to have a more informed conversation with a healthcare professional.": "راجع نتائجك واستخدم المعلومات دي عشان تناقش حالتك مع طبيب أو مختص بوعي أكتر.",
+  "SEE THE DIFFERENCE": "شوف الفرق بنفسك",
+  "SHIFAI ECOSYSTEM": "منظومة شِفاي",
+  "START WITH SHIFAI": "ابدأ مع شِفاي",
+  "Same product.": "نفس المنتج،",
+  "Screening support, not diagnosis.": "تقييم مبدئي، مش تشخيص.",
+  "Scroll left": "المنتجات السابقة",
+  "Scroll right": "المنتجات التالية",
+  "Search healthcare products and medicines, compare prices reported by participating pharmacies, and explore available options in one convenient place.": "دوّر على الأدوية والمنتجات الصحية، وقارن الأسعار اللي وصلتنا من الصيدليات المشاركة، وشوف اختياراتك كلها في مكان واحد.",
+  "Search medicines or scan a barcode number…": "دوّر باسم الدوا أو امسح الباركود…",
+  "Secure platform": "منصة آمنة",
+  "See price": "شوف السعر",
+  "Services": "الخدمات",
+  "ShifAI brings AI-assisted health assessments and online pharmacy access together in one digital healthcare experience.": "شِفاي بيجمع لك التقييمات الصحية بمساعدة الذكاء الاصطناعي وخدمات الصيدلية الأونلاين في تجربة واحدة.",
+  "ShifAI brings AI-assisted health assessments, medical image analysis, laboratory insights, and pharmacy price comparison together in one connected healthcare experience.": "مع شِفاي، تقدر تفهم صحتك بشكل أحسن، من التقييمات بمساعدة الذكاء الاصطناعي وتحليل الأشعة ونتائج التحاليل، لحد مقارنة أسعار الصيدليات — كل ده في مكان واحد.",
+  "ShifAI brings health assessments and pharmacy access into one organized platform, making it easier to find relevant digital health services and compare prices for the products you need.": "شِفاي بيجمع التقييمات الصحية وخدمات الصيدلية في منصة واحدة، عشان توصل بسهولة للخدمة اللي محتاجها وتقارن أسعار المنتجات المناسبة ليك.",
+  "ShifAI is a digital healthcare platform that brings AI-assisted health assessment tools and online pharmacy services together in one place.": "شِفاي منصة رعاية صحية رقمية بتجمع أدوات التقييم الصحي بمساعدة الذكاء الاصطناعي وخدمات الصيدلية الأونلاين، كلها في مكان واحد.",
+  "ShifAI is designed to make health information and digital healthcare services easier to access. AI-generated screening outputs can support awareness, but they should never be used alone to make decisions about diagnosis or treatment.": "شِفاي معمول عشان يسهّل عليك الوصول للمعلومات والخدمات الصحية. نتائج الفحص بالذكاء الاصطناعي ممكن تساعدك تفهم حالتك بشكل مبدئي، لكن متعتمدش عليها لوحدها في قرارات التشخيص أو العلاج.",
+  "ShifAI is not an emergency service and does not replace professional medical advice, diagnosis, or treatment. Do not delay seeking medical attention because of an AI result. For severe or urgent symptoms, seek immediate medical care.": "شِفاي مش خدمة طوارئ، ومش بديل عن الاستشارة الطبية أو التشخيص أو العلاج. متأجلش طلب المساعدة الطبية بسبب نتيجة الذكاء الاصطناعي. لو عندك أعراض شديدة أو طارئة، اطلب رعاية طبية فورًا.",
+  "ShifAI's digital health tools are intended to provide informational and AI-assisted assessments and are not a substitute for professional medical advice, diagnosis, or treatment.": "أدوات شِفاي الصحية هدفها التوعية وتقديم تقييمات مبدئية بمساعدة الذكاء الاصطناعي، ومش بديل عن الاستشارة الطبية أو التشخيص أو العلاج.",
+  "Sign in to access your account.": "سجّل دخولك عشان توصل لحسابك.",
+  "Skin Analysis Checker": "تقييم صحة البشرة والجلد",
+  "Start Assessment": "ابدأ التقييم",
+  "Start with a category and explore products available through our participating pharmacies.": "اختار القسم اللي يناسبك وشوف المنتجات المتاحة عند الصيدليات المشاركة.",
+  "Symptom Checker": "تقييم الأعراض",
+  "TRUST AND TRANSPARENCY": "الثقة والشفافية",
+  "Take the next step toward understanding your health.": "خد أول خطوة عشان تفهم صحتك أكتر.",
+  "Technology to inform. Professionals to guide care.": "التكنولوجيا تساعدك تفهم، والمتخصصين يرشدّوك للرعاية المناسبة.",
+  "Tell us about your health": "احكيلنا عن صحتك",
+  "Understand": "افهم النتيجة",
+  "Understand the role and limitations of AI-assisted screening tools.": "اعرف إزاي أدوات الذكاء الاصطناعي ممكن تساعدك، وإيه حدودها.",
+  "Understand your next step": "اعرف خطوتك الجاية",
+  "Upload an X-ray and use AI-powered image analysis to screen for possible fractures.": "ارفع صورة الأشعة، واستخدم الذكاء الاصطناعي للفحص المبدئي للكسور المحتملة.",
+  "View Offers": "شوف العروض",
+  "View all assessments": "شوف كل التقييمات",
+  "View all offers": "شوف كل العروض",
+  "View deals": "شوف العروض",
+  "Visit Pharmacy": "ادخل الصيدلية",
+  "What are you looking for?": "بتدور على إيه؟",
+  "What health assessments are available?": "إيه التقييمات الصحية المتاحة؟",
+  "What is ShifAI?": "يعني إيه شِفاي؟",
+  "X-ray Analysis": "تحليل الأشعة",
+  "Yes. The online pharmacy lets you browse available products and compare prices reported by participating pharmacies. Product availability and prices may change, so confirm details with the pharmacy before purchasing.": "أيوه، تقدر تشوف المنتجات وتقارن الأسعار اللي وصلتنا من الصيدليات المشاركة. السعر والتوفّر ممكن يتغيروا، فالأفضل تتأكد من الصيدلية قبل الشراء.",
+  "You can explore symptom checking, X-ray analysis, and laboratory assessments. Additional specialized health assessment tools may also be available through the platform.": "تقدر تستكشف تقييم الأعراض وتحليل الأشعة وتقييم نتائج التحاليل. وممكن كمان تلاقي تقييمات صحية متخصصة تانية على المنصة.",
+  "Your healthcare journey,": "رحلتك مع صحتك،",
+  "now connected to your pharmacy.": "دلوقتي مرتبطة بصيدليتك.",
+  "partner pharmacies": "صيدلية مشاركة",
+  "product categories": "قسم منتجات",
+  "understands you.": "بتفهمك.",
+  "{n} pharmacies connected": "عدد الصيدليات المتصلة: {n}",
+  "{n} products on offer": "فيه {n} منتج عليه عرض",
+  "Recently checked": "منتجات شوفتها مؤخرًا",
+  "Products you have viewed recently.": "ارجع بسهولة للمنتجات اللي فتحتها قبل كده.",
+  "Categories are not available right now.": "أقسام الصيدلية مش متاحة دلوقتي.",
+  "pharmacy": "صيدلية",
+  "pharmacies": "صيدلية"
+}
+
+
+// Egyptian Arabic is scoped to this page; other pages retain their own translations.
+function useHomeLanguage() {
+  const context = useLanguage()
+  const t: typeof context.t = (key, params) => {
+    const localized = context.language === "ar" ? HOME_AR_EG[key] : undefined
+    if (typeof localized !== "string") return context.t(key, params)
+
+    return localized.replace(/\{(\w+)\}/g, (match, name: string) => {
+      const values = params as Record<string, unknown> | undefined
+      const value = values?.[name]
+      return value == null ? match : String(value)
+    })
+  }
+  return { ...context, t }
+}
 
 /* =========================================================
    STATIC CONTENT
@@ -160,7 +358,7 @@ const faqsEn = [
 ========================================================= */
 
 export default function Home() {
-  const { language, t } = useLanguage()
+  const { language, t } = useHomeLanguage()
 
   const assessmentServices = assessmentServicesEn.map((item) => ({
     ...item,
@@ -215,24 +413,24 @@ export default function Home() {
 
   const [pharmacyCount, setPharmacyCount] = useState(0)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [recentlyViewed, setRecentlyViewed] = useState<MarketProduct[]>([])
+
+  // Reuse the pharmacy's actual product browsing history.
+  useEffect(() => {
+    const updateHistory = () => setRecentlyViewed(getRecentlyViewed())
+    updateHistory()
+    window.addEventListener("pharmacy-recently-viewed-updated", updateHistory)
+    window.addEventListener("storage", updateHistory)
+    return () => {
+      window.removeEventListener("pharmacy-recently-viewed-updated", updateHistory)
+      window.removeEventListener("storage", updateHistory)
+    }
+  }, [])
 
   // Read client-only cache after mount to avoid hydration mismatches.
   useEffect(() => {
     setPharmacyCount(getKnownPharmacies().length)
   }, [feed.items])
-
-  const topPicks = useMemo(
-    () =>
-      sample
-        .filter((product) => product.bestOffer?.price != null)
-        .sort(
-          (a, b) =>
-            Number(b.availability.status === "in_stock") -
-            Number(a.availability.status === "in_stock") ||
-            b.offerCount - a.offerCount
-        ),
-    [sample]
-  )
 
   const showcase = useMemo(
     () =>
@@ -245,13 +443,15 @@ export default function Home() {
     [sample]
   )
 
-  // Products with an image come first; the others follow.
-  const spotlight = [...(deals.length > 0 ? deals : topPicks)].sort(
-    (a, b) => Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl))
+  // Sort offers by image availability without changing history recency.
+  const spotlight = useMemo(
+    () => [...deals].sort(
+      (a, b) => Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl))
+    ),
+    [deals]
   )
 
-  const spotlightLoading =
-    deals.length > 0 ? false : discounts.loading || feed.loading
+  const spotlightLoading = deals.length === 0 && discounts.loading
 
   const footerPharmacyLinks: [string, string][] = [
     [t("Pharmacy Home"), "/pharmacy"],
@@ -265,7 +465,7 @@ export default function Home() {
   ]
 
   return (
-    <div className="min-h-screen bg-white text-secondary">
+    <div lang={language === "ar" ? "ar-EG" : "en"} dir={language === "ar" ? "rtl" : "ltr"} className="min-h-screen bg-white text-secondary">
       <MotionStyles />
 
       {/* =====================================================
@@ -679,29 +879,23 @@ export default function Home() {
                         Array.from({ length: 4 }, (_, index) => (
                           <div
                             key={index}
-                            className="h-[116px] animate-pulse rounded-xl bg-gray-100"
+                            className="h-[166px] animate-pulse rounded-xl bg-gray-100"
                           />
                         ))
                       ) : cats.length > 0 ? (
                         cats.slice(0, 4).map((category) => {
                           const raw = categoryNameOf(category)
-                          const Icon = categoryIcon(raw)
 
                           return (
                             <Link
                               key={categoryKeyOf(category)}
                               href={`/pharmacy/category/${encodeURIComponent(categoryKeyOf(category))}`}
-                              className="group rounded-xl border border-gray-100 bg-gray-50 p-4 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:bg-primary/[0.03]"
+                              className="group relative overflow-hidden rounded-xl border border-gray-100 bg-gray-50 p-3 transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:bg-primary/[0.03] sm:p-4"
                             >
-                              <div className="flex items-center justify-between">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm">
-                                  <Icon className="h-4 w-4 text-primary" />
-                                </div>
+                              <HomeCategoryPhoto category={category} compact />
+                              <ChevronRight className="absolute end-4 top-4 h-4 w-4 rtl:rotate-180 text-gray-400 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1 group-hover:text-primary" />
 
-                                <ChevronRight className="h-4 w-4 rtl:rotate-180 text-gray-300 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1 group-hover:text-primary" />
-                              </div>
-
-                              <p className="mt-4 text-sm font-bold text-secondary">
+                              <p className="mt-3 text-sm font-bold text-secondary">
                                 {t(friendlyCategory(raw))}
                               </p>
 
@@ -825,14 +1019,12 @@ export default function Home() {
                 Array.from({ length: 8 }, (_, index) => (
                   <div
                     key={index}
-                    className="h-40 animate-pulse rounded-2xl bg-gray-100"
+                    className="h-[250px] animate-pulse rounded-2xl bg-gray-100"
                   />
                 ))
               ) : (
                 cats.slice(0, 8).map((category, index) => {
                   const raw = categoryNameOf(category)
-                  const Icon = categoryIcon(raw)
-                  const categoryHue = hue(raw)
 
                   return (
                     <Reveal
@@ -844,31 +1036,25 @@ export default function Home() {
                         href={`/pharmacy/category/${encodeURIComponent(categoryKeyOf(category))}`}
                         className="group block h-full"
                       >
-                        <div className="h-full rounded-2xl border border-gray-200 bg-white p-5 transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/30 hover:shadow-lg md:p-6">
-                          <div
-                            className="flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"
-                            style={{
-                              background: `hsl(${categoryHue} 70% 94%)`,
-                              color: `hsl(${categoryHue} 45% 34%)`,
-                            }}
-                          >
-                            <Icon className="h-6 w-6" />
-                          </div>
+                        <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/30 hover:shadow-lg sm:p-4">
+                          <HomeCategoryPhoto category={category} />
 
-                          <h3 className="mt-5 font-bold text-secondary">
-                            {t(friendlyCategory(raw))}
-                          </h3>
+                          <div className="flex flex-1 flex-col px-1 pb-2 pt-4 sm:px-2">
+                            <h3 className="font-bold leading-snug text-secondary">
+                              {t(friendlyCategory(raw))}
+                            </h3>
 
-                          <p className="mt-2 text-sm leading-6 text-gray-500">
-                            {typeof category.pharmacy_count === "number" &&
-                              category.pharmacy_count > 0
-                              ? t("Available at {n} pharmacies", { n: category.pharmacy_count })
-                              : t("Browse available products")}
-                          </p>
+                            <p className="mt-2 text-xs leading-5 text-gray-500 sm:text-sm">
+                              {typeof category.pharmacy_count === "number" &&
+                                category.pharmacy_count > 0
+                                ? t("Available at {n} pharmacies", { n: category.pharmacy_count })
+                                : t("Browse available products")}
+                            </p>
 
-                          <div className="mt-5 flex items-center text-xs font-bold text-primary">
-                            {t("Explore")}
-                            <ArrowRight className="rtl:rotate-180 ms-1.5 h-3.5 w-3.5 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+                            <div className="mt-auto flex items-center pt-4 text-xs font-bold text-primary">
+                              {t("Explore")}
+                              <ArrowRight className="rtl:rotate-180 ms-1.5 h-3.5 w-3.5 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+                            </div>
                           </div>
                         </div>
                       </Link>
@@ -880,7 +1066,7 @@ export default function Home() {
 
             {!categories.loading && cats.length === 0 && (
               <p className="mt-10 rounded-2xl border border-dashed border-gray-200 p-8 text-center text-sm text-gray-500">
-                {t(categories.error || "Categories are not available right now.")}{" "}
+                {t("Categories are not available right now.")}{" "}
                 <Link
                   href="/pharmacy"
                   className="font-bold text-primary"
@@ -893,48 +1079,32 @@ export default function Home() {
         </section>
 
         {/* =====================================================
-            LIVE DEALS / TOP PICKS
+            LIVE DEALS AND RECENTLY VIEWED PRODUCTS
         ===================================================== */}
 
-        <section className="bg-gray-50 py-16 md:py-20">
-          <div className="container">
-            <HomeProductRow
-              title={
-                deals.length > 0
-                  ? t("Pharmacy hot deals")
-                  : t("Popular at our pharmacies")
-              }
-              subtitle={
-                deals.length > 0
-                  ? t("Reduced prices reported by our partner pharmacies.")
-                  : t("Explore healthcare products available through our pharmacy network.")
-              }
-              href="/pharmacy"
-              hrefLabel={
-                deals.length > 0
-                  ? t("View all offers")
-                  : t("Browse the pharmacy")
-              }
-              products={spotlight}
-              loading={spotlightLoading}
-            />
+        {(spotlightLoading || spotlight.length > 0 || recentlyViewed.length > 0) && (
+          <section className="bg-gray-50 py-16 md:py-20">
+            <div className="container space-y-12">
+              <HomeProductRow
+                title={t("Pharmacy hot deals")}
+                subtitle={t("Reduced prices reported by our partner pharmacies.")}
+                href="/pharmacy#deals"
+                hrefLabel={t("View all offers")}
+                products={spotlight}
+                loading={spotlightLoading}
+              />
 
-            {!spotlightLoading &&
-              spotlight.length === 0 &&
-              feed.error && (
-                <p className="rounded-2xl border border-dashed border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
-                  {t(feed.error)}{" "}
-                  <button
-                    type="button"
-                    onClick={feed.retry}
-                    className="font-bold text-primary"
-                  >
-                    {t("Try again")}
-                  </button>
-                </p>
-              )}
-          </div>
-        </section>
+              <HomeProductRow
+                title={t("Recently checked")}
+                subtitle={t("Products you have viewed recently.")}
+                href="/pharmacy"
+                hrefLabel={t("Browse the pharmacy")}
+                products={recentlyViewed}
+                loading={false}
+              />
+            </div>
+          </section>
+        )}
 
         {/* =====================================================
             CONNECTED HEALTHCARE
@@ -1403,6 +1573,92 @@ export default function Home() {
 }
 
 /* =========================================================
+   CATEGORY PHOTOS
+   Use the dedicated category images in components/images.
+   JFIF files should be copied to .jpg before compiling.
+========================================================= */
+
+const CATEGORY_PHOTOS: Array<{
+  pattern: RegExp
+  image: StaticImageData
+}> = [
+    // Put care categories first so that baby skincare remains baby care.
+    { pattern: /\b(baby|babies|infant|newborn|mother and child|diaper|diapers|nappies|pediatric care)\b|اطفال|رضع|مواليد|حفاض/, image: babyPhoto },
+    { pattern: /\b(skin\s*care|skincare|beauty|dermocosmetics|cosmetics|facial care)\b|العنايه بالبشره|العناية بالبشرة|البشره|البشرة|مستحضرات التجميل/, image: skincarePhoto },
+    { pattern: /\b(cream|creams|ointment|ointments|topical|gel|gels|lotion|lotions)\b|كريم|مراهم|مرهم|دهان/, image: creamsPhoto },
+    { pattern: /\b(drop|drops|eyedrop|eyedrops|eardrop|eardrops)\b|قطره|قطرة|قطرات|نقط/, image: dropsPhoto },
+    { pattern: /\b(inhaler|inhalers|inhalation|inhalations|nebulizer|nebuliser)\b|بخاخ|استنشاق/, image: inhalerPhoto },
+    { pattern: /\b(injection|injections|injectable|injectables|ampoule|ampoules|ampule|ampules|amp|vial|vials|syringe|syringes)\b|حقن|امبول|امبولات|فيال/, image: injectionsPhoto },
+    { pattern: /\b(syrup|syrups|suspension|suspensions|oral liquid|oral liquids|elixir)\b|شراب|معلق/, image: syrupsPhoto },
+    { pattern: /\b(tablet|tablets|capsule|capsules|pill|pills|tab|tabs|cap|caps|caplet|caplets|oral solid|oral solids)\b|اقراص|قرص|كبسول|حبوب/, image: tabletsPhoto },
+  ]
+
+function categoryPhotoOf(category: ApiCategory): StaticImageData | undefined {
+  // The API may return a category key, a display name, or a friendly label.
+  // Match all of them without depending on one particular spelling.
+  const raw = categoryNameOf(category)
+  const label = [
+    categoryKeyOf(category),
+    raw,
+    friendlyCategory(raw),
+  ]
+    .join(" ")
+    .toLowerCase()
+    .replace(/[_/.-]+/g, " ")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+
+  return CATEGORY_PHOTOS.find(({ pattern }) => pattern.test(label))?.image
+}
+
+function HomeCategoryPhoto({
+  category,
+  compact = false,
+}: {
+  category: ApiCategory
+  compact?: boolean
+}) {
+  const raw = categoryNameOf(category)
+  const Icon = categoryIcon(raw)
+  const categoryHue = hue(raw)
+  const photo = categoryPhotoOf(category)
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`relative isolate flex w-full items-center justify-center overflow-hidden rounded-xl ${compact ? "h-20 sm:h-24" : "h-32 sm:h-40 lg:h-44"}`}
+      style={{ background: photo ? "#fff" : `hsl(${categoryHue} 45% 96%)` }}
+    >
+      {photo ? (
+        <div className="relative h-full w-full overflow-hidden transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none">
+          <Image
+            src={photo}
+            alt=""
+            fill
+            sizes={compact
+              ? "(max-width: 640px) 42vw, 180px"
+              : "(max-width: 640px) 42vw, (max-width: 1024px) 40vw, 260px"}
+            className="object-contain p-2 sm:p-3"
+          />
+        </div>
+      ) : (
+        <div
+          className={`flex items-center justify-center rounded-2xl ${compact ? "h-12 w-12" : "h-16 w-16"}`}
+          style={{
+            background: `hsl(${categoryHue} 60% 91%)`,
+            color: `hsl(${categoryHue} 45% 34%)`,
+          }}
+        >
+          <Icon className={compact ? "h-6 w-6" : "h-8 w-8"} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* =========================================================
    PRODUCT SCROLL
    Every card has the same fixed width and height.
 ========================================================= */
@@ -1424,7 +1680,7 @@ function HomeProductRow({
   products: MarketProduct[]
   loading: boolean
 }) {
-  const { language, t } = useLanguage()
+  const { language, t } = useHomeLanguage()
   const track = useRef<HTMLDivElement>(null)
 
   const scroll = (direction: number) =>
@@ -1491,7 +1747,7 @@ function HomeProductRow({
 }
 
 function HomeProductCard({ product }: { product: MarketProduct }) {
-  const { t } = useLanguage()
+  const { t } = useHomeLanguage()
   const price = product.bestOffer?.price ?? product.minPrice
 
   return (
@@ -1552,7 +1808,7 @@ function HomeProductCard({ product }: { product: MarketProduct }) {
 ========================================================= */
 
 function PriceShowcase({ product }: { product: MarketProduct }) {
-  const { t } = useLanguage()
+  const { t } = useHomeLanguage()
   const [ref, seen] = useInView<HTMLDivElement>("0px")
 
   const offers = useMemo(

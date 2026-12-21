@@ -1,4 +1,4 @@
-import logging
+﻿import logging
 import os
 import tempfile
 import traceback
@@ -518,6 +518,11 @@ async def get_dashboard_history(
         if not isinstance(pred, dict):
             pred = {}
         rtype = record.get("type") or "unknown"
+        if rtype == "diabetes" and (
+            pred.get("assessment_type") == "experimental-ai"
+            or pred.get("method") == "transfer_nami"
+        ):
+            continue
 
         # unified primary name from model output
         primary_name = pred.get("disease") or pred.get("diagnosis") or pred.get("diagnosis_name")

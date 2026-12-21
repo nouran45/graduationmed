@@ -1,8 +1,8 @@
 """
 utils/predict_skin_defense.py
-Phase F — Complete Intelligent Defense Pipeline (FastAPI backend module).
+Phase F — Intelligent Defense Pipeline (FastAPI backend module).
 
-Loads all 4 models once at first call (lazy, via lru_cache) and exposes:
+Loads all models once at first call (lazy, via lru_cache) and exposes:
 
     predict_skin_defense(image_path: str) -> dict
 
@@ -10,28 +10,33 @@ Pipeline:
     Input Image
         │
         ▼
-    3-class DenseNet121  (attack type detector)
+    3-class DenseNet121  (attack type detector)   [OPTIONAL]
         │          │           │
     Class 0    Class 1     Class 2
     (Clean)   (Sparse)    (Dense)
         │          │           │
-     [Skip]  SUNet v1    SUNet v3
+     [Skip]  SUNet v1    SUNet v3                 [OPTIONAL]
              sparse
         └──────────┴───────────┘
                    │
                    ▼
-            ViT Classifier
+            ViT Classifier                        [REQUIRED]
                    │
                    ▼
             Final skin label
 
+Graceful fallback:
+    - Detector missing           -> image goes straight to the ViT ("direct_vit")
+    - A denoiser missing         -> that route falls back to the ViT directly
+    - ViT weights missing        -> returns {"success": False, "error": ...}
+
 Model files expected in:
     backend/skin_defense/
-        best_3class_densenet.pt
-        best_sunet_v1_sparse.pt
-        best_sunet_v3.pt
-        pytorch_model.bin
-        vit_base_local/          ← folder with ViT config
+        best_3class_densenet.pt      (optional)
+        best_sunet_v1_sparse.pt      (optional)
+        best_sunet_v3.pt             (optional)
+        pytorch_model.bin            (required)
+        vit_base_local/              (ViT config folder)
 
 Environment variables (set in backend/.env):
     SKIN_DETECTOR_PATH
@@ -47,11 +52,10 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import torch
 import torch.nn as nn
-import numpy as np
 from PIL import Image
 from torchvision import transforms, models
 from transformers import ViTForImageClassification
@@ -89,6 +93,42 @@ _DEFAULT_MODEL_DIR = _BACKEND_DIR / "skin_defense"
 
 def _model_path(env_var: str, default_filename: str) -> str:
     return os.getenv(env_var, str(_DEFAULT_MODEL_DIR / default_filename))
+
+
+def _file_exists(path: str) -> bool:
+    return Path(path).is_file()
+
+
+def _resolve_vit_bin() -> str:
+    """Env var wins; otherwise search the known folders for pytorch_model.bin."""
+    env = os.getenv("SKIN_VIT_BIN_PATH")
+    if env:
+        return env
+    candidates = [
+        _DEFAULT_MODEL_DIR / "pytorch_model.bin",
+        _DEFAULT_MODEL_DIR / "vit_base_local" / "pytorch_model.bin",
+        _BACKEND_DIR / "vitweights" / "pytorch_model.bin",
+    ]
+    for c in candidates:
+        if c.is_file():
+            return str(c)
+    return str(candidates[0])
+
+
+def _resolve_vit_cfg() -> str:
+    """Env var wins; otherwise the first folder containing a HF config.json."""
+    env = os.getenv("SKIN_VIT_CFG_PATH")
+    if env:
+        return env
+    candidates = [
+        _DEFAULT_MODEL_DIR / "vit_base_local",
+        _BACKEND_DIR / "vitweights",
+        _DEFAULT_MODEL_DIR,
+    ]
+    for c in candidates:
+        if (c / "config.json").is_file():
+            return str(c)
+    return str(candidates[0])
 
 
 def _get_device() -> torch.device:
@@ -238,7 +278,7 @@ class _PatchMerging(nn.Module):
         B, L, C = x.shape
         x = x.view(B, H, W, C)
         x = torch.cat([x[:, 0::2, 0::2, :], x[:, 1::2, 0::2, :],
-                        x[:, 0::2, 1::2, :], x[:, 1::2, 1::2, :]], -1)
+                       x[:, 0::2, 1::2, :], x[:, 1::2, 1::2, :]], -1)
         return self.reduction(self.norm(x.view(B, -1, 4 * C)))
 
 
@@ -372,41 +412,57 @@ def _load_state_dict(path: str, device: torch.device) -> dict:
     return sd
 
 
-def _load_detector(device: torch.device) -> nn.Module:
+def _load_detector(device: torch.device) -> Optional[nn.Module]:
+    """Returns the 3-class detector, or None if its checkpoint is missing."""
     path = _model_path("SKIN_DETECTOR_PATH", "best_3class_densenet.pt")
+    if not _file_exists(path):
+        print(f"  [Defense] ⚠️  Detector not found ({path}) – attack detection DISABLED")
+        return None
     print(f"  [Defense] Loading 3-class DenseNet121 from {path}")
-    model = models.densenet121(pretrained=False)
+    model = models.densenet121(weights=None)
     in_f = model.classifier.in_features
     model.classifier = nn.Sequential(
         nn.Linear(in_f, 512), nn.BatchNorm1d(512), nn.ReLU(), nn.Dropout(0.4),
         nn.Linear(512, 256), nn.ReLU(), nn.Dropout(0.3),
         nn.Linear(256, 3),
     )
-    model.load_state_dict(torch.load(path, map_location="cpu"), strict=True)
+    model.load_state_dict(_load_state_dict(path, torch.device("cpu")), strict=True)
     return model.eval().to(device)
 
 
-def _load_sparse_sunet(device: torch.device) -> nn.Module:
-    path = _model_path("SKIN_SPARSE_SUNET_PATH", "best_sunet_v1_sparse.pt")
-    print(f"  [Defense] Loading Sparse SUNet v1 from {path}")
+def _load_sunet(device: torch.device, env_var: str, filename: str, name: str) -> Optional[nn.Module]:
+    """Returns a SUNet denoiser, or None if its checkpoint is missing."""
+    path = _model_path(env_var, filename)
+    if not _file_exists(path):
+        print(f"  [Defense] ⚠️  {name} not found ({path}) – this denoiser DISABLED")
+        return None
+    print(f"  [Defense] Loading {name} from {path}")
     model = SUNet(img_size=224, patch_size=4, in_chans=3, embed_dim=96,
                   depths=[2, 2, 2, 2], num_heads=[3, 6, 12, 24], window_size=7)
     model.load_state_dict(_load_state_dict(path, device), strict=True)
     return model.eval().to(device)
 
 
-def _load_sunet_v3(device: torch.device) -> nn.Module:
-    path = _model_path("SKIN_SUNET_V3_PATH", "best_sunet_v3.pt")
-    print(f"  [Defense] Loading Dense SUNet v3 from {path}")
-    model = SUNet(img_size=224, patch_size=4, in_chans=3, embed_dim=96,
-                  depths=[2, 2, 2, 2], num_heads=[3, 6, 12, 24], window_size=7)
-    model.load_state_dict(_load_state_dict(path, device), strict=True)
-    return model.eval().to(device)
+def _load_sparse_sunet(device: torch.device) -> Optional[nn.Module]:
+    return _load_sunet(device, "SKIN_SPARSE_SUNET_PATH", "best_sunet_v1_sparse.pt", "Sparse SUNet v1")
+
+
+def _load_sunet_v3(device: torch.device) -> Optional[nn.Module]:
+    return _load_sunet(device, "SKIN_SUNET_V3_PATH", "best_sunet_v3.pt", "Dense SUNet v3")
 
 
 def _load_vit(device: torch.device) -> ViTForImageClassification:
-    cfg_path = _model_path("SKIN_VIT_CFG_PATH", "vit_base_local")
-    bin_path = _model_path("SKIN_VIT_BIN_PATH", "pytorch_model.bin")
+    """The ViT is REQUIRED — raises FileNotFoundError if its weights are missing."""
+    cfg_path = _resolve_vit_cfg()
+    bin_path = _resolve_vit_bin()
+
+    if not _file_exists(bin_path):
+        raise FileNotFoundError(
+            f"ViT weights not found: {bin_path}\n"
+            "Place pytorch_model.bin in backend/skin_defense/ or backend/vitweights/ "
+            "(or set SKIN_VIT_BIN_PATH)."
+        )
+
     print(f"  [Defense] Loading ViT from {cfg_path}")
     try:
         model = ViTForImageClassification.from_pretrained(
@@ -425,11 +481,11 @@ def _load_vit(device: torch.device) -> ViTForImageClassification:
 
 
 # ---------------------------------------------------------------------------
-# Bundle: load all 4 models once, cache forever
+# Bundle: load all models once, cache forever
 # ---------------------------------------------------------------------------
 @lru_cache(maxsize=1)
 def _get_defense_bundle():
-    """Lazy-load all 4 Phase F models. Called on first /predict-skin-defense request."""
+    """Lazy-load Phase F models. Detector and denoisers may be None."""
     device = _get_device()
     print("✅ Loading Phase F defense pipeline...")
     detector = _load_detector(device)
@@ -437,9 +493,15 @@ def _get_defense_bundle():
     sunet_v3 = _load_sunet_v3(device)
     vit = _load_vit(device)
     for m in (detector, sparse_sunet, sunet_v3, vit):
-        for p in m.parameters():
-            p.requires_grad = False
-    print(f"✅ Phase F pipeline ready on device={device}")
+        if m is not None:
+            for p in m.parameters():
+                p.requires_grad = False
+    print(
+        f"✅ Phase F pipeline ready on device={device} "
+        f"(detector={'on' if detector else 'OFF'}, "
+        f"sparse={'on' if sparse_sunet else 'OFF'}, "
+        f"v3={'on' if sunet_v3 else 'OFF'}, vit=on)"
+    )
     return device, detector, sparse_sunet, sunet_v3, vit
 
 
@@ -466,12 +528,15 @@ _VIT_NORM = transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 
 
 def predict_skin_defense(image_path: str) -> Dict[str, Any]:
     """
-    Run the full Phase F adversarial defense pipeline on a skin image.
+    Run the Phase F adversarial defense pipeline on a skin image.
 
-    The pipeline:
-      1. 3-class DenseNet121 detects attack type (clean / sparse / dense)
-      2. Routes to the correct denoiser (skip / SUNet v1 sparse / SUNet v3)
-      3. ViT classifies the denoised image
+    Steps:
+      1. 3-class DenseNet121 detects attack type (clean / sparse / dense)   [optional]
+      2. Routes to the correct denoiser (skip / SUNet v1 sparse / SUNet v3) [optional]
+      3. ViT classifies the (possibly denoised) image                       [required]
+
+    If the detector is missing, the image goes straight to the ViT
+    (route_used == "direct_vit", defense_active == False).
 
     Args:
         image_path: Absolute path to a .jpg / .jpeg / .png image file.
@@ -484,13 +549,16 @@ def predict_skin_defense(image_path: str) -> Dict[str, Any]:
             "label": int,
             "confidence": float,
             "all_probabilities": {class_name: float},
-            "top5_predictions": [{label, probability}],
-            "route_used": "clean_skip" | "sparse_sunet" | "sunet_v3",
-            "detector_class": int,        # 0=Clean, 1=Sparse, 2=Dense
-            "detector_confidence": float,
+            "top5_predictions": [{label, class_index, probability}],
+            "route_used": "direct_vit" | "clean_skip" | "sparse_sunet"
+                          | "sunet_v3" | "direct_vit_fallback",
+            "detector_class": int | None,        # 0=Clean, 1=Sparse, 2=Dense
+            "detector_confidence": float | None,
+            "defense_active": bool,
             "pipeline_version": "phase_f_v1",
             "type": "skin_disease"
         }
+        or {"success": False, "error": str}
     """
     try:
         # ── Load models (cached after first call) ──────────────────────────
@@ -502,30 +570,36 @@ def predict_skin_defense(image_path: str) -> Dict[str, Any]:
 
         # ── Prepare tensors ────────────────────────────────────────────────
         img_restore = _TF_RESTORE(pil_image).unsqueeze(0).to(device)   # [0,1] for denoiser
-        img_detect = _TF_DETECT(pil_image).unsqueeze(0).to(device)     # normalised for DenseNet
 
-        # ── Step 1: Detect attack type ─────────────────────────────────────
+        # ── Step 1: Detect attack type (optional) ──────────────────────────
+        det_cls: Optional[int] = None
+        det_conf: Optional[float] = None
+
+        if detector is not None:
+            img_detect = _TF_DETECT(pil_image).unsqueeze(0).to(device)  # normalised for DenseNet
+            with torch.no_grad():
+                probs_det = torch.softmax(detector(img_detect), dim=1)
+                conf_t, cls_t = probs_det.max(dim=1)
+            det_cls = int(cls_t.item())
+            det_conf = float(conf_t.item())
+            # Low confidence → safe fallback to dense route
+            route = det_cls if det_conf >= threshold else 2
+        else:
+            route = -1  # no detector → straight to the ViT
+
+        # ── Step 2: Denoise (falls back to direct if a denoiser is missing) ─
         with torch.no_grad():
-            logits = detector(img_detect)
-            probs_det = torch.softmax(logits, dim=1)
-            det_conf, det_cls = probs_det.max(dim=1)
-        det_cls = int(det_cls.item())
-        det_conf = float(det_conf.item())
-
-        # Low confidence → safe fallback to dense route
-        route = det_cls if det_conf >= threshold else 2
-
-        # ── Step 2: Denoise ────────────────────────────────────────────────
-        with torch.no_grad():
-            if route == 0:
-                denoised = img_restore
-                route_label = "clean_skip"
-            elif route == 1:
-                denoised = sparse_sunet(img_restore)
-                route_label = "sparse_sunet"
+            if detector is None:
+                denoised, route_label = img_restore, "direct_vit"
+            elif route == 0:
+                denoised, route_label = img_restore, "clean_skip"
+            elif route == 1 and sparse_sunet is not None:
+                denoised, route_label = sparse_sunet(img_restore), "sparse_sunet"
+            elif route == 2 and sunet_v3 is not None:
+                denoised, route_label = sunet_v3(img_restore), "sunet_v3"
             else:
-                denoised = sunet_v3(img_restore)
-                route_label = "sunet_v3"
+                # Attack detected but the matching denoiser isn't available
+                denoised, route_label = img_restore, "direct_vit_fallback"
 
         # ── Step 3: ViT classification ─────────────────────────────────────
         with torch.no_grad():
@@ -562,7 +636,8 @@ def predict_skin_defense(image_path: str) -> Dict[str, Any]:
             "top5_predictions": top5,
             "route_used": route_label,
             "detector_class": det_cls,
-            "detector_confidence": round(det_conf, 4),
+            "detector_confidence": round(det_conf, 4) if det_conf is not None else None,
+            "defense_active": route_label in ("clean_skip", "sparse_sunet", "sunet_v3"),
             "pipeline_version": "phase_f_v1",
             "type": "skin_disease",
         }
@@ -579,14 +654,22 @@ def get_pipeline_status() -> Dict[str, Any]:
     Used by the /predict-skin-defense/health endpoint.
     """
     loaded = _get_defense_bundle.cache_info().currsize > 0
+    paths = {
+        "detector":     _model_path("SKIN_DETECTOR_PATH", "best_3class_densenet.pt"),
+        "sparse_sunet": _model_path("SKIN_SPARSE_SUNET_PATH", "best_sunet_v1_sparse.pt"),
+        "sunet_v3":     _model_path("SKIN_SUNET_V3_PATH", "best_sunet_v3.pt"),
+        "vit_bin":      _resolve_vit_bin(),
+        "vit_cfg":      _resolve_vit_cfg(),
+    }
     return {
         "loaded": loaded,
-        "models": {
-            "detector":     _model_path("SKIN_DETECTOR_PATH", "best_3class_densenet.pt"),
-            "sparse_sunet": _model_path("SKIN_SPARSE_SUNET_PATH", "best_sunet_v1_sparse.pt"),
-            "sunet_v3":     _model_path("SKIN_SUNET_V3_PATH", "best_sunet_v3.pt"),
-            "vit_bin":      _model_path("SKIN_VIT_BIN_PATH", "pytorch_model.bin"),
-            "vit_cfg":      _model_path("SKIN_VIT_CFG_PATH", "vit_base_local"),
+        "models": paths,
+        "files_present": {
+            "detector":     _file_exists(paths["detector"]),
+            "sparse_sunet": _file_exists(paths["sparse_sunet"]),
+            "sunet_v3":     _file_exists(paths["sunet_v3"]),
+            "vit_bin":      _file_exists(paths["vit_bin"]),
+            "vit_cfg":      Path(paths["vit_cfg"]).exists(),
         },
         "device": str(_get_device()),
         "confidence_threshold": _get_threshold(),

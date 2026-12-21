@@ -1,302 +1,747 @@
 
-"use client";
+'use client';
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ChevronLeft, Droplets, AlertTriangle, CheckCircle, Clock, BookOpen } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Logo } from "@/components/logo";
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ClipboardCheck,
+  Droplets,
+  HeartPulse,
+  Info,
+  RefreshCw,
+  ShieldCheck,
+  Stethoscope,
+} from 'lucide-react';
 
-interface AnemiaApiResult {
+import MediPet from '@/components/patient-dashboard/MediPet';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+} from '@/components/ui/card';
+import { SiteHeader } from '@/components/site-header';
+import { PageHero } from '@/components/page-hero';
+
+type AnemiaFormData = {
+  gender: string;
+  hemoglobin: string;
+  mch: string;
+  mchc: string;
+  mcv: string;
+};
+
+type AnemiaApiResult = {
   success?: boolean;
-  prediction?: number;
+  prediction?: number | string | boolean;
   has_anemia?: boolean;
-  confidence?: number;               // 0..1 or 0..100
-  probability_no_anemia?: number;    // 0..1 or 0..100
-  probability_anemia?: number;       // 0..1 or 0..100
+  confidence?: number;
+  probability_no_anemia?: number;
+  probability_anemia?: number;
   risk_level?: string;
   disease?: string;
   diagnosis?: string;
   anemia_type?: string;
   message?: string;
-}
-
-const normalizePercent = (v: unknown): number | undefined => {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return undefined;
-  return n <= 1 ? n * 100 : n;
+  [key: string]: unknown;
 };
 
-export default function AnemiaResults() {
-  const router = useRouter();
-  const [results, setResults] = useState<AnemiaApiResult | null>(null);
+type StoredAssessment = {
+  result: AnemiaApiResult;
+  formData: AnemiaFormData;
+};
 
-  useEffect(() => {
-    const raw = sessionStorage.getItem("anemiaResults");
-    if (!raw) {
-      router.push("/anemia-prediction");
-      return;
-    }
-    try {
-      const parsed = JSON.parse(raw) as AnemiaApiResult;
+const STORAGE_KEY = 'anemia_assessment_result';
 
-      // توحيد القيم الرقمية وتحويلها لنسب مئوية
-      const confidence = normalizePercent(parsed.confidence);
-      const probAnemia = normalizePercent(parsed.probability_anemia);
-      const probNoAnemia = normalizePercent(parsed.probability_no_anemia);
-
-      setResults({
-        ...parsed,
-        ...(confidence !== undefined ? { confidence } : {}),
-        ...(probAnemia !== undefined ? { probability_anemia: probAnemia } : {}),
-        ...(probNoAnemia !== undefined ? { probability_no_anemia: probNoAnemia } : {}),
-      });
-    } catch {
-      router.push("/anemia-prediction");
-    }
-  }, [router]);
-
-  const { riskLabel, riskColorClass, riskIcon } = useMemo(() => {
-    if (!results) {
-      return {
-        riskLabel: "غير محدد",
-        riskColorClass: "text-gray-600",
-        riskIcon: <Clock className="h-8 w-8 text-gray-600" />,
-      };
-    }
-
-    const level = results.risk_level?.toLowerCase();
-
-    let label = results.risk_level || "غير محدد";
-    let color = "text-gray-600";
-    let icon = <Clock className="h-8 w-8 text-gray-600" />;
-
-    if (level === "low") {
-      label = "منخفض";
-      color = "text-green-600";
-      icon = <CheckCircle className="h-8 w-8 text-green-600" />;
-    } else if (level === "moderate") {
-      label = "متوسط";
-      color = "text-yellow-600";
-      icon = <AlertTriangle className="h-8 w-8 text-yellow-600" />;
-    } else if (level === "high") {
-      label = "مرتفع";
-      color = "text-red-600";
-      icon = <AlertTriangle className="h-8 w-8 text-red-600" />;
-    } else if (!results.risk_level) {
-      // تحديد مستوى الخطورة بشكل مبدئي لو الـ backend لم يُرجع قيمة risk_level
-      // لو has_anemia = true → مرتفع، ولو احتمال الأنيميا >= 50 → متوسط، غير كده منخفض.
-      const pa = Number(results.probability_anemia ?? 0);
-      if (results.has_anemia) {
-        label = "مرتفع";
-        color = "text-red-600";
-        icon = <AlertTriangle className="h-8 w-8 text-red-600" />;
-      } else if (pa >= 50) {
-        label = "متوسط";
-        color = "text-yellow-600";
-        icon = <AlertTriangle className="h-8 w-8 text-yellow-600" />;
-      } else {
-        label = "منخفض";
-        color = "text-green-600";
-        icon = <CheckCircle className="h-8 w-8 text-green-600" />;
-      }
-    }
-
-    return { riskLabel: label, riskColorClass: color, riskIcon: icon };
-  }, [results]);
-
-  if (!results) {
-    return <div className="min-h-screen bg-muted flex items-center justify-center">جاري تحميل النتائج...</div>;
+function normalizePercent(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return null;
   }
 
-  const confidenceDisplay = (results.confidence ?? 0).toFixed(1);
-  const probAnemiaPct = (results.probability_anemia ?? 0).toFixed(1);
-  const probNoAnemiaPct = (results.probability_no_anemia ?? 0).toFixed(1);
+  const percentage =
+    value >= 0 && value <= 1 ? value * 100 : value;
+
+  return Math.min(100, Math.max(0, percentage));
+}
+
+function getHasAnemia(result: AnemiaApiResult): boolean | null {
+  if (typeof result.has_anemia === 'boolean') {
+    return result.has_anemia;
+  }
+
+  if (typeof result.prediction === 'boolean') {
+    return result.prediction;
+  }
+
+  if (typeof result.prediction === 'number') {
+    return result.prediction === 1;
+  }
+
+  if (typeof result.prediction === 'string') {
+    const value = result.prediction.toLowerCase().trim();
+
+    if (['1', 'true', 'anemia', 'positive', 'yes'].includes(value)) {
+      return true;
+    }
+
+    if (
+      ['0', 'false', 'no anemia', 'negative', 'no'].includes(value)
+    ) {
+      return false;
+    }
+  }
+
+  return null;
+}
+
+function getRiskDetails(result: AnemiaApiResult) {
+  const probability = normalizePercent(result.probability_anemia);
+  const hasAnemia = getHasAnemia(result);
+  const risk = String(result.risk_level ?? '').toLowerCase();
+
+  if (
+    risk.includes('high') ||
+    risk.includes('مرتفع') ||
+    risk.includes('عالي') ||
+    (probability !== null && probability >= 70)
+  ) {
+    return {
+      title: 'مؤشر احتمالية الأنيميا مرتفع',
+      shortTitle: 'مرتفع',
+      description:
+        'النتيجة بتشير إلى أهمية مراجعة الطبيب لمناقشة نتائج صورة الدم وتحديد إذا كنت محتاج فحوصات إضافية.',
+      interpretation:
+        'النموذج أعطى مؤشرًا مرتفعًا لاحتمالية الأنيميا. ده تقييم مبدئي، مش تشخيص نهائي، ولازم يتراجع مع الطبيب وباقي نتائج صورة الدم.',
+      color: 'text-red-700',
+      background: 'bg-red-50',
+      border: 'border-red-200',
+      icon: AlertCircle,
+    };
+  }
+
+  if (
+    risk.includes('moderate') ||
+    risk.includes('medium') ||
+    risk.includes('متوسط') ||
+    (probability !== null && probability >= 40)
+  ) {
+    return {
+      title: 'مؤشر احتمالية الأنيميا متوسط',
+      shortTitle: 'متوسط',
+      description:
+        'بعض المؤشرات محتاجة اهتمام ومراجعة في سياق باقي نتائج التحليل.',
+      interpretation:
+        'النتيجة بتوضح وجود مؤشرات تستحق المراجعة. يُفضّل مناقشة تحليل CBC مع طبيبك، خصوصًا لو عندك أعراض زي التعب أو الدوخة أو ضيق النفس.',
+      color: 'text-amber-700',
+      background: 'bg-amber-50',
+      border: 'border-amber-200',
+      icon: Activity,
+    };
+  }
+
+  if (
+    risk.includes('low') ||
+    risk.includes('منخفض') ||
+    risk.includes('مطمئن') ||
+    (probability !== null && probability < 40)
+  ) {
+    return {
+      title: 'مؤشر التقييم مطمئن',
+      shortTitle: 'منخفض',
+      description:
+        'النتيجة ضمن النطاق الأقل حسب تصنيف النموذج.',
+      interpretation:
+        'المؤشرات المدخلة مرتبطة بدرجة تقييم أقل في الفحص ده. لكن النتيجة وحدها مش كافية لاستبعاد الأنيميا بشكل مؤكد، خصوصًا لو عندك أعراض.',
+      color: 'text-emerald-700',
+      background: 'bg-emerald-50',
+      border: 'border-emerald-200',
+      icon: CheckCircle2,
+    };
+  }
+
+  if (hasAnemia === true) {
+    return {
+      title: 'المؤشرات قد تكون مرتبطة بالأنيميا',
+      shortTitle: 'يحتاج متابعة',
+      description:
+        'نتيجة النموذج تشير إلى وجود مؤشرات تستحق المراجعة الطبية.',
+      interpretation:
+        'نتيجة الفحص تشير إلى احتمال وجود أنيميا. راجع الطبيب لتقييم صورة الدم كاملة وتحديد السبب المحتمل.',
+      color: 'text-red-700',
+      background: 'bg-red-50',
+      border: 'border-red-200',
+      icon: AlertCircle,
+    };
+  }
+
+  if (hasAnemia === false) {
+    return {
+      title: 'مؤشر التقييم مطمئن',
+      shortTitle: 'منخفض',
+      description:
+        'النموذج لم يكتشف مؤشرًا إيجابيًا للأنيميا في البيانات المدخلة.',
+      interpretation:
+        'النتيجة مطمئنة حسب البيانات اللي تم إدخالها، لكنها لا تستبعد الأنيميا بشكل كامل ولا تغني عن مراجعة الطبيب عند وجود أعراض.',
+      color: 'text-emerald-700',
+      background: 'bg-emerald-50',
+      border: 'border-emerald-200',
+      icon: CheckCircle2,
+    };
+  }
+
+  return null;
+}
+
+function SectionCard({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  icon: React.ElementType;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card className="rounded-2xl border shadow-sm">
+      <CardContent className="p-5 sm:p-7">
+        <div className="flex items-start gap-3">
+          <div className="rounded-xl bg-blue-50 p-3 text-blue-800">
+            <Icon className="h-6 w-6" />
+          </div>
+
+          <div>
+            <h3 className="text-lg font-semibold text-[#002855]">
+              {title}
+            </h3>
+            {description && (
+              <p className="mt-1 text-sm leading-6 text-slate-600">
+                {description}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-5">{children}</div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AssessmentMeter({
+  percentage,
+  category,
+}: {
+  percentage: number;
+  category: NonNullable<ReturnType<typeof getRiskDetails>>;
+}) {
+  const Icon = category.icon;
 
   return (
-    <div className="min-h-screen bg-muted">
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="bg-primary py-2">
-          <div className="container flex justify-between items-center">
-            <div className="flex items-center gap-2 text-white text-sm">
-              <span>دعم المرضى: (800) 555-1234</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <div id="auth-links">
-                <Link href="/login" className="text-white text-sm hover:underline">
-                  بوابة المرضى
-                </Link>
-              </div>
-              <div id="user-links" className="hidden">
-                <Link href="/dashboard" className="text-white text-sm hover:underline">
-                  لوحة التحكم
-                </Link>
-              </div>
-              <Link href="/about" className="text-white text-sm hover:underline">
-                من نحن
-              </Link>
-              <Link href="/contact" className="text-white text-sm hover:underline">
-                تواصل معنا
-              </Link>
-            </div>
-          </div>
-        </div>
-        <div className="container py-4">
-          <div className="flex justify-between items-center">
-            <Logo />
-            <div className="flex items-center gap-4">
-              <Link href="/anemia-prediction" className="flex items-center gap-2 text-secondary hover:text-primary transition-colors">
-                <ChevronLeft className="h-4 w-4" />
-                <span>الرجوع لتقييم الأنيميا</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div className="container max-w-4xl py-8">
-        <div className="flex flex-col items-center text-center mb-8">
-          <div className="bg-blue-100 p-4 rounded-full mb-4">
-            <Droplets className="h-12 w-12 text-primary" />
-          </div>
-          <h1 className="text-3xl font-bold text-secondary mb-4">نتائج تحليل صورة الدم الكاملة</h1>
-          <p className="text-gray-600">بناءً على تحليل مؤشرات صورة الدم اللي أدخلتها</p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          <Card className="border-0 shadow-md">
-            <CardContent className="p-6 text-center">
-              <div className="flex justify-center mb-4">{riskIcon}</div>
-              <h3 className={`text - 2xl font - bold mb - 2 ${ riskColorClass } `}>{riskLabel}</h3>
-              <p className="text-gray-600">مستوى احتمالية الإصابة بالأنيميا</p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-md">
-            <CardContent className="p-6 text-center">
-              <div className="text-3xl font-bold text-primary mb-2">{confidenceDisplay}%</div>
-              <h3 className="text-lg font-semibold mb-2">درجة الثقة</h3>
-              <p className="text-gray-600">مدى ثقة النموذج في نتيجة التحليل</p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-md">
-            <CardContent className="p-6 text-center">
-              <div className="text-3xl font-bold text-primary mb-2">
-                {results.has_anemia ? "تم رصدها" : "لم يتم رصدها"}
-              </div>
-              <h3 className="text-lg font-semibold mb-2">حالة الأنيميا</h3>
-              <p className="text-gray-600">نتيجة الفحص</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* تفاصيل الاحتمالات */}
-        <Card className="border-0 shadow-md mb-6">
-          <CardContent className="p-6">
-            <h2 className="text-xl font-bold text-secondary mb-4">تفاصيل نسب الاحتمالات</h2>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="text-center p-4 bg-red-50 rounded-lg">
-                <div className="text-2xl font-bold text-red-600">{probAnemiaPct}%</div>
-                <div className="text-sm text-gray-600">احتمالية الإصابة بالأنيميا</div>
-              </div>
-              <div className="text-center p-4 bg-green-50 rounded-lg">
-                <div className="text-2xl font-bold text-green-600">{probNoAnemiaPct}%</div>
-                <div className="text-sm text-gray-600">احتمالية عدم الإصابة بالأنيميا</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-0 shadow-md mb-6">
-          <CardContent className="p-6">
-            <h2 className="text-xl font-bold text-secondary mb-4 flex items-center">
-              <BookOpen className="h-5 w-5 mr-2" />
-              ملخص تحليل الدم
-            </h2>
-            <p className="text-gray-700 mb-4">{results.diagnosis || results.message || "لا تتوفر نتيجة تشخيصية"}</p>
-            <p className="text-gray-700">
-              <strong>الحالة:</strong> {results.disease || results.anemia_type || "غير محددة"}
-            </p>
-
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
-              <h3 className="font-semibold text-blue-800 mb-2">إزاي تفهم نتائجك؟</h3>
-              <p className="text-blue-700 text-sm">
-                التحليل ده بيقيّم مجموعة من المؤشرات الأساسية في صورة الدم الكاملة (CBC)، ومنها
-                الهيموجلوبين، وMCH (متوسط كمية الهيموجلوبين في كرية الدم الحمراء)، وMCHC (متوسط
-                تركيز الهيموجلوبين داخل كريات الدم الحمراء)، وMCV (متوسط حجم كريات الدم الحمراء).
-                المؤشرات دي بتساعد في تحديد أنواع الأنيميا المحتملة وتوضيح الخطوات الطبية المناسبة
-                اللي ممكن تحتاجها بعد كده.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-0 shadow-md">
-          <CardContent className="p-6">
-            <h2 className="text-xl font-bold text-secondary mb-4">التوصيات الطبية والخطوات التالية</h2>
-            <ul className="space-y-3">
-              {results.has_anemia ? (
-                <>
-                  <li className="flex items-start">
-                    <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">استشر طبيب أمراض دم لإجراء تقييم طبي شامل.</span>
-                  </li>
-                  <li className="flex items-start">
-                    <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">اهتم بتناول الأطعمة الغنية بالحديد، زي اللحوم الحمراء والخضروات الورقية والبقوليات.</span>
-                  </li>
-                  <li className="flex items-start">
-                    <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">ممكن تحتاج لمكملات الحديد، لكن لازم تكون تحت إشراف طبي.</span>
-                  </li>
-                  <li className="flex items-start">
-                    <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">حدّد موعد لإعادة تحاليل الدم خلال شهرين إلى 3 شهور حسب توجيهات الطبيب.</span>
-                  </li>
-                </>
-              ) : (
-                <>
-                  <li className="flex items-start">
-                    <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">استمر في اتباع نظام غذائي متوازن وغني بالحديد.</span>
-                  </li>
-                  <li className="flex items-start">
-                    <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">احرص على إجراء فحوصات دورية للاطمئنان على صحتك مرة كل سنة.</span>
-                  </li>
-                  <li className="flex items-start">
-                    <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">تابع مؤشرات الدم ضمن فحوصاتك الطبية الدورية.</span>
-                  </li>
-                </>
-              )}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <div className="flex justify-center gap-4 mt-8">
-          <Button asChild className="bg-primary text-white hover:bg-primary/90">
-            <Link href="/services">الرجوع للخدمات</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/contact">استشارة طبيب أمراض دم</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/anemia-prediction">إجراء تحليل جديد</Link>
-          </Button>
-        </div>
-
-        <div className="mt-6 text-center">
-          <p className="text-xs text-gray-500 max-w-[700px] mx-auto">
-            <strong>تنويه طبي:</strong> التحليل ده بيعتمد على التفسير الطبي المعتاد لمؤشرات صورة الدم
-            الكاملة، ومش بديل عن التقييم الطبي المتخصص. النطاقات المرجعية للتحاليل ممكن تختلف من معمل
-            للتاني. احرص دايمًا على استشارة متخصص رعاية صحية للحصول على تشخيص وعلاج دقيقين.
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-medium text-slate-500">
+            نسبة احتمالية الأنيميا حسب النموذج
           </p>
+
+          <div className="mt-2 flex items-baseline gap-2">
+            <span
+              className="text-5xl font-bold tracking-tight text-[#002855]"
+              dir="ltr"
+            >
+              {percentage.toFixed(1)}%
+            </span>
+            <span className="text-sm text-slate-500">
+              تقدير النموذج
+            </span>
+          </div>
+        </div>
+
+        <div
+          className={`flex items-center gap-2 self-start rounded-full border px-4 py-2 text-sm font-semibold ${category.background} ${category.border} ${category.color}`}
+        >
+          <Icon className="h-5 w-5" />
+          {category.shortTitle}
         </div>
       </div>
+
+      <div className="mt-7">
+        <div className="relative h-4 overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="absolute inset-y-0 right-0 rounded-full bg-gradient-to-l from-emerald-500 via-amber-400 to-red-500 transition-all duration-700"
+            style={{ width: `${percentage}%` }}
+          />
+        </div>
+
+        <div className="mt-3 grid grid-cols-3 text-center text-xs font-medium text-slate-500">
+          <span>أقل</span>
+          <span>متوسط</span>
+          <span>أعلى</span>
+        </div>
+      </div>
+
+      <div className="mt-5 flex items-start gap-2 rounded-xl bg-blue-50 p-3 text-xs leading-5 text-blue-900">
+        <Info className="mt-0.5 h-4 w-4 shrink-0" />
+        <p>
+          النسبة دي تقدير صادر عن النموذج بناءً على البيانات المدخلة،
+          وليست احتمالًا طبيًا مؤكدًا أو تشخيصًا.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ResultDetails({
+  result,
+  formData,
+}: {
+  result: AnemiaApiResult;
+  formData: AnemiaFormData;
+}) {
+  const category = getRiskDetails(result);
+  const probability = normalizePercent(result.probability_anemia);
+  const noAnemiaProbability = normalizePercent(
+    result.probability_no_anemia,
+  );
+  const confidence = normalizePercent(result.confidence);
+  const hasAnemia = getHasAnemia(result);
+  const CategoryIcon = category?.icon;
+
+  const recommendations = [
+    {
+      title: 'راجع طبيبك لمناقشة نتيجة صورة الدم',
+      description:
+        'اعرض تقرير CBC كامل على الطبيب، مش القيم الأربعة بس، علشان يراجع عدد كريات الدم ومؤشراتها وباقي النتائج مع الأعراض والتاريخ الصحي.',
+      priority: 'متابعة طبية',
+    },
+    {
+      title: 'اسأل الطبيب عن الفحوصات المكملة عند الحاجة',
+      description:
+        'حسب نتيجة CBC والأعراض، الطبيب ممكن يطلب فحوصات زي Ferritin ومخزون الحديد، أو فيتامين B12 وحمض الفوليك، لتحديد السبب المحتمل.',
+      priority: 'فحوصات',
+    },
+    {
+      title: 'اهتم بالتغذية المتوازنة',
+      description:
+        'احرص على تناول وجبات متنوعة تحتوي على مصادر الحديد والبروتين والخضروات. التغذية مهمة للصحة، لكنها مش بديل عن تحديد سبب الأنيميا وعلاجها.',
+      priority: 'نمط الحياة',
+    },
+    {
+      title: 'ما تبدأش مكملات من نفسك',
+      description:
+        'مش كل أنواع الأنيميا سببها نقص الحديد. ما تبدأش مكملات الحديد أو الفيتامينات إلا بعد تقييم الطبيب وتحديد احتياجك.',
+      priority: 'معلومة مهمة',
+    },
+  ];
+
+  return (
+    <div className="space-y-5" dir="rtl">
+      <Card className="overflow-hidden rounded-2xl border shadow-sm">
+        <CardContent className="p-5 sm:p-7">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <MediPet pose="happy" size={92} />
+
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-slate-500">
+                نتيجة تقييمك الصحي
+              </p>
+
+              <h2 className="mt-1 text-2xl font-bold text-[#002855]">
+                {category?.title ?? 'تم استلام نتيجة التحليل'}
+              </h2>
+
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                {category?.description ??
+                  'تم استلام نتيجة التحليل. راجع التفاصيل التالية وناقشها مع الطبيب.'}
+              </p>
+            </div>
+          </div>
+
+          {probability !== null && category && (
+            <div className="mt-6">
+              <AssessmentMeter
+                percentage={probability}
+                category={category}
+              />
+            </div>
+          )}
+
+          {category && CategoryIcon && (
+            <div
+              className={`mt-5 rounded-xl border p-4 ${category.background} ${category.border}`}
+            >
+              <div className="flex items-start gap-3">
+                <CategoryIcon
+                  className={`mt-0.5 h-5 w-5 shrink-0 ${category.color}`}
+                />
+                <div>
+                  <h3 className={`font-semibold ${category.color}`}>
+                    إيه معنى النتيجة دي؟
+                  </h3>
+                  <p className="mt-1 text-sm leading-6 text-slate-700">
+                    {category.interpretation}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 p-4">
+              <p className="text-sm text-slate-500">نتيجة التصنيف</p>
+              <p className="mt-1 text-lg font-bold text-[#002855]">
+                {hasAnemia === null
+                  ? 'غير محددة'
+                  : hasAnemia
+                    ? 'مؤشر إيجابي للأنيميا'
+                    : 'مؤشر سلبي للأنيميا'}
+              </p>
+            </div>
+
+            {confidence !== null && (
+              <div className="rounded-xl border border-slate-200 p-4">
+                <p className="text-sm text-slate-500">ثقة النموذج</p>
+                <p
+                  className="mt-1 text-lg font-bold text-[#002855]"
+                  dir="ltr"
+                >
+                  {confidence.toFixed(1)}%
+                </p>
+              </div>
+            )}
+
+            {probability !== null && (
+              <div className="rounded-xl border border-red-100 bg-red-50 p-4">
+                <p className="text-sm text-red-700">
+                  احتمالية الأنيميا حسب النموذج
+                </p>
+                <p className="mt-1 text-lg font-bold text-red-800" dir="ltr">
+                  {probability.toFixed(1)}%
+                </p>
+              </div>
+            )}
+
+            {noAnemiaProbability !== null && (
+              <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+                <p className="text-sm text-emerald-700">
+                  احتمالية عدم الأنيميا حسب النموذج
+                </p>
+                <p
+                  className="mt-1 text-lg font-bold text-emerald-800"
+                  dir="ltr"
+                >
+                  {noAnemiaProbability.toFixed(1)}%
+                </p>
+              </div>
+            )}
+          </div>
+
+          {(result.anemia_type || result.diagnosis || result.disease) && (
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <h3 className="font-semibold text-[#002855]">
+                تفاصيل إضافية من نتيجة النموذج
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-slate-700">
+                {String(
+                  result.anemia_type ??
+                  result.diagnosis ??
+                  result.disease,
+                )}
+              </p>
+            </div>
+          )}
+
+          {result.message && (
+            <p className="mt-4 rounded-xl bg-blue-50 p-4 text-sm leading-6 text-blue-900">
+              {String(result.message)}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <SectionCard
+        icon={Droplets}
+        title="نتائج تحليل الدم اللي أدخلتها"
+        description="القيم دي هي البيانات المستخدمة في التقييم."
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            {
+              label: 'النوع',
+              value: formData.gender === 'male' ? 'ذكر' : 'أنثى',
+              unit: '',
+            },
+            {
+              label: 'Hemoglobin',
+              value: formData.hemoglobin,
+              unit: 'g/L',
+            },
+            { label: 'MCH', value: formData.mch, unit: 'pg' },
+            { label: 'MCHC', value: formData.mchc, unit: 'g/dL' },
+            { label: 'MCV', value: formData.mcv, unit: 'fL' },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-xl border border-slate-200 bg-white p-4"
+            >
+              <p className="text-sm text-slate-500">{item.label}</p>
+              <p className="mt-1 text-xl font-bold text-[#002855]" dir="ltr">
+                {item.value} {item.unit}
+              </p>
+            </div>
+          ))}
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        icon={ClipboardCheck}
+        title="الخطوات اللي بننصحك تبدأ بيها"
+        description="إرشادات عامة تساعدك تعرف الخطوة المناسبة بعد ظهور النتيجة."
+      >
+        <div className="space-y-3">
+          {recommendations.map((item) => (
+            <div
+              key={item.title}
+              className="rounded-xl border border-slate-200 bg-white p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-semibold text-[#002855]">
+                  {item.title}
+                </h4>
+                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-800">
+                  {item.priority}
+                </span>
+              </div>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                {item.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        icon={HeartPulse}
+        title="أعراض مهم ما تتجاهلهاش"
+        description="بعض الأعراض ممكن تكون مرتبطة بالأنيميا، لكنها ممكن تحصل لأسباب صحية مختلفة."
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            'التعب والإرهاق المستمر',
+            'الدوخة أو الصداع المتكرر',
+            'شحوب البشرة',
+            'ضيق النفس مع المجهود',
+            'خفقان القلب',
+            'برودة اليدين والقدمين',
+          ].map((symptom) => (
+            <div
+              key={symptom}
+              className="flex items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-700"
+            >
+              <Info className="h-4 w-4 shrink-0 text-blue-700" />
+              {symptom}
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
+          <h4 className="font-semibold text-red-900">
+            إمتى لازم تطلب رعاية طبية عاجلة؟
+          </h4>
+          <p className="mt-1 text-sm leading-6 text-red-800">
+            لو عندك ضيق شديد في التنفس، أو ألم في الصدر، أو إغماء، أو نزيف
+            واضح، اطلب رعاية طبية عاجلة بدلًا من الاعتماد على التقييم الإلكتروني.
+          </p>
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        icon={Stethoscope}
+        title="إزاي تتأكد من سبب الأنيميا؟"
+        description="تحليل CBC بيساعد في اكتشاف أنماط مختلفة، لكن تحديد السبب ممكن يحتاج فحوصات إضافية حسب تقييم الطبيب."
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 p-4">
+            <h4 className="font-semibold text-[#002855]">
+              Ferritin ومخزون الحديد
+            </h4>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              ممكن يساعد في تقييم مخزون الحديد بالجسم، خصوصًا لو الطبيب شاكك في نقص الحديد.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 p-4">
+            <h4 className="font-semibold text-[#002855]">
+              فيتامين B12 وحمض الفوليك
+            </h4>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              ممكن الطبيب يطلب قياسهم لو نمط صورة الدم أو الأعراض بتشير لاحتمال وجود نقص في أي منهم.
+            </p>
+          </div>
+        </div>
+      </SectionCard>
+
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-slate-600" />
+          <div>
+            <h4 className="font-semibold text-slate-800">
+              معلومات طبية مهمة
+            </h4>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              التقييم ده أداة فحص مبدئي بتعتمد على نموذج ذكاء اصطناعي،
+              والغرض منه تقديم مؤشر مساعد لفهم بعض نتائج صورة الدم. مش
+              تشخيص طبي، ومش بديل عن مراجعة الطبيب أو التحاليل الإضافية.
+              ما تبدأش أو توقف أي دواء أو مكمل غذائي بناءً على النتيجة دي.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AnemiaResultsPage() {
+  const [assessment, setAssessment] = useState<StoredAssessment | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    try {
+      const stored = sessionStorage.getItem(STORAGE_KEY);
+
+      if (!stored) {
+        setAssessment(null);
+        return;
+      }
+
+      const parsed = JSON.parse(stored) as StoredAssessment;
+
+      if (!parsed?.result || !parsed?.formData) {
+        setAssessment(null);
+        return;
+      }
+
+      setAssessment(parsed);
+    } catch (error) {
+      console.error('Unable to load anemia result:', error);
+      setAssessment(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const handleNewTest = () => {
+    sessionStorage.removeItem(STORAGE_KEY);
+    window.location.href = '/anemia-prediction';
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-muted/40" dir="rtl">
+        <SiteHeader activeHref="/lab-assessments" />
+        <div className="container mx-auto flex min-h-[60vh] items-center justify-center px-4">
+          <div className="text-center">
+            <MediPet pose="thinking" size={80} />
+            <p className="mt-4 font-medium text-[#002855]">
+              بنجهز نتيجة تقييمك...
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!assessment) {
+    return (
+      <div className="min-h-screen bg-muted/40" dir="rtl">
+        <SiteHeader activeHref="/lab-assessments" />
+
+        <main className="container mx-auto max-w-3xl px-4 py-16">
+          <Card className="rounded-2xl border shadow-sm">
+            <CardContent className="p-8 text-center">
+              <MediPet pose="thinking" size={92} />
+
+              <h1 className="mt-4 text-2xl font-bold text-[#002855]">
+                مفيش نتيجة متاحة حاليًا
+              </h1>
+
+              <p className="mt-3 text-sm leading-6 text-slate-600">
+                ابدأ تقييم الأنيميا الأول علشان نقدر نعرض نتيجة التحليل هنا.
+              </p>
+
+              <Button asChild className="mt-6 gap-2">
+                <Link href="/anemia-prediction">
+                  ابدأ تقييم الأنيميا
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-muted/40" dir="rtl">
+      <SiteHeader activeHref="/lab-assessments" />
+
+      <PageHero
+        crumbs={[
+          { label: 'الرئيسية', href: '/' },
+          { label: 'التقييمات المعملية', href: '/lab-assessments' },
+          { label: 'تقييم احتمالية الإصابة بالأنيميا', href: '/anemia-prediction' },
+          { label: 'نتيجة التقييم' },
+        ]}
+        badge="نتيجة الفحص المبدئي"
+        title="نتيجة تقييم الأنيميا"
+        description="راجع نتيجة التقييم والمؤشرات اللي أدخلتها، واعرف الخطوات المقترحة لمتابعة صحتك."
+        highlights={[
+          'ملخص نتيجة التقييم',
+          'مراجعة قيم صورة الدم',
+          'إرشادات للمتابعة الصحية',
+        ]}
+      />
+
+      <main className="container mx-auto max-w-5xl space-y-6 px-4 py-10">
+        <ResultDetails
+          result={assessment.result}
+          formData={assessment.formData}
+        />
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
+          <Button
+            type="button"
+            onClick={handleNewTest}
+            className="gap-2 bg-primary text-white hover:bg-primary/90"
+          >
+            <RefreshCw className="h-4 w-4" />
+            إجراء تقييم جديد
+          </Button>
+
+          <Button asChild variant="outline" className="gap-2">
+            <Link href="/lab-assessments">
+              العودة للتقييمات المعملية
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+
+        <p className="mx-auto max-w-3xl text-center text-xs leading-5 text-gray-500">
+          <strong className="font-semibold text-gray-600">
+            تنويه طبي:
+          </strong>{' '}
+          الأداة دي مخصصة للفحص المبدئي وتقديم معلومات مساعدة فقط، ومش بديل
+          عن استشارة الطبيب أو التشخيص الطبي. احرص دايمًا على مراجعة نتائج
+          التحاليل مع متخصص رعاية صحية.
+        </p>
+      </main>
     </div>
   );
 }

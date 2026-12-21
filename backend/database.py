@@ -29,6 +29,7 @@ db = client[os.getenv("MONGO_DB_NAME", "database")]
 # Existing MediCheck collections
 users = db["users"]
 history_collection = db["history"]
+diabetes_research_collection = db["diabetes_research_assessments"]
 
 
 # Person 2 collections

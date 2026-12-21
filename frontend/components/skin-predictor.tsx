@@ -1,9 +1,17 @@
+
 "use client"
 
-import { useState } from 'react'
+import { useState } from "react"
+import type React from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Upload, X, Scan, Camera, Sparkles } from 'lucide-react'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { X, Scan, Camera, Sparkles } from "lucide-react"
 
 interface SkinPredictionResult {
   diagnosis: string
@@ -21,35 +29,48 @@ interface SkinPredictorProps {
   compact?: boolean
 }
 
-export function SkinPredictor({ onPredictionComplete, onImageUpload, compact = false }: SkinPredictorProps) {
+export function SkinPredictor({
+  onPredictionComplete,
+  onImageUpload,
+  compact = false,
+}: SkinPredictorProps) {
   const [selectedImage, setSelectedImage] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string>('')
+  const [previewUrl, setPreviewUrl] = useState<string>("")
   const [loading, setLoading] = useState(false)
   const [prediction, setPrediction] = useState<SkinPredictionResult | null>(null)
-  const [error, setError] = useState<string>('')
+  const [error, setError] = useState<string>("")
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
+
     if (file) {
-      // Validate file type
-      if (!file.type.startsWith('image/')) {
-        setError('Please upload an image file')
+      // التحقق من نوع الملف
+      if (!file.type.startsWith("image/")) {
+        setError("من فضلك ارفع ملف صورة صالح.")
+        event.target.value = ""
         return
       }
 
-      // Validate file size (10MB limit)
+      // التحقق من حجم الصورة (الحد الأقصى 10 ميجابايت)
       if (file.size > 10 * 1024 * 1024) {
-        setError('Image size should be less than 10MB')
+        setError("حجم الصورة لازم يكون أقل من 10 ميجابايت.")
+        event.target.value = ""
         return
+      }
+
+      // تنظيف رابط الصورة السابقة
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl)
       }
 
       setSelectedImage(file)
+
       const newPreviewUrl = URL.createObjectURL(file)
       setPreviewUrl(newPreviewUrl)
       setPrediction(null)
-      setError('')
+      setError("")
 
-      // Notify parent component about the upload
+      // إرسال بيانات الصورة للمكون الأب
       if (onImageUpload) {
         onImageUpload(file, newPreviewUrl)
       }
@@ -58,41 +79,58 @@ export function SkinPredictor({ onPredictionComplete, onImageUpload, compact = f
 
   const clearImage = () => {
     setSelectedImage(null)
-    setPreviewUrl('')
     setPrediction(null)
+    setError("")
+
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl)
     }
+
+    setPreviewUrl("")
   }
 
   const processSkinPrediction = async (file: File) => {
     const formData = new FormData()
-    formData.append('file', file)
+    formData.append("file", file)
 
-    // Get JWT token from localStorage using correct key
-    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null
-    
+    // الحصول على رمز تسجيل الدخول
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("access_token")
+        : null
+
     if (!token) {
-      throw new Error('Authentication required. Please log in again.')
+      throw new Error("انتهت صلاحية تسجيل الدخول. من فضلك سجّل دخولك مرة تانية.")
     }
 
-const apiUrl = (
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  'http://127.0.0.1:8000'
-).replace(/\/$/, '')
+    const apiUrl = (
+      process.env.NEXT_PUBLIC_API_BASE_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      "http://127.0.0.1:8000"
+    ).replace(/\/$/, "")
 
     const response = await fetch(`${apiUrl}/predict-skin-defense`, {
-      method: 'POST',
+      method: "POST",
       body: formData,
       headers: {
-        'Authorization': `Bearer ${token}`,
-      }
+        Authorization: `Bearer ${token}`,
+      },
     })
 
     if (!response.ok) {
-      const errorText = await response.text()
-      throw new Error(`Upload failed with status ${response.status}: ${errorText}`)
+      let errorMessage = "حصلت مشكلة أثناء رفع الصورة وتحليلها."
+
+      try {
+        const errorData = await response.json()
+        errorMessage =
+          errorData.detail ||
+          errorData.message ||
+          errorMessage
+      } catch {
+        // استخدام رسالة الخطأ الافتراضية
+      }
+
+      throw new Error(errorMessage)
     }
 
     return await response.json()
@@ -103,57 +141,80 @@ const apiUrl = (
 
     try {
       setLoading(true)
-      setError('')
+      setError("")
+
       const result = await processSkinPrediction(selectedImage)
+
       setPrediction(result)
-      
-      // Notify parent component about the prediction completion
+
+      // إبلاغ المكون الأب باكتمال التقييم
       if (onPredictionComplete) {
         onPredictionComplete(result)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred')
+      setError(
+        err instanceof Error
+          ? err.message
+          : "حصل خطأ غير متوقع. من فضلك حاول تاني."
+      )
     } finally {
       setLoading(false)
     }
   }
 
+  // تنسيق نسبة الثقة
+  const confidencePercentage = prediction
+    ? (prediction.confidence * 100).toFixed(2)
+    : "0"
+
+  // نسخة مختصرة للاستخدام داخل النماذج متعددة الخطوات
   if (compact) {
     return (
       <div className="space-y-4">
-        {/* Compact version for multi-step forms */}
-        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+        <div className="rounded-xl border-2 border-dashed border-gray-300 p-6 text-center">
           {!previewUrl ? (
             <div>
               <Camera className="mx-auto h-12 w-12 text-gray-400" />
+
               <div className="mt-4">
                 <label htmlFor="skin-upload" className="cursor-pointer">
                   <Button asChild variant="outline">
-                    <span>Choose Skin Image</span>
+                    <span>اختار صورة للبشرة</span>
                   </Button>
+
                   <input
                     id="skin-upload"
                     type="file"
-                    accept="image/*"
+                    accept="image/png,image/jpeg,image/jpg"
                     onChange={handleImageUpload}
                     className="hidden"
                   />
                 </label>
               </div>
-              <p className="text-sm text-gray-500 mt-2">PNG, JPG, JPEG up to 10MB</p>
+
+              <p className="mt-2 text-sm text-gray-500">
+                الصيغ المتاحة: PNG وJPG وJPEG، بحد أقصى 10 ميجابايت.
+              </p>
+
+              <p className="mt-1 text-xs text-gray-400">
+                للحصول على تقييم أفضل، استخدم صورة واضحة وإضاءتها كويسة.
+              </p>
             </div>
           ) : (
             <div className="relative">
               <img
                 src={previewUrl}
-                alt="Skin condition preview"
-                className="max-h-64 mx-auto rounded-lg"
+                alt="معاينة صورة البشرة"
+                className="mx-auto max-h-64 rounded-lg object-contain"
               />
+
               <Button
+                type="button"
                 variant="destructive"
                 size="sm"
-                className="absolute top-2 right-2"
+                className="absolute right-2 top-2"
                 onClick={clearImage}
+                aria-label="حذف الصورة"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -163,86 +224,119 @@ const apiUrl = (
 
         {selectedImage && (
           <Button
+            type="button"
             onClick={handlePredict}
             disabled={loading}
             className="w-full bg-green-600 hover:bg-green-700"
           >
             {loading ? (
               <>
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                Analyzing Skin...
+                <div className="mr-2 h-4 w-4 animate-spin rounded-full border-b-2 border-white" />
+                جاري تقييم صورة البشرة...
               </>
             ) : (
               <>
-                <Scan className="h-4 w-4 mr-2" />
-                Analyze Skin Condition
+                <Scan className="mr-2 h-4 w-4" />
+                ابدأ تقييم البشرة
               </>
             )}
           </Button>
         )}
 
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="text-red-800 text-sm">{error}</p>
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 p-4"
+          >
+            <p className="text-sm text-red-800">{error}</p>
           </div>
         )}
 
         {prediction && (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-            <h4 className="font-semibold text-green-800 mb-2">Analysis Complete</h4>
-            <p className="text-green-700 text-sm">Confidence: {(prediction.confidence * 100).toFixed(1)}%</p>
+          <div
+            role="status"
+            className="rounded-lg border border-green-200 bg-green-50 p-4"
+          >
+            <h4 className="mb-2 font-semibold text-green-800">
+              اكتمل التقييم بنجاح
+            </h4>
+
+            <p className="text-sm text-green-700">
+              نسبة ثقة النموذج: {confidencePercentage}%
+            </p>
+
+            <p className="mt-2 text-xs leading-5 text-green-700">
+              النتيجة دي تقييم أولي بمساعدة الذكاء الاصطناعي، ومش بديل عن
+              استشارة طبيب الجلدية.
+            </p>
           </div>
         )}
       </div>
     )
   }
 
+  // النسخة الكاملة
   return (
-    <Card className="w-full max-w-2xl mx-auto">
+    <Card className="mx-auto w-full max-w-2xl">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Camera className="h-6 w-6" />
-          Skin Condition Analysis
+          تقييم حالة البشرة
         </CardTitle>
+
         <CardDescription>
-          Upload a clear photo of your skin condition for protected AI-powered analysis
+          ارفع صورة واضحة للمنطقة اللي حابب تفحصها، وسيقوم الذكاء الاصطناعي
+          بتحليلها لمساعدتك على فهم الحالة بشكل مبدئي.
         </CardDescription>
       </CardHeader>
+
       <CardContent className="space-y-6">
-        {/* Image Upload Section */}
-        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+        {/* قسم رفع الصورة */}
+        <div className="rounded-xl border-2 border-dashed border-gray-300 p-6 text-center">
           {!previewUrl ? (
             <div>
               <Camera className="mx-auto h-12 w-12 text-gray-400" />
+
               <div className="mt-4">
                 <label htmlFor="skin-upload" className="cursor-pointer">
                   <Button asChild variant="outline">
-                    <span>Choose Skin Image</span>
+                    <span>اختار صورة للبشرة</span>
                   </Button>
+
                   <input
                     id="skin-upload"
                     type="file"
-                    accept="image/*"
+                    accept="image/png,image/jpeg,image/jpg"
                     onChange={handleImageUpload}
                     className="hidden"
                   />
                 </label>
               </div>
-              <p className="text-sm text-gray-500 mt-2">PNG, JPG, JPEG up to 10MB</p>
-              <p className="text-xs text-gray-400 mt-1">For best results, use clear, well-lit photos</p>
+
+              <p className="mt-2 text-sm text-gray-500">
+                ارفع صورة بصيغة PNG أو JPG أو JPEG، بحجم أقل من 10 ميجابايت.
+              </p>
+
+              <p className="mt-1 text-xs text-gray-400">
+                للحصول على أفضل نتيجة، اختار صورة واضحة بإضاءة جيدة ومن غير
+                فلاتر.
+              </p>
             </div>
           ) : (
             <div className="relative">
               <img
                 src={previewUrl}
-                alt="Skin condition preview"
-                className="max-h-64 mx-auto rounded-lg"
+                alt="معاينة صورة البشرة"
+                className="mx-auto max-h-64 rounded-lg object-contain"
               />
+
               <Button
+                type="button"
                 variant="destructive"
                 size="sm"
-                className="absolute top-2 right-2"
+                className="absolute right-2 top-2"
                 onClick={clearImage}
+                aria-label="حذف الصورة"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -250,54 +344,104 @@ const apiUrl = (
           )}
         </div>
 
-        {/* Prediction Button */}
+        {/* زر بدء التقييم */}
         {selectedImage && (
           <Button
+            type="button"
             onClick={handlePredict}
             disabled={loading}
             className="w-full bg-green-600 hover:bg-green-700"
           >
             {loading ? (
               <>
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                Running Protected Skin Analysis...
+                <div className="mr-2 h-4 w-4 animate-spin rounded-full border-b-2 border-white" />
+                جاري تحليل الصورة، من فضلك انتظر...
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4 mr-2" />
-                Analyze Skin Condition
+                <Sparkles className="mr-2 h-4 w-4" />
+                ابدأ تقييم حالة البشرة
               </>
             )}
           </Button>
         )}
 
-        {/* Error Display */}
+        {/* عرض الأخطاء */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="text-red-800 text-sm">{error}</p>
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 p-4"
+          >
+            <p className="text-sm leading-6 text-red-800">{error}</p>
           </div>
         )}
 
-        {/* Prediction Results */}
+        {/* عرض نتائج التقييم */}
         {prediction && (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-            <h4 className="font-semibold text-green-800 mb-2">Analysis Results</h4>
-            <div className="space-y-2 text-sm">
-              <p><strong>Diagnosis:</strong> {prediction.diagnosis}</p>
-              <p><strong>Confidence:</strong> {(prediction.confidence * 100).toFixed(2)}%</p>
-              {prediction.condition_type && <p><strong>Type:</strong> {prediction.condition_type}</p>}
-              {prediction.severity && <p><strong>Severity:</strong> {prediction.severity}</p>}
-              {prediction.treatment_recommendations && prediction.treatment_recommendations.length > 0 && (
+          <div
+            role="status"
+            className="rounded-xl border border-green-200 bg-green-50 p-5"
+          >
+            <h4 className="mb-4 flex items-center gap-2 font-semibold text-green-800">
+              <Sparkles className="h-5 w-5" />
+              نتيجة تقييم البشرة
+            </h4>
+
+            <div className="space-y-3 text-sm text-green-900">
+              <div>
+                <strong>النتيجة الأولية:</strong>
+                <p className="mt-1">{prediction.diagnosis}</p>
+              </div>
+
+              <div>
+                <strong>نسبة ثقة النموذج:</strong>
+                <p className="mt-1">{confidencePercentage}%</p>
+              </div>
+
+              {prediction.condition_type && (
                 <div>
-                  <strong>Recommendations:</strong>
-                  <ul className="list-disc list-inside mt-1">
-                    {prediction.treatment_recommendations.map((rec, index) => (
-                      <li key={index}>{rec}</li>
-                    ))}
-                  </ul>
+                  <strong>نوع الحالة:</strong>
+                  <p className="mt-1">{prediction.condition_type}</p>
                 </div>
               )}
-              {prediction.notes && <p><strong>Notes:</strong> {prediction.notes}</p>}
+
+              {prediction.severity && (
+                <div>
+                  <strong>درجة الشدة المقدّرة:</strong>
+                  <p className="mt-1">{prediction.severity}</p>
+                </div>
+              )}
+
+              {prediction.treatment_recommendations &&
+                prediction.treatment_recommendations.length > 0 && (
+                  <div>
+                    <strong>إرشادات مقترحة:</strong>
+
+                    <ul className="mt-2 list-inside list-disc space-y-1">
+                      {prediction.treatment_recommendations.map(
+                        (recommendation, index) => (
+                          <li key={index}>{recommendation}</li>
+                        )
+                      )}
+                    </ul>
+                  </div>
+                )}
+
+              {prediction.notes && (
+                <div>
+                  <strong>ملاحظات إضافية:</strong>
+                  <p className="mt-1 leading-6">{prediction.notes}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 rounded-lg border border-green-200 bg-white/70 p-3">
+              <p className="text-xs leading-6 text-gray-600">
+                <strong>مهم:</strong> النتيجة دي مبنية على تحليل آلي للصورة،
+                وبتقدم معلومات استرشادية فقط. مش تشخيصًا طبيًا نهائيًا، ولا
+                تغني عن مراجعة طبيب جلدية، خصوصًا لو فيه تغير مستمر أو أعراض
+                مقلقة.
+              </p>
             </div>
           </div>
         )}
