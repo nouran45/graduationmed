@@ -37,7 +37,18 @@ class PrescriptionFileMetadata(BaseModel):
     content_type: str
     size_bytes: int = Field(ge=1)
 
+class PrescriptionFileSummary(BaseModel):
+    original_name: str
+    content_type: Optional[str] = None
+    size_bytes: Optional[int] = Field(default=None, ge=1)
 
+
+class PrescriptionSummary(BaseModel):
+    prescription_id: str
+    status: PrescriptionStatus
+    ocr_status: OCRStatus
+    file: PrescriptionFileSummary
+    created_at: datetime
 class OCRMedicationDraft(BaseModel):
     line_id: str
     raw_text: str

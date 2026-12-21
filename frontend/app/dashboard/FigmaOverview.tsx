@@ -1,5 +1,8 @@
 "use client";
-
+import {
+  listPatientPrescriptions,
+  type PrescriptionSummary,
+} from "@/lib/api/prescriptions";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -40,12 +43,7 @@ type AreaSummary = {
   finding?: string;
 };
 
-type PrescriptionSummary = {
-  prescription_id: string;
-  status: string;
-  created_at: string;
-  file?: { original_name?: string | null } | null;
-};
+
 
 type Checkout = {
   checkout_reference: string;
@@ -256,10 +254,7 @@ export default function FigmaOverview({
 
     async function loadRecentActivity() {
       const [prescriptionResult, checkoutResult] = await Promise.allSettled([
-        apiJson<PrescriptionSummary[]>("/api/prescriptions", {
-          signal: controller.signal,
-          cache: "no-store",
-        }),
+        listPatientPrescriptions(controller.signal),
         apiJson<Checkout[]>("/api/checkout/history?limit=5&skip=0", {
           signal: controller.signal,
           cache: "no-store",

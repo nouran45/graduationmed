@@ -17,7 +17,11 @@ import {
   Trash2,
 } from "lucide-react";
 import { ApiError, apiJson } from "@/lib/auth-client";
-import { openPrescriptionFile, type PrescriptionResponse } from "@/lib/api/prescriptions";
+import {
+  openPrescriptionFile,
+  listPatientPrescriptions,
+  type PrescriptionSummary,
+} from "@/lib/api/prescriptions";
 import type { Assessment } from "@/lib/patient-dashboard/api";
 import { useDashboardData } from "@/components/patient-dashboard/dashboard-data-provider";
 import { deleteMedicalDocument, listMedicalDocuments, openMedicalDocument, type MedicalDocument, type MedicalDocumentType } from "@/lib/patient-dashboard/documents-api";
@@ -74,7 +78,7 @@ export default function MedicalLibraryPage() {
   const { records } = useDashboardData();
   const { language, locale, t } = useLanguage();
   const [documents, setDocuments] = useState<MedicalDocument[]>([]);
-  const [prescriptions, setPrescriptions] = useState<PrescriptionResponse[]>([]);
+  const [prescriptions, setPrescriptions] = useState<PrescriptionSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [vaultAvailable, setVaultAvailable] = useState<boolean | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -93,7 +97,7 @@ export default function MedicalLibraryPage() {
     const messages: string[] = [];
     const [vaultResult, prescriptionResult] = await Promise.allSettled([
       listMedicalDocuments(signal),
-      apiJson<PrescriptionResponse[]>("/api/prescriptions", { signal, cache: "no-store" }),
+      listPatientPrescriptions(signal),
     ]);
 
     if (signal.aborted) return;
@@ -154,7 +158,7 @@ export default function MedicalLibraryPage() {
       dateLabel: "Uploaded",
       uploadedAt: prescription.created_at,
       subtitle: "Pharmacy prescription",
-      sizeBytes: prescription.file.size_bytes,
+      sizeBytes: prescription.file.size_bytes ?? undefined,
       status: prescription.status,
       prescriptionId: prescription.prescription_id,
     }));
