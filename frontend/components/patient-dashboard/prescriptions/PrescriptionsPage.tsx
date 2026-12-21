@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FileText, Pill, RefreshCw } from "lucide-react";
 import { apiJson } from "@/lib/auth-client";
-import type { PrescriptionResponse } from "@/lib/api/prescriptions";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,8 +12,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { formatPatientDate, formatPatientStatus } from "@/components/patient-dashboard/formatting";
 import { useLanguage } from "@/lib/i18n";
-
-function statusVariant(status: PrescriptionResponse["status"]) {
+import {
+  listPatientPrescriptions,
+  type PrescriptionSummary,
+} from "@/lib/api/prescriptions";
+function statusVariant(status: PrescriptionSummary["status"]) {
   if (status === "reviewed") return "default" as const;
   if (status === "rejected" || status === "cancelled") return "destructive" as const;
   return "secondary" as const;
@@ -21,7 +24,7 @@ function statusVariant(status: PrescriptionResponse["status"]) {
 
 export default function PrescriptionsPage() {
   const { language, locale, t } = useLanguage();
-  const [items, setItems] = useState<PrescriptionResponse[] | null>(null);
+  const [items, setItems] = useState<PrescriptionSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -29,7 +32,7 @@ export default function PrescriptionsPage() {
     const controller = new AbortController();
     setItems(null);
     setError(null);
-    apiJson<PrescriptionResponse[]>("/api/prescriptions", { signal: controller.signal, cache: "no-store" })
+    listPatientPrescriptions(controller.signal)
       .then((rows) => { if (!controller.signal.aborted) setItems(Array.isArray(rows) ? rows : []); })
       .catch((caught) => { if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : "Prescriptions could not be loaded."); });
     return () => controller.abort();

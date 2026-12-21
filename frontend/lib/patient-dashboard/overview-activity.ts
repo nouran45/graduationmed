@@ -1,6 +1,6 @@
 import type { Assessment } from "./api";
 import type { MedicalDocument } from "./documents-api";
-import type { PrescriptionResponse } from "../api/prescriptions";
+import type { PrescriptionSummary } from "../api/prescriptions";
 import type { CheckoutHistoryItem } from "../pharmacy/orders";
 
 export type OverviewActivityKind = "assessment" | "document" | "prescription" | "order";
@@ -17,7 +17,7 @@ export interface OverviewActivityItem {
 interface OverviewActivityInput {
   records: Assessment[];
   documents: MedicalDocument[];
-  prescriptions: PrescriptionResponse[];
+  prescriptions: PrescriptionSummary[];
   orders: CheckoutHistoryItem[];
 }
 

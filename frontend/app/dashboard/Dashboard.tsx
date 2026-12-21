@@ -11,11 +11,17 @@ import { apiJson, logout } from '@/lib/auth-client';
 import { dashboardApi, type DashboardData, type Assessment } from '@/lib/patient-dashboard/api';
 import { riskLabel } from '@/lib/patient-dashboard/health';
 import { SavedProducts } from '@/components/pharmacy/saved-products';
-import { getPrescription, type PrescriptionResponse } from '@/lib/api/prescriptions';
+
 import s from './dashboard.module.css';
 import Overview from './Overview';
 import FigmaOverview from './FigmaOverview';
 import OrderHistory from './OrderHistory';
+import {
+  getPrescription,
+  listPatientPrescriptions,
+  type PrescriptionResponse,
+  type PrescriptionSummary,
+} from "@/lib/api/prescriptions";
 
 const navigation = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -41,12 +47,12 @@ function RecordCard({ record }: { record: Assessment }) {
 }
 
 function Prescriptions() {
-  type Summary = Pick<PrescriptionResponse, 'prescription_id' | 'status' | 'created_at'> & { file: { original_name: string } };
+  type Summary = PrescriptionSummary;
   const [recent, setRecent] = useState<Summary[] | null>(null);
   const [listError, setListError] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    apiJson<Summary[]>('/api/prescriptions', { signal: controller.signal, cache: 'no-store' })
+    listPatientPrescriptions(controller.signal)
       .then(rows => { if (!controller.signal.aborted) setRecent(rows); })
       .catch(() => { if (!controller.signal.aborted) setListError(true); });
     return () => controller.abort();

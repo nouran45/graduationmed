@@ -230,11 +230,37 @@ def create_prescription(
 # =========================================================
 
 def recent_patient_prescriptions(patient_id: str) -> list[dict]:
-    fields = {"_id": 0, "prescription_id": 1, "file.original_name": 1, "status": 1, "ocr_status": 1, "created_at": 1}
-    rows = prescriptions_collection.find({"patient_id": patient_id}, fields).sort([("created_at", -1), ("_id", -1)]).limit(20)
-    return [_serialize_prescription(row) for row in rows]
+    fields = {
+        "_id": 0,
+        "prescription_id": 1,
+        "file.original_name": 1,
+        "file.content_type": 1,
+        "file.size_bytes": 1,
+        "status": 1,
+        "ocr_status": 1,
+        "created_at": 1,
+        "ocr_items.raw_text": 1,
+        "ocr_items.extracted_name": 1,
+        "ocr_items.confidence": 1,
+    }
 
+    rows = (
+        prescriptions_collection
+        .find({"patient_id": patient_id}, fields)
+        .sort([("created_at", -1), ("_id", -1)])
+        .limit(20)
+    )
 
+    summaries = []
+
+    for row in rows:
+        serialized = _serialize_prescription(row)
+
+        if serialized is not None:
+            serialized.pop("ocr_items", None)
+            summaries.append(serialized)
+
+    return summaries
 def get_prescription(
     prescription_id: str,
 ) -> dict | None:

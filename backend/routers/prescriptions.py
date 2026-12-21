@@ -28,6 +28,7 @@ from security import faults
 from schemas.prescription import (
     PrescriptionResponse,
     PrescriptionReviewRequest,
+    PrescriptionSummary,
 )
 from security.authorization import BranchContext, branch_permission
 from security.config import get_settings
@@ -58,40 +59,39 @@ def _branch_relation(prescription_id: str) -> str:
     return "other_branch" if get_prescription(prescription_id) is not None else "not_found"
 
 
-def _normalize_rx_row(row) -> dict:
-    """
-    The patient list comes from recent_patient_prescriptions() with no response_model,
-    so rows can miss fields the frontend (PrescriptionResponse) requires, which crashed
-    the page with "Cannot read properties of undefined (reading 'replaceAll')".
-    Fill safe defaults; never overwrite a real value.
-    """
-    row = dict(row)
-    if not row.get("prescription_id") and row.get("_id") is not None:
-        row["prescription_id"] = str(row["_id"])
-    if not row.get("status"):
-        row["status"] = "uploaded"
-    if not row.get("ocr_status"):
-        row["ocr_status"] = "not_started"
-    if not isinstance(row.get("file"), dict):
-        row["file"] = {
-            "original_name": row.get("original_name") or row.get("filename") or "Prescription",
-            "content_type": row.get("content_type") or "application/octet-stream",
-            "size_bytes": row.get("size_bytes") or 0,
-        }
-    else:
-        row["file"].setdefault("original_name", "Prescription")
-    if row.get("ocr_items") is None:
-        row["ocr_items"] = []
-    if row.get("reviewed_items") is None:
-        row["reviewed_items"] = []
-    return row
+def _normalize_rx_row(row: dict) -> dict:
+    """Normalize patient prescription summaries without inventing clinical data."""
+    file = row.get("file")
 
+    if not isinstance(file, dict):
+        file = {}
+
+    size_bytes = file.get("size_bytes")
+
+    if (
+        not isinstance(size_bytes, int)
+        or isinstance(size_bytes, bool)
+        or size_bytes < 1
+    ):
+        size_bytes = None
+
+    return {
+        "prescription_id": row["prescription_id"],
+        "status": row.get("status") or "uploaded",
+        "ocr_status": row.get("ocr_status") or "not_started",
+        "created_at": row["created_at"],
+        "file": {
+            "original_name": file.get("original_name") or "Prescription",
+            "content_type": file.get("content_type") or None,
+            "size_bytes": size_bytes,
+        },
+    }
 
 # =========================================================
 # PRESCRIPTION UPLOAD (patient)
 # =========================================================
 
-@router.get("")
+@router.get("", response_model=list[PrescriptionSummary])
 def patient_prescriptions(user: dict = Depends(get_current_user)):
     rows = [_normalize_rx_row(r) for r in recent_patient_prescriptions(str(user["_id"]))]
     audit.emit("prescription.read.allowed", outcome="success", resource_type="prescription",
