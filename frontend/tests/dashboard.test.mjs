@@ -29,3 +29,19 @@ test('stale, failed and legacy records do not produce a current risk label', () 
   assert.equal(summary('heart', {risk_level: 'Low', success: false}).status, 'unavailable');
   assert.equal(summary('diabetes', {risk_level: 'Low'}).status, 'unavailable');
 });
+
+test('newer experimental diabetes scores do not replace a laboratory finding', () => {
+  const labDate = new Date(now - 86400000).toISOString();
+  const aiDate = new Date(now).toISOString();
+  const result = createScreeningSummary([
+    { type: 'diabetes', date: labDate, prediction: {schema_version: 'diabetes-v2', confirmed: true, status: 'Within diabetes screening range'} },
+    { type: 'diabetes', date: aiDate, prediction: {schema_version: 'diabetes-v2', assessment_type: 'experimental-ai', method: 'transfer_nami', confirmed: false, status: 'Experimental AI screening score below threshold'} },
+  ], 'diabetes', now);
+  assert.equal(result.status, 'clinical-review');
+  assert.equal(result.record.date, labDate);
+});
+
+test('an experimental score alone does not count as a clinical diabetes screening', () => {
+  const result = summary('diabetes', {schema_version: 'diabetes-v2', assessment_type: 'experimental-ai', method: 'transfer_nami', confirmed: false, status: 'Experimental AI screening score below threshold'});
+  assert.equal(result.status, 'not-assessed');
+});

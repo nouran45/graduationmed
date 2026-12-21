@@ -39,6 +39,19 @@ function valueDirection(value: unknown): "ltr" | "auto" {
     : "auto";
 }
 
+function getModelContributions(value: unknown): Array<{ features: string[]; contribution: number }> {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) return [];
+    const contribution = item.contribution;
+    const features = item.features;
+    if (typeof contribution !== "number" || !Array.isArray(features) || !features.every((feature) => typeof feature === "string")) {
+      return [];
+    }
+    return [{ features, contribution }];
+  });
+}
+
 export default function AssessmentDetailsDialog({
   record,
   onOpenChange,
@@ -48,6 +61,7 @@ export default function AssessmentDetailsDialog({
 }) {
   const { language, locale, t } = useLanguage();
   const risk = record ? riskLabel(record) : null;
+  const modelContributions = getModelContributions(record?.prediction?.contributions);
 
   return (
     <Dialog open={Boolean(record)} onOpenChange={onOpenChange}>
@@ -62,6 +76,33 @@ export default function AssessmentDetailsDialog({
               <DialogTitle dir="auto" className="pt-1 text-xl text-[#082C52]">{record.condition ? t(record.condition) : t("Saved assessment")}</DialogTitle>
               <DialogDescription>{t("Recorded on {date}. AI-assisted screening results are not confirmed medical diagnoses.", { date: formatPatientDate(record.date, locale, t("Date not recorded")) })}</DialogDescription>
             </DialogHeader>
+
+            {record.prediction?.assessment_type === "experimental-ai" && (
+              <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                <h3 className="text-sm font-semibold text-[#082C52]">{t("Experimental Transfer-NAMI screening score")}</h3>
+                {typeof record.prediction.screening_score === "number" && (
+                  <p className="text-sm">
+                    {t("Raw screening score")}: <bdi dir="ltr" className="font-semibold">{record.prediction.screening_score.toLocaleString(locale, { maximumFractionDigits: 4 })}</bdi>
+                    {typeof record.prediction.threshold === "number" && <> · {t("Threshold")}: <bdi dir="ltr">{record.prediction.threshold.toLocaleString(locale, { maximumFractionDigits: 3 })}</bdi></>}
+                  </p>
+                )}
+                <p className="text-sm leading-6 text-slate-600">{t("This experimental score is not a diagnosis or a prediction of future diabetes. It does not replace laboratory findings or clinical review.")}</p>
+                {modelContributions.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-semibold text-slate-600">{t("Model contribution signals; not causal explanations")}</h4>
+                    <ul className="mt-1 space-y-1 text-xs text-slate-600">
+                      {modelContributions.map((item, index) => (
+                        <li key={`${item.features.join("-")}-${index}`} dir="auto">
+                          <span>{item.features.join(" × ")}</span>
+                          {" · "}
+                          <bdi dir="ltr">{item.contribution.toLocaleString(locale, { maximumFractionDigits: 4 })}</bdi>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            )}
 
             {record.type === "diabetes" && Array.isArray(record.prediction?.measurements) && (
               <section className="rounded-xl border border-slate-200 p-4">

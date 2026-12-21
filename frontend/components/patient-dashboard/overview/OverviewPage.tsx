@@ -40,7 +40,10 @@ import {
 } from "@/lib/patient-dashboard/health";
 import { apiJson } from "@/lib/auth-client";
 import { listMedicalDocuments, type MedicalDocument } from "@/lib/patient-dashboard/documents-api";
-import type { PrescriptionResponse } from "@/lib/api/prescriptions";
+import {
+  listPatientPrescriptions,
+  type PrescriptionSummary,
+} from "@/lib/api/prescriptions";
 import { getCheckoutHistory, type CheckoutHistoryItem } from "@/lib/pharmacy/orders";
 import {
   buildOverviewActivity,
@@ -65,7 +68,7 @@ type SourceResult<T> = {
 interface OverviewSources {
   loading: boolean;
   documents: MedicalDocument[] | null;
-  prescriptions: PrescriptionResponse[] | null;
+  prescriptions: PrescriptionSummary[] | null;
   orders: CheckoutHistoryItem[] | null;
   hasErrors: boolean;
 }
@@ -272,12 +275,7 @@ const firstName =
     async function loadOverviewSources() {
       const [documents, prescriptions, orders] = await Promise.all([
         settleSource(listMedicalDocuments(controller.signal)),
-        settleSource(
-          apiJson<PrescriptionResponse[]>("/api/prescriptions", {
-            signal: controller.signal,
-            cache: "no-store",
-          }),
-        ),
+        settleSource(listPatientPrescriptions(controller.signal)),
         settleSource(getCheckoutHistory(controller.signal)),
       ]);
 

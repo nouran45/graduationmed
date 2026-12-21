@@ -36,6 +36,19 @@ export interface PrescriptionFileMetadata {
   content_type: string;
   size_bytes: number;
 }
+export interface PrescriptionFileSummary {
+  original_name: string;
+  content_type: string | null;
+  size_bytes: number | null;
+}
+
+export interface PrescriptionSummary {
+  prescription_id: string;
+  status: PrescriptionStatus;
+  ocr_status: OCRStatus;
+  file: PrescriptionFileSummary;
+  created_at: ISODateTime;
+}
 
 export interface OCRMedicationDraft {
   line_id: string;
@@ -120,6 +133,15 @@ export interface PublicBranch {
 
 export async function listPublicBranches(): Promise<PublicBranch[]> {
   return apiJson<PublicBranch[]>("/api/branches/public");
+}
+
+export async function listPatientPrescriptions(
+  signal?: AbortSignal,
+): Promise<PrescriptionSummary[]> {
+  return apiJson<PrescriptionSummary[]>("/api/prescriptions", {
+    signal,
+    cache: "no-store",
+  });
 }
 
 export async function uploadPrescription(

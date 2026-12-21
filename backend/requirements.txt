@@ -27,9 +27,9 @@ joblib==1.3.2
 scikit-learn==1.6.1
 xgboost==2.0.3
 
-# === Deep Learning - Skin Disease ===
-torch==2.1.2
-torchvision==0.16.2
+# === Deep Learning - Skin Disease & Transfer-NAMI ===
+torch==2.8.0
+torchvision==0.23.0
 transformers==4.41.0
 
 # === Deep Learning - Fracture Detection ===
