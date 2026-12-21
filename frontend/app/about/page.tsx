@@ -23,70 +23,70 @@ import { AuthStateHandler } from "@/components/auth-state-handler"
 const values = [
   {
     icon: Brain,
-    title: "Intelligence with purpose",
+    title: "ذكاء اصطناعي له هدف",
     description:
-      "We use AI to make complex health information easier to explore and understand, helping people take a more informed role in their healthcare journey.",
+      "بنستخدم الذكاء الاصطناعي علشان نبسّط المعلومات الصحية المعقدة ونساعدك تفهمها، وتكون مشاركتك في رحلتك الصحية مبنية على معرفة ووعي أكبر.",
   },
   {
     icon: ShieldCheck,
-    title: "Trust and responsibility",
+    title: "الثقة والمسؤولية",
     description:
-      "Healthcare deserves transparency. We aim to communicate clearly, respect privacy, and make the limitations of AI understandable.",
+      "الرعاية الصحية محتاجة وضوح وشفافية. علشان كده بنحرص على تقديم المعلومات بشكل واضح، واحترام خصوصيتك، وتوضيح إمكانيات الذكاء الاصطناعي وحدوده.",
   },
   {
     icon: Heart,
-    title: "People at the center",
+    title: "الإنسان أولًا",
     description:
-      "Technology should make healthcare feel more approachable, accessible, and connected—not more complicated.",
+      "دور التكنولوجيا إنها تخلّي الرعاية الصحية أسهل وفي متناول الناس، وتربط خدماتها ببعض، مش تزودها تعقيد.",
   },
 ]
 
 const capabilities = [
   {
     icon: Activity,
-    title: "Understand your symptoms",
+    title: "افهم الأعراض اللي بتواجهك",
     description:
-      "Explore your health concerns through an AI-assisted symptom-checking experience designed to help you understand possible next steps.",
+      "اكتشف مخاوفك الصحية من خلال تجربة فحص أعراض مدعومة بالذكاء الاصطناعي، صُممت لمساعدتك على فهم الخطوات التالية المحتملة.",
     href: "/symptom-checker",
-    label: "Explore symptom checker",
+    label: "اكتشف فحص الأعراض",
   },
   {
     icon: Microscope,
-    title: "Explore health assessments",
+    title: "اكتشف التقييمات الصحية",
     description:
-      "Use AI-assisted tools for selected medical images and laboratory information, with results intended to support screening and awareness.",
+      "استخدم أدوات بالذكاء الاصطناعي لتحليل بعض الصور الطبية ومعلومات التحاليل، بهدف دعم الفحص الأولي وزيادة الوعي الصحي.",
     href: "/lab-assessments",
-    label: "Explore assessments",
+    label: "اكتشف التقييمات",
   },
   {
     icon: ShoppingBag,
-    title: "Discover pharmacy services",
+    title: "اكتشف خدمات الصيدليات",
     description:
-      "Explore pharmacy products, compare available offers, and access pharmacy services through one connected experience.",
+      "تصفح منتجات الصيدليات، وقارن العروض المتاحة، واستفد من الخدمات الصيدلانية من خلال تجربة متكاملة متكاملة.",
     href: "/pharmacy",
-    label: "Visit pharmacy",
+    label: "تصفّح الصيدليات",
   },
 ]
 
 const team = [
   {
     name: "Farida Elselmy",
-    role: "Software Development",
+    role: "تطوير البرمجيات",
     initials: "FE",
   },
   {
     name: "Nouran Yasser",
-    role: "Deep Learning Engineering",
+    role: "هندسة التعلم العميق",
     initials: "NY",
   },
   {
     name: "Sara Aiman",
-    role: "Software Engineering",
+    role: "هندسة البرمجيات",
     initials: "SA",
   },
   {
     name: "Nour Elhadidy",
-    role: "Deep Learning Engineering",
+    role: "هندسة التعلم العميق",
     initials: "NE",
   },
 ]
@@ -94,44 +94,44 @@ const team = [
 const journey = [
   {
     number: "01",
-    title: "Recognizing the challenge",
+    title: "فهم التحدي",
     description:
-      "Health information is everywhere, but finding information that is understandable, relevant, and useful can still be difficult.",
+      "المعلومات الصحية موجودة في كل مكان، لكن مش دايمًا سهل تلاقي معلومة واضحة وموثوقة ومناسبة لاحتياجك.",
     icon: Lightbulb,
   },
   {
     number: "02",
-    title: "Building with AI",
+    title: "التطوير باستخدام الذكاء الاصطناعي",
     description:
-      "We bring together artificial intelligence, software engineering, and healthcare-focused thinking to make health information easier to explore.",
+      "بنجمع بين الذكاء الاصطناعي وهندسة البرمجيات وفهم احتياجات الرعاية الصحية، علشان نخلي المعلومات أسهل في الاستكشاف والفهم.",
     icon: Brain,
   },
   {
     number: "03",
-    title: "Connecting the experience",
+    title: "ربط الخدمات الصحية",
     description:
-      "ShifAI brings AI-assisted health screening and pharmacy access together, helping users move from questions toward informed next steps.",
+      "ShifAI بيجمع أدوات الفحص المدعومة بالذكاء الاصطناعي مع خدمات الصيدليات، علشان يساعدك تنتقل من مجرد التساؤل لخطوات صحية أوعى.",
     icon: HeartPulse,
   },
 ]
 
 export default function AboutPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-white text-secondary">
+    <div dir="rtl" lang="ar" className="flex min-h-screen flex-col bg-white text-secondary">
       {/* Top bar */}
       <div className="bg-primary py-2">
         <div className="container mx-auto flex flex-col items-center justify-between gap-2 px-4 text-sm text-white sm:flex-row">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4" />
-            <span>ShifAI — Connecting healthcare through intelligent technology</span>
+            <span>ShifAI — بنقرّب خدمات الرعاية الصحية ليك بالتكنولوجيا الذكية</span>
           </div>
 
           <div className="flex items-center gap-5">
             <Link href="/about" className="transition hover:underline">
-              About Us
+              عن ShifAI
             </Link>
             <Link href="/contact" className="transition hover:underline">
-              Contact
+              كلمنا
             </Link>
           </div>
         </div>
@@ -140,7 +140,7 @@ export default function AboutPage() {
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-gray-200 bg-white">
         <div className="container mx-auto flex items-center justify-between px-4 py-4">
-          <Link href="/" aria-label="ShifAI home">
+          <Link href="/" aria-label="الصفحة الرئيسية لـ ShifAI">
             <Logo />
           </Link>
 
@@ -149,31 +149,31 @@ export default function AboutPage() {
               href="/"
               className="font-medium text-secondary transition-colors hover:text-primary"
             >
-              Home
+              الرئيسية
             </Link>
             <Link
               href="/symptom-checker"
               className="font-medium text-secondary transition-colors hover:text-primary"
             >
-              Health Assessments
+              التقييمات الصحية
             </Link>
             <Link
               href="/pharmacy"
               className="font-medium text-secondary transition-colors hover:text-primary"
             >
-              Pharmacy
+              الصيدليات
             </Link>
             <Link
               href="/services"
               className="font-medium text-secondary transition-colors hover:text-primary"
             >
-              Services
+              خدماتنا
             </Link>
             <Link
               href="/about"
               className="font-semibold text-primary"
             >
-              About Us
+              عن ShifAI
             </Link>
           </nav>
 
@@ -181,7 +181,7 @@ export default function AboutPage() {
             <AuthStateHandler />
             <Link href="/symptom-checker">
               <Button size="sm" className="hidden sm:inline-flex">
-                Get Started
+                ابدأ دلوقتي
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
@@ -199,28 +199,24 @@ export default function AboutPage() {
             <div className="max-w-2xl">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm text-white">
                 <Sparkles className="h-4 w-4 text-primary" />
-                The story behind ShifAI
+                حكايتنا مع ShifAI
               </div>
 
               <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-                Healthcare is complex.
+                الرعاية الصحية ممكن تكون معقدة.
                 <span className="mt-2 block text-primary">
-                  Understanding it shouldn't be.
+                  بس فهمها مش لازم يكون صعب.
                 </span>
               </h1>
 
               <p className="mt-6 max-w-xl text-base leading-8 text-gray-200 sm:text-lg">
-                We created ShifAI around one simple idea: make healthcare
-                information easier to understand and healthcare services
-                easier to access. By bringing AI-assisted health tools and
-                pharmacy access together, we're working toward a more
-                connected healthcare experience.
+                بدأنا ShifAI بفكرة بسيطة: نخلي المعلومات الصحية أسهل في الفهم، والوصول للخدمات الصحية أبسط. ومن خلال الجمع بين الأدوات المدعومة بالذكاء الاصطناعي وخدمات الصيدليات، بنسعى نقدّم تجربة صحية مترابطة وأسهل في الاستخدام.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link href="/symptom-checker">
                   <Button size="lg" className="w-full sm:w-auto">
-                    Explore ShifAI
+                    اكتشف ShifAI
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
@@ -231,7 +227,7 @@ export default function AboutPage() {
                     variant="outline"
                     className="w-full border-white/30 bg-white/5 text-white hover:bg-white/10 hover:text-white sm:w-auto"
                   >
-                    Discover Pharmacy
+                    اكتشف خدمات الصيدليات
                     <ShoppingBag className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
@@ -240,15 +236,15 @@ export default function AboutPage() {
               <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/15 pt-6 text-sm text-gray-200">
                 <span className="flex items-center gap-2">
                   <Brain className="h-4 w-4 text-primary" />
-                  AI-assisted tools
+                  أدوات بالذكاء الاصطناعي
                 </span>
                 <span className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-primary" />
-                  Responsible technology
+                  تكنولوجيا بمسؤولية
                 </span>
                 <span className="flex items-center gap-2">
                   <ShoppingBag className="h-4 w-4 text-primary" />
-                  Pharmacy access
+                  خدمات الصيدليات
                 </span>
               </div>
             </div>
@@ -259,10 +255,10 @@ export default function AboutPage() {
                 <div className="flex items-center justify-between border-b border-white/15 pb-5">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-widest text-gray-300">
-                      The ShifAI experience
+                      تجربة ShifAI
                     </p>
                     <h2 className="mt-2 text-xl font-bold">
-                      One connected journey
+                      رحلة صحية متكاملة
                     </h2>
                   </div>
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20 text-primary">
@@ -274,18 +270,18 @@ export default function AboutPage() {
                   {[
                     {
                       icon: Activity,
-                      title: "Understand",
-                      description: "Explore symptoms and health concerns",
+                      title: "افهم",
+                      description: "اكتشف الأعراض والمخاوف الصحية",
                     },
                     {
                       icon: Brain,
-                      title: "Explore",
-                      description: "Use AI-assisted screening tools",
+                      title: "اكتشف",
+                      description: "استفيد من أدوات الفحص بالذكاء الاصطناعي",
                     },
                     {
                       icon: ShoppingBag,
-                      title: "Access",
-                      description: "Discover products through pharmacy services",
+                      title: "وصّل للخدمات",
+                      description: "اكتشف منتجات وخدمات الصيدليات",
                     },
                   ].map((item, index) => {
                     const Icon = item.icon
@@ -319,8 +315,7 @@ export default function AboutPage() {
                   <div className="flex items-start gap-3">
                     <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                     <p className="text-xs leading-6 text-gray-200">
-                      Designed to support informed healthcare decisions—not
-                      replace professional medical advice.
+                      المنصة بتساعدك تفهم معلوماتك الصحية وتاخد قرارات أوعى، لكنها مش بديل عن استشارة الطبيب أو المتخصص.
                     </p>
                   </div>
                 </div>
@@ -334,21 +329,18 @@ export default function AboutPage() {
           <div className="container mx-auto px-4">
             <div className="mx-auto mb-14 max-w-3xl text-center">
               <span className="text-sm font-bold uppercase tracking-widest text-primary">
-                Why we started
+                إيه اللي خلانا نبدأ؟
               </span>
 
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">
-                It started with a simple question.
+                رحلتنا بدأت بسؤال بسيط:
                 <span className="block text-primary">
-                  What if healthcare felt less overwhelming?
+                  ماذا لو خلّينا الرعاية الصحية أبسط وأسهل؟
                 </span>
               </h2>
 
               <p className="mt-5 leading-8 text-gray-600">
-                A health concern can lead to dozens of searches, unfamiliar
-                medical terms, conflicting information, and uncertainty about
-                what to do next. Finding a pharmacy product can be another
-                separate challenge.
+                لما تقلق على صحتك، ممكن تلاقي نفسك بتدور في مواقع كتير، وبتقابل مصطلحات طبية مش واضحة ومعلومات متضاربة، ومش عارف تبدأ منين أو إيه الخطوة الجاية. وحتى اختيار المنتج الصيدلي المناسب ممكن يكون تحدي لوحده.
               </p>
             </div>
 
@@ -358,23 +350,23 @@ export default function AboutPage() {
                   {[
                     {
                       icon: Activity,
-                      title: "Health questions",
-                      description: "Making information easier to explore",
+                      title: "أسئلتك الصحية",
+                      description: "معلومات أوضح وأسهل في الوصول والفهم",
                     },
                     {
                       icon: Brain,
-                      title: "AI technology",
-                      description: "Turning complex data into useful insights",
+                      title: "الذكاء الاصطناعي",
+                      description: "تبسيط البيانات وتحويلها لمعلومات مفيدة",
                     },
                     {
                       icon: ShoppingBag,
-                      title: "Pharmacy access",
-                      description: "Connecting users with pharmacy services",
+                      title: "خدمات الصيدليات",
+                      description: "تسهيل الوصول للخدمات الصيدلانية",
                     },
                     {
                       icon: Sparkles,
-                      title: "One experience",
-                      description: "A more connected healthcare journey",
+                      title: "تجربة متكاملة",
+                      description: "رحلة صحية أسهل وأكثر ترابطًا",
                     },
                   ].map((item) => {
                     const Icon = item.icon
@@ -402,35 +394,25 @@ export default function AboutPage() {
               <div>
                 <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-accent px-3 py-2 text-xs font-bold uppercase tracking-wider text-primary">
                   <Target className="h-4 w-4" />
-                  Our story
+                  حكايتنا
                 </div>
 
                 <h3 className="text-3xl font-bold leading-tight tracking-tight text-secondary">
-                  Not just another health platform.
+                  ShifAI مش مجرد منصة صحية.
                   <span className="block text-primary">
-                    A better way to navigate healthcare.
+                    إحنا بنقدّم طريقة أبسط للتعامل مع احتياجاتك الصحية.
                   </span>
                 </h3>
 
                 <div className="mt-6 space-y-4 leading-8 text-gray-600">
                   <p>
-                    ShifAI grew from the idea that technology could help bridge
-                    the gap between healthcare information and the people who
-                    need it. Instead of making users navigate disconnected
-                    experiences, we wanted to bring useful tools together.
+                    بدأ ShifAI من إيماننا إن التكنولوجيا تقدر تقرّب المعلومات الصحية من الناس اللي محتاجينها. وبدل ما تضطر تتنقل بين خدمات ومنصات مختلفة، هدفنا نجمع الأدوات والخدمات المفيدة في مكان واحد.
                   </p>
                   <p>
-                    Our approach combines artificial intelligence, software
-                    engineering, and a focus on practical healthcare needs.
-                    From symptom exploration to AI-assisted assessments and
-                    pharmacy access, each part of ShifAI is designed around a
-                    clearer, more convenient user experience.
+                    بنجمع في ShifAI بين الذكاء الاصطناعي وهندسة البرمجيات، مع التركيز على احتياجات الرعاية الصحية الفعلية. من استكشاف الأعراض والتقييمات المدعومة بالذكاء الاصطناعي، لحد الوصول لخدمات الصيدليات، صممنا كل جزء علشان تكون تجربتك أوضح وأسهل.
                   </p>
                   <p>
-                    We're continuing to develop the platform with one goal in
-                    mind: make technology a helpful part of the healthcare
-                    journey while keeping people and professional care at the
-                    center.
+                    وبنطوّر المنصة باستمرار بهدف واحد: إن التكنولوجيا تكون جزء مفيد من رحلتك الصحية، مع التأكيد دايمًا إن الإنسان والرعاية الطبية المتخصصة هم الأساس.
                   </p>
                 </div>
 
@@ -438,7 +420,7 @@ export default function AboutPage() {
                   href="/services"
                   className="mt-7 inline-flex items-center gap-2 font-semibold text-primary transition hover:gap-3"
                 >
-                  Discover what ShifAI can do
+                  اعرف أكتر عن خدمات ShifAI
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -451,17 +433,16 @@ export default function AboutPage() {
           <div className="container mx-auto px-4">
             <div className="mx-auto mb-12 max-w-2xl text-center">
               <span className="text-sm font-bold uppercase tracking-widest text-primary">
-                Our journey
+                رحلتنا
               </span>
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">
-                From a healthcare challenge
+                من تحدي في الرعاية الصحية
                 <span className="block text-primary">
-                  to a connected solution.
+                  لحل متكامل.
                 </span>
               </h2>
               <p className="mt-5 leading-7 text-gray-600">
-                Identify a real problem, apply technology thoughtfully, and
-                build something that makes a difference.
+                بنبدأ بتحديد مشكلة حقيقية، ونستخدم التكنولوجيا بشكل مسؤول، ونطوّر حلول تساعد في إحداث فرق فعلي.
               </p>
             </div>
 
@@ -501,14 +482,14 @@ export default function AboutPage() {
           <div className="container mx-auto px-4">
             <div className="mx-auto mb-12 max-w-3xl text-center">
               <span className="text-sm font-bold uppercase tracking-widest text-primary">
-                What we're building
+                إيه الخدمات اللي بنقدّمها؟
               </span>
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">
-                Three ways ShifAI brings healthcare closer.
+                تلات طرق ShifAI بيقرّب بيها خدمات الرعاية الصحية ليك.
               </h2>
               <p className="mt-5 leading-7 text-gray-600">
-                Different tools, one connected experience—designed to make
-                healthcare easier to explore and access.
+                أدوات متنوعة وتجربة متكاملة متكاملة، صُممت لتسهيل استكشاف
+                خدمات الرعاية الصحية والوصول إليها.
               </p>
             </div>
 
@@ -553,29 +534,24 @@ export default function AboutPage() {
             <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
               <div>
                 <span className="text-sm font-bold uppercase tracking-widest text-primary">
-                  What drives us
+                  إيه اللي بيحرّكنا؟
                 </span>
 
                 <h2 className="mt-4 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">
-                  Our mission is bigger than technology.
+                  رسالتنا أكبر من مجرد تكنولوجيا.
                 </h2>
 
                 <p className="mt-6 leading-8 text-gray-600">
-                  We want to make healthcare information easier to navigate
-                  and digital healthcare services more accessible. Every
-                  feature should serve a real purpose, communicate clearly,
-                  and help users feel more informed—not overwhelmed.
+                  هدفنا نخلي الوصول للمعلومات الصحية وفهمها أسهل، ونوفّر خدمات صحية رقمية تكون متاحة لعدد أكبر من الناس. كل ميزة بنطوّرها لازم يكون ليها هدف واضح، وتقدّم المعلومة ببساطة، وتساعدك تاخد قرارات أوعى من غير لخبطة.
                 </p>
 
                 <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                   <div className="flex items-start gap-3">
                     <Eye className="mt-1 h-5 w-5 shrink-0 text-primary" />
                     <div>
-                      <p className="font-bold text-secondary">Our vision</p>
+                      <p className="font-bold text-secondary">رؤيتنا</p>
                       <p className="mt-1 text-sm leading-6 text-gray-600">
-                        A healthcare experience where useful information,
-                        intelligent technology, and accessible services work
-                        better together.
+                        تجربة صحية بتجمع بين المعلومات المفيدة، والتكنولوجيا الذكية، والخدمات اللي تقدر توصل لها بسهولة.
                       </p>
                     </div>
                   </div>
@@ -619,14 +595,13 @@ export default function AboutPage() {
           <div className="container mx-auto px-4">
             <div className="mx-auto mb-12 max-w-2xl text-center">
               <span className="text-sm font-bold uppercase tracking-widest text-primary">
-                The people behind the platform
+                الفريق اللي ورا ShifAI
               </span>
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">
-                Built by people who believe technology can make a difference.
+                فريق مؤمن إن التكنولوجيا تقدر تعمل فرق حقيقي.
               </h2>
               <p className="mt-5 leading-7 text-gray-600">
-                ShifAI brings together software development and AI engineering
-                to turn an ambitious idea into a practical healthcare platform.
+                فريقنا بيجمع خبرات تطوير البرمجيات وهندسة الذكاء الاصطناعي علشان نحوّل فكرة طموحة لمنصة عملية تخدم الرعاية الصحية.
               </p>
             </div>
 
@@ -650,7 +625,7 @@ export default function AboutPage() {
             </div>
 
             <p className="mt-8 text-center text-sm text-gray-500">
-              Different skills. One shared goal: making healthcare technology more useful.
+              خبرات مختلفة، وهدف واحد: نخلي تكنولوجيا الرعاية الصحية أكثر فائدة.
             </p>
           </div>
         </section>
@@ -665,23 +640,18 @@ export default function AboutPage() {
 
               <div>
                 <h2 className="text-2xl font-bold text-secondary">
-                  Innovation needs responsibility.
+                  الابتكار لازم يكون مسؤول.
                 </h2>
 
                 <p className="mt-3 text-sm leading-7 text-gray-600 sm:text-base">
-                  ShifAI's AI-powered tools are designed to provide screening
-                  support and health-related information. They do not replace
-                  a qualified healthcare professional, and their results
-                  should not be treated as a medical diagnosis or treatment
-                  recommendation. Always consult a licensed professional
-                  about health concerns and medical decisions.
+                  أدوات ShifAI المدعومة بالذكاء الاصطناعي هدفها المساعدة في الفحص الأولي وتوفير معلومات صحية. لكنها لا تغني عن استشارة طبيب أو متخصص مؤهل، ونتائجها لا تُعتبر تشخيصًا طبيًا أو توصية بالعلاج. لازم ترجع دائمًا لمتخصص رعاية صحية مرخّص بخصوص أي مخاوف صحية أو قرارات طبية.
                 </p>
 
                 <Link
                   href="/disclaimer"
                   className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline"
                 >
-                  Read our medical disclaimer
+                  اقرأ إخلاء المسؤولية الطبية
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -697,22 +667,22 @@ export default function AboutPage() {
             </div>
 
             <h2 className="mx-auto mt-7 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">
-              Your healthcare journey deserves
+              رحلتك الصحية تستاهل
               <span className="block text-primary">
-                a smarter starting point.
+                بداية أذكى.
               </span>
             </h2>
 
             <p className="mx-auto mt-6 max-w-2xl leading-8 text-gray-200">
-              Explore AI-assisted health tools, discover pharmacy services,
-              and experience a more connected approach to healthcare with
-              ShifAI.
+              اكتشف الأدوات الصحية المدعومة بالذكاء الاصطناعي، واكتشف
+              خدمات الصيدليات، واستمتع بتجربة رعاية صحية أكثر ترابطًا
+              وتكاملًا مع ShifAI.
             </p>
 
             <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
               <Link href="/symptom-checker">
                 <Button size="lg" className="h-12 rounded-full px-8">
-                  Start Exploring
+                  ابدأ رحلتك
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
@@ -723,7 +693,7 @@ export default function AboutPage() {
                   variant="outline"
                   className="h-12 rounded-full border-white/30 bg-white/5 px-8 text-white hover:bg-white/10 hover:text-white"
                 >
-                  Explore Pharmacy
+                  اكتشف الصيدليات
                   <ShoppingBag className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
@@ -742,58 +712,54 @@ export default function AboutPage() {
               </Link>
 
               <p className="max-w-xs text-sm leading-7 text-gray-300">
-                Bringing AI-assisted health tools and pharmacy access together
-                to create a more connected healthcare experience.
+                بنجمع بين الأدوات الصحية المدعومة بالذكاء الاصطناعي وخدمات الصيدليات، علشان نقدّم تجربة رعاية صحية أكثر ترابطًا.
               </p>
 
               <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs text-gray-300">
                 <Heart className="h-3.5 w-3.5 text-primary" />
-                Technology with a human purpose
+                تكنولوجيا في خدمة الإنسان
               </div>
             </div>
 
             <div>
-              <h3 className="mb-4 font-bold">Explore</h3>
+              <h3 className="mb-4 font-bold">اكتشف</h3>
               <ul className="space-y-3 text-sm text-gray-300">
-                <li><Link href="/" className="transition hover:text-white">Home</Link></li>
-                <li><Link href="/symptom-checker" className="transition hover:text-white">Symptom Checker</Link></li>
-                <li><Link href="/x-ray" className="transition hover:text-white">X-ray Analysis</Link></li>
-                <li><Link href="/lab-assessments" className="transition hover:text-white">Lab Assessments</Link></li>
-                <li><Link href="/pharmacy" className="transition hover:text-white">Pharmacy</Link></li>
+                <li><Link href="/" className="transition hover:text-white">الرئيسية</Link></li>
+                <li><Link href="/symptom-checker" className="transition hover:text-white">فحص الأعراض</Link></li>
+                <li><Link href="/x-ray" className="transition hover:text-white">تحليل الأشعة</Link></li>
+                <li><Link href="/lab-assessments" className="transition hover:text-white">تقييمات التحاليل</Link></li>
+                <li><Link href="/pharmacy" className="transition hover:text-white">الصيدليات</Link></li>
               </ul>
             </div>
 
             <div>
-              <h3 className="mb-4 font-bold">Company</h3>
+              <h3 className="mb-4 font-bold">عن الشركة</h3>
               <ul className="space-y-3 text-sm text-gray-300">
-                <li><Link href="/about" className="transition hover:text-white">About ShifAI</Link></li>
-                <li><Link href="/services" className="transition hover:text-white">Our Services</Link></li>
-                <li><Link href="/contact" className="transition hover:text-white">Contact Us</Link></li>
-                <li><Link href="/login" className="transition hover:text-white">Patient Portal</Link></li>
+                <li><Link href="/about" className="transition hover:text-white">عن ShifAI</Link></li>
+                <li><Link href="/services" className="transition hover:text-white">خدماتنا</Link></li>
+                <li><Link href="/contact" className="transition hover:text-white">كلمنا</Link></li>
+                <li><Link href="/login" className="transition hover:text-white">حساب المريض</Link></li>
               </ul>
             </div>
 
             <div>
-              <h3 className="mb-4 font-bold">Important Information</h3>
+              <h3 className="mb-4 font-bold">معلومات تهمك</h3>
               <ul className="space-y-3 text-sm text-gray-300">
-                <li><Link href="/privacy" className="transition hover:text-white">Privacy Policy</Link></li>
-                <li><Link href="/terms" className="transition hover:text-white">Terms of Service</Link></li>
-                <li><Link href="/disclaimer" className="transition hover:text-white">Medical Disclaimer</Link></li>
-                <li><Link href="/accessibility" className="transition hover:text-white">Accessibility</Link></li>
+                <li><Link href="/privacy" className="transition hover:text-white">سياسة الخصوصية</Link></li>
+                <li><Link href="/terms" className="transition hover:text-white">شروط الاستخدام</Link></li>
+                <li><Link href="/disclaimer" className="transition hover:text-white">إخلاء المسؤولية الطبية</Link></li>
+                <li><Link href="/accessibility" className="transition hover:text-white">إمكانية الوصول</Link></li>
               </ul>
             </div>
           </div>
 
           <div className="mt-10 flex flex-col gap-5 border-t border-white/15 pt-7 md:flex-row md:items-center md:justify-between">
             <p className="text-xs text-gray-400">
-              © {new Date().getFullYear()} ShifAI. All rights reserved.
+              © {new Date().getFullYear()} ShifAI. جميع الحقوق محفوظة.
             </p>
 
             <p className="max-w-2xl text-xs leading-6 text-gray-400 md:text-right">
-              ShifAI provides AI-assisted screening and health information.
-              It is not a substitute for professional medical advice,
-              diagnosis, or treatment. Always consult a qualified healthcare
-              professional.
+              ShifAI بيقدّم أدوات للفحص الأولي ومعلومات صحية مدعومة بالذكاء الاصطناعي. الخدمات دي مش بديل عن استشارة الطبيب أو التشخيص أو العلاج. احرص دايمًا على الرجوع لمتخصص رعاية صحية مؤهل.
             </p>
           </div>
         </div>

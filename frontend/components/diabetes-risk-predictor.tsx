@@ -1,4 +1,6 @@
+
 'use client';
+
 import { useSyncExternalStore } from 'react';
 import { DiabetesAssessment } from './diabetes/DiabetesAssessment';
 import { getToken } from '@/lib/auth-client';

@@ -8,13 +8,13 @@ import {
     CheckCircle2,
     ClipboardList,
     FlaskConical,
-    HeartPulse,
     Activity,
     ScanLine,
     Search,
     ShieldCheck,
     Sparkles,
     Info,
+    Scan,
 } from "lucide-react"
 
 import { SiteHeader } from "@/components/site-header"
@@ -23,43 +23,43 @@ type Assessment = {
     title: string
     description: string
     href: string
-    category: "General health" | "Medical imaging" | "Laboratory" | "Risk assessment"
+    category: "Medical imaging" | "Laboratory" | "Skin assessment"
     label: string
-    icon: typeof HeartPulse
+    icon: typeof ScanLine
     accent: string
     available: boolean
 }
 
 const assessments: Assessment[] = [
     {
-        title: "Symptom Checker",
+        title: "فاحص الأمراض الجلدية",
         description:
-            "Describe the symptoms you are experiencing and receive an AI-assisted assessment to help you understand possible health concerns.",
-        href: "/symptom-checker",
-        category: "General health",
-        label: "Symptom assessment",
-        icon: HeartPulse,
+            "ارفع صورة للمنطقة المصابة من الجلد للحصول على تحليل بمساعدة الذكاء الاصطناعي يساعد في تحديد العلامات الجلدية المحتملة وتقديم معلومات أولية حول الحالة.",
+        href: "/skin-prediction",
+        category: "Skin assessment",
+        label: "تحليل الجلد",
+        icon: Scan,
         accent: "rose",
         available: true,
     },
     {
-        title: "X-ray Analysis",
+        title: "تحليل الأشعة السينية",
         description:
-            "Upload an X-ray image for AI-assisted screening that can help identify signs that may require further clinical review.",
+            "ارفع صورة أشعة سينية للحصول على فحص بمساعدة الذكاء الاصطناعي، يساعد في تحديد العلامات التي قد تتطلب مراجعة طبية إضافية.",
         href: "/x-ray",
         category: "Medical imaging",
-        label: "Image analysis",
+        label: "تحليل الصور",
         icon: ScanLine,
         accent: "sky",
         available: true,
     },
     {
-        title: "Lab Assessments",
+        title: "تقييمات التحاليل الطبية",
         description:
-            "Enter selected laboratory measurements and explore AI-assisted insights about the health indicators they may relate to.",
+            "أدخل نتائج بعض القياسات المخبرية واستكشف رؤى مدعومة بالذكاء الاصطناعي حول المؤشرات الصحية المرتبطة بها.",
         href: "/lab-assessments",
         category: "Laboratory",
-        label: "Laboratory insights",
+        label: "تحليل النتائج المخبرية",
         icon: FlaskConical,
         accent: "violet",
         available: true,
@@ -68,10 +68,9 @@ const assessments: Assessment[] = [
 
 const filters = [
     "All assessments",
-    "General health",
+    "Skin assessment",
     "Medical imaging",
     "Laboratory",
-    "Risk assessment",
 ] as const
 
 const accentStyles: Record<string, { icon: string; glow: string; pill: string }> = {
@@ -95,6 +94,13 @@ const accentStyles: Record<string, { icon: string; glow: string; pill: string }>
         glow: "from-amber-500/10",
         pill: "bg-amber-50 text-amber-700",
     },
+}
+
+const filterLabels: Record<(typeof filters)[number], string> = {
+    "All assessments": "جميع التقييمات",
+    "Skin assessment": "فحص الجلد",
+    "Medical imaging": "التصوير الطبي",
+    "Laboratory": "التحاليل المخبرية",
 }
 
 export default function HealthAssessmentsPage() {
@@ -128,34 +134,34 @@ export default function HealthAssessmentsPage() {
                     <div>
                         <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
                             <Sparkles className="h-3.5 w-3.5" />
-                            ShifAI health hub
+                            مركز ShifAI الصحي
                         </div>
                         <h1 className="mt-6 max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
-                            Understand your health.
-                            <span className="block text-primary">One assessment at a time.</span>
+                            افهم صحتك.
+                            <span className="block text-primary">تقييم واحد في كل مرة.</span>
                         </h1>
                         <p className="mt-6 max-w-2xl text-sm leading-7 text-gray-300 sm:text-base sm:leading-8">
-                            Explore AI-assisted health tools for symptoms, medical images, laboratory results, and selected health risks.
-                            Choose an assessment to get started.
+                            استكشف الأدوات الصحية المدعومة بالذكاء الاصطناعي لفحص الجلد، وتحليل صور الأشعة السينية، ومراجعة نتائج التحاليل الطبية.
+                            اختر التقييم الذي ترغب في البدء به.
                         </p>
                         <div className="mt-8 flex flex-wrap gap-3">
                             <a
                                 href="#assessments"
                                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:bg-primary/90"
                             >
-                                Explore assessments <ArrowRight className="h-4 w-4" />
+                                استكشف التقييمات <ArrowRight className="h-4 w-4" />
                             </a>
                             <Link
                                 href="/"
                                 className="inline-flex h-12 items-center justify-center rounded-xl border border-white/20 px-5 text-sm font-semibold text-white transition hover:bg-white/10"
                             >
-                                Back to home
+                                العودة إلى الرئيسية
                             </Link>
                         </div>
                         <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs text-gray-400">
-                            <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />Private account access</span>
-                            <span className="inline-flex items-center gap-2"><Brain className="h-4 w-4 text-primary" />AI-assisted insights</span>
-                            <span className="inline-flex items-center gap-2"><ClipboardList className="h-4 w-4 text-primary" />Multiple assessment types</span>
+                            <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />دخول آمن إلى حسابك</span>
+                            <span className="inline-flex items-center gap-2"><Brain className="h-4 w-4 text-primary" />رؤى بمساعدة الذكاء الاصطناعي</span>
+                            <span className="inline-flex items-center gap-2"><ClipboardList className="h-4 w-4 text-primary" />ثلاثة أنواع من التقييمات</span>
                         </div>
                     </div>
 
@@ -163,8 +169,8 @@ export default function HealthAssessmentsPage() {
                         <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl backdrop-blur">
                             <div className="flex items-center justify-between border-b border-white/10 pb-4">
                                 <div>
-                                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">Your health workspace</p>
-                                    <p className="mt-1 text-lg font-bold text-white">Choose your starting point</p>
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">مساحتك الصحية</p>
+                                    <p className="mt-1 text-lg font-bold text-white">اختر نقطة البداية</p>
                                 </div>
                                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/15 text-primary">
                                     <Activity className="h-5 w-5" />
@@ -172,9 +178,9 @@ export default function HealthAssessmentsPage() {
                             </div>
                             <div className="mt-5 space-y-3">
                                 {[
-                                    { icon: HeartPulse, title: "Symptoms", subtitle: "Explore symptoms" },
-                                    { icon: ScanLine, title: "Medical images", subtitle: "Analyze an X-ray" },
-                                    { icon: FlaskConical, title: "Lab results", subtitle: "Review measurements" },
+                                    { icon: Scan, title: "فحص الجلد", subtitle: "حلّل صورة للمنطقة الجلدية" },
+                                    { icon: ScanLine, title: "الصور الطبية", subtitle: "حلّل صورة أشعة سينية" },
+                                    { icon: FlaskConical, title: "نتائج التحاليل", subtitle: "راجع القياسات المخبرية" },
                                 ].map(({ icon: Icon, title, subtitle }, index) => (
                                     <div key={title} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-3.5">
                                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
@@ -192,7 +198,7 @@ export default function HealthAssessmentsPage() {
                                 <div className="flex items-start gap-3">
                                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                                     <p className="text-xs leading-5 text-gray-300">
-                                        These tools provide informational, AI-assisted assessments. They do not replace professional medical advice or diagnosis.
+                                        تقدم هذه الأدوات تقييمات إرشادية مدعومة بالذكاء الاصطناعي لأغراض معلوماتية، ولا تُغني عن الاستشارة الطبية المتخصصة أو التشخيص.
                                     </p>
                                 </div>
                             </div>
@@ -205,14 +211,14 @@ export default function HealthAssessmentsPage() {
             <section id="assessments" className="mx-auto max-w-7xl scroll-mt-8 px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
                 <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
                     <div className="max-w-2xl">
-                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Explore the tools</p>
-                        <h2 className="mt-3 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">Health assessments</h2>
+                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">استكشف الأدوات</p>
+                        <h2 className="mt-3 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">التقييمات الصحية</h2>
                         <p className="mt-3 text-sm leading-7 text-gray-500 sm:text-base">
-                            Select the tool that best matches the information you want to explore. Each assessment has its own guided workflow.
+                            اختر الأداة التي تناسب المعلومات التي ترغب في استكشافها. لكل تقييم خطوات إرشادية خاصة به.
                         </p>
                     </div>
                     <div className="rounded-2xl border border-gray-200 bg-white px-4 py-3">
-                        <p className="text-xs text-gray-400">Available assessment tools</p>
+                        <p className="text-xs text-gray-400">أدوات التقييم المتاحة</p>
                         <p className="mt-0.5 text-2xl font-extrabold text-secondary">{assessments.length}</p>
                     </div>
                 </div>
@@ -225,8 +231,8 @@ export default function HealthAssessmentsPage() {
                             type="search"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search assessments..."
-                            aria-label="Search health assessments"
+                            placeholder="ابحث عن تقييم..."
+                            aria-label="ابحث عن التقييمات الصحية"
                             className="h-12 w-full rounded-xl border border-gray-200 bg-white pl-11 pr-4 text-sm text-secondary outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
                         />
                     </div>
@@ -239,11 +245,11 @@ export default function HealthAssessmentsPage() {
                                     type="button"
                                     onClick={() => setActiveFilter(filter)}
                                     className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-semibold transition ${active
-                                        ? "bg-secondary text-white shadow-sm"
-                                        : "border border-gray-200 bg-white text-gray-500 hover:border-primary/40 hover:text-primary"
+                                            ? "bg-secondary text-white shadow-sm"
+                                            : "border border-gray-200 bg-white text-gray-500 hover:border-primary/40 hover:text-primary"
                                         }`}
                                 >
-                                    {filter}
+                                    {filterLabels[filter]}
                                 </button>
                             )
                         })}
@@ -270,7 +276,9 @@ export default function HealthAssessmentsPage() {
                                     </span>
                                 </div>
                                 <div className="relative mt-6 flex-1">
-                                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">{assessment.category}</p>
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">
+                                        {filterLabels[assessment.category]}
+                                    </p>
                                     <h3 className="mt-2 text-xl font-bold tracking-tight text-secondary">{assessment.title}</h3>
                                     <p className="mt-3 text-sm leading-7 text-gray-500">{assessment.description}</p>
                                 </div>
@@ -279,7 +287,7 @@ export default function HealthAssessmentsPage() {
                                         href={assessment.href}
                                         className="inline-flex w-full items-center justify-between rounded-xl bg-primary/5 px-4 py-3 text-sm font-bold text-primary transition group-hover:bg-primary group-hover:text-white"
                                     >
-                                        Start assessment
+                                        ابدأ التقييم
                                         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                                     </Link>
                                 </div>
@@ -291,8 +299,8 @@ export default function HealthAssessmentsPage() {
                 {visibleAssessments.length === 0 && (
                     <div className="mt-8 rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
                         <Search className="mx-auto h-8 w-8 text-gray-300" />
-                        <h3 className="mt-4 text-lg font-bold text-secondary">No matching assessments</h3>
-                        <p className="mt-2 text-sm text-gray-500">Try another search term or choose a different category.</p>
+                        <h3 className="mt-4 text-lg font-bold text-secondary">لا توجد تقييمات مطابقة</h3>
+                        <p className="mt-2 text-sm text-gray-500">جرّب كلمة بحث أخرى أو اختر فئة مختلفة.</p>
                         <button
                             type="button"
                             onClick={() => {
@@ -301,7 +309,7 @@ export default function HealthAssessmentsPage() {
                             }}
                             className="mt-5 text-sm font-bold text-primary hover:underline"
                         >
-                            Clear filters
+                            مسح عوامل التصفية
                         </button>
                     </div>
                 )}
@@ -312,17 +320,17 @@ export default function HealthAssessmentsPage() {
                 <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
                     <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
                         <div>
-                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">A simple process</p>
-                            <h2 className="mt-3 text-3xl font-bold tracking-tight text-secondary">How ShifAI assessments work</h2>
+                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">خطوات بسيطة</p>
+                            <h2 className="mt-3 text-3xl font-bold tracking-tight text-secondary">كيف تعمل تقييمات ShifAI؟</h2>
                             <p className="mt-4 text-sm leading-7 text-gray-500">
-                                Each tool guides you through the information it needs and presents an AI-assisted result for you to review.
+                                ترشدك كل أداة خلال المعلومات المطلوبة، ثم تعرض نتيجة مدعومة بالذكاء الاصطناعي لتتمكن من مراجعتها.
                             </p>
                         </div>
                         <div className="grid gap-4 sm:grid-cols-3">
                             {[
-                                { number: "01", title: "Choose a tool", text: "Select an assessment based on your symptoms, image, or health data.", icon: ClipboardList },
-                                { number: "02", title: "Enter information", text: "Follow the guided steps and provide the requested information.", icon: Activity },
-                                { number: "03", title: "Review insights", text: "Read the result and discuss health concerns with a qualified professional.", icon: CheckCircle2 },
+                                { number: "01", title: "اختر الأداة", text: "اختر التقييم المناسب بناءً على صور الجلد أو الأشعة أو نتائج التحاليل.", icon: ClipboardList },
+                                { number: "02", title: "أدخل المعلومات", text: "اتبع الخطوات الإرشادية وأدخل المعلومات المطلوبة أو ارفع الصور والتقارير.", icon: Activity },
+                                { number: "03", title: "راجع النتائج", text: "اطّلع على النتيجة وناقش أي مخاوف صحية مع مختص مؤهل.", icon: CheckCircle2 },
                             ].map(({ number, title, text, icon: Icon }) => (
                                 <div key={number} className="rounded-2xl border border-gray-100 bg-[#f8faf9] p-5">
                                     <div className="flex items-center justify-between">
@@ -345,15 +353,15 @@ export default function HealthAssessmentsPage() {
                         <ShieldCheck className="h-5 w-5" />
                     </div>
                     <div className="flex-1">
-                        <h2 className="font-bold text-secondary">Important health information</h2>
+                        <h2 className="font-bold text-secondary">معلومات صحية مهمة</h2>
                         <p className="mt-2 text-sm leading-7 text-gray-600">
-                            ShifAI assessments are intended for informational and AI-assisted screening purposes. They are not a diagnosis
-                            and should not replace advice, diagnosis, or treatment from a qualified healthcare professional. If you have
-                            urgent or severe symptoms, seek immediate medical care.
+                            تهدف تقييمات ShifAI إلى تقديم معلومات وفحوصات أولية بمساعدة الذكاء الاصطناعي. وهي لا تُعد تشخيصًا طبيًا
+                            ولا ينبغي أن تحل محل الاستشارة أو التشخيص أو العلاج الذي يقدمه مختص رعاية صحية مؤهل. إذا كنت تعاني من
+                            أعراض شديدة أو طارئة، فاطلب الرعاية الطبية فورًا.
                         </p>
                     </div>
                     <Link href="/pharmacy" className="inline-flex shrink-0 items-center gap-2 text-sm font-bold text-primary hover:underline">
-                        Explore pharmacy <ArrowRight className="h-4 w-4" />
+                        استكشف الصيدلية <ArrowRight className="h-4 w-4" />
                     </Link>
                 </div>
             </section>
@@ -361,8 +369,8 @@ export default function HealthAssessmentsPage() {
             <footer className="bg-secondary">
                 <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-7 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
                     <Link href="/" className="font-semibold text-white hover:text-primary">ShifAI</Link>
-                    <p>AI-assisted health information. Not a substitute for professional medical care.</p>
-                    <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
+                    <p>معلومات صحية بمساعدة الذكاء الاصطناعي، ولا تُغني عن الرعاية الطبية المتخصصة.</p>
+                    <Link href="/privacy" className="hover:text-white">سياسة الخصوصية</Link>
                 </div>
             </footer>
         </main>

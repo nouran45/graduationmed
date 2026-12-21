@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState } from "react"
@@ -21,7 +22,7 @@ export function OwnerProfile() {
     let active = true
     Promise.all([pharmacyRequest<Profile>("/api/pharmacy-portal/profile"), pharmacyRequest<Audit[]>("/api/pharmacy-portal/profile/audit")])
       .then(([data, events]) => { if (active) { setProfile(data); setAudit(events); setFee(data.delivery_fee_piasters == null ? "" : (data.delivery_fee_piasters / 100).toFixed(2)); setPickupFee(data.pickup_fee_piastres == null ? "" : (data.pickup_fee_piastres / 100).toFixed(2)) } })
-      .catch(err => { if (active) setError(err instanceof Error ? err.message : "Unable to load profile.") })
+      .catch(err => { if (active) setError(err instanceof Error ? err.message : "تعذر تحميل الملف الشخصي.") })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
@@ -32,37 +33,37 @@ export function OwnerProfile() {
     setBusy(true); setError(""); setSuccess("")
     try {
       const { phone, address, working_hours, delivery_available, delivery_area } = profile
-      if (fee && (!/^\d{1,6}(\.\d{1,2})?$/.test(fee) || Number(fee) > 100000)) throw new Error("Enter a delivery fee from 0 to 100,000 EGP with up to two decimal places.")
-      if (pickupFee && (!/^\d{1,6}(\.\d{1,2})?$/.test(pickupFee) || Number(pickupFee) > 100000)) throw new Error("Enter a pickup fee from 0 to 100,000 EGP with up to two decimal places.")
-      if (profile.pickup_enabled && !pickupFee) throw new Error("Set a pickup fee before enabling pickup orders.")
+      if (fee && (!/^\d{1,6}(\.\d{1,2})?$/.test(fee) || Number(fee) > 100000)) throw new Error("أدخل رسوم توصيل من 0 إلى 100,000 جنيه مصري، مع منزلتين عشريتين كحد أقصى.")
+      if (pickupFee && (!/^\d{1,6}(\.\d{1,2})?$/.test(pickupFee) || Number(pickupFee) > 100000)) throw new Error("أدخل رسوم استلام من 0 إلى 100,000 جنيه مصري، مع منزلتين عشريتين كحد أقصى.")
+      if (profile.pickup_enabled && !pickupFee) throw new Error("حدد رسوم الاستلام قبل تفعيل طلبات الاستلام من الصيدلية.")
       const delivery_fee_piasters = fee ? Math.round(Number(fee) * 100) : null
       const pickup_fee_piastres = pickupFee ? Math.round(Number(pickupFee) * 100) : null
       const updated = await pharmacyRequest<Profile>("/api/pharmacy-portal/profile", { method: "PATCH", body: JSON.stringify({ phone, address, working_hours, delivery_available, delivery_area, delivery_fee_piasters, pickup_enabled: profile.pickup_enabled, pickup_fee_piastres }) })
-      setProfile(updated); setSuccess("Your pharmacy profile has been updated.")
+      setProfile(updated); setSuccess("تم تحديث الملف الشخصي للصيدلية بنجاح.")
       setPickupFee(updated.pickup_fee_piastres == null ? "" : (updated.pickup_fee_piastres / 100).toFixed(2))
-      try { setAudit(await pharmacyRequest<Audit[]>("/api/pharmacy-portal/profile/audit")) } catch { /* The profile was saved; history can be refreshed later. */ }
-    } catch (err) { setError(err instanceof Error ? err.message : "Unable to save profile.") }
+      try { setAudit(await pharmacyRequest<Audit[]>("/api/pharmacy-portal/profile/audit")) } catch { /* تم حفظ الملف الشخصي؛ يمكن تحديث سجل النشاط لاحقًا. */ }
+    } catch (err) { setError(err instanceof Error ? err.message : "تعذر حفظ الملف الشخصي.") }
     finally { setBusy(false) }
   }
 
   return <section className="mt-7 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
-    <h2 className="text-xl font-semibold">Pharmacy profile</h2><p className="mt-1 text-sm text-slate-500">Keep your contact and delivery details up to date.</p>
+    <h2 className="text-xl font-semibold">الملف الشخصي للصيدلية</h2><p className="mt-1 text-sm text-slate-500">احرص على تحديث بيانات التواصل والتوصيل الخاصة بصيدليتك.</p>
     {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}{success && <p role="status" className="mt-5 rounded-lg bg-green-50 p-3 text-sm text-green-800">{success}</p>}
-    {loading ? <p className="mt-6 text-sm text-slate-500">Loading your profile…</p> : profile && <>
-      <dl className="mt-6 grid gap-5 rounded-xl bg-gray-50 p-5 sm:grid-cols-2">{([["Pharmacy name", profile.pharmacy_name], ["PharmaSync ID", profile.pharmasync_id], ["Licence number", profile.license_number], ["Account email", profile.email]] as const).map(([label, value]) => <div key={label}><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value || "—"}</dd></div>)}</dl>
+    {loading ? <p className="mt-6 text-sm text-slate-500">جارٍ تحميل ملفك الشخصي…</p> : profile && <>
+      <dl className="mt-6 grid gap-5 rounded-xl bg-gray-50 p-5 sm:grid-cols-2">{([["اسم الصيدلية", profile.pharmacy_name], ["معرّف PharmaSync", profile.pharmasync_id], ["رقم الترخيص", profile.license_number], ["البريد الإلكتروني للحساب", profile.email]] as const).map(([label, value]) => <div key={label}><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value || "—"}</dd></div>)}</dl>
       <form onSubmit={save} className="mt-6 grid gap-5 sm:grid-cols-2">
-        <label className="text-sm font-medium">Contact phone<input className={inputClass} required minLength={5} maxLength={30} value={profile.phone} onChange={e => setProfile({ ...profile, phone: e.target.value })} /></label>
-        <label className="text-sm font-medium">Address<input className={inputClass} maxLength={300} value={profile.address} onChange={e => setProfile({ ...profile, address: e.target.value })} /></label>
-        <label className="text-sm font-medium sm:col-span-2">Working hours<textarea className={inputClass} maxLength={500} rows={2} value={profile.working_hours} onChange={e => setProfile({ ...profile, working_hours: e.target.value })} placeholder="For example: Saturday–Thursday, 9 am–10 pm" /></label>
-        <label className="flex items-center gap-3 text-sm font-medium sm:col-span-2"><input type="checkbox" checked={profile.delivery_available} onChange={e => setProfile({ ...profile, delivery_available: e.target.checked })} className="h-4 w-4 accent-primary" /> Delivery available</label>
-        <label className="text-sm font-medium sm:col-span-2">Delivery area<input className={inputClass} maxLength={300} value={profile.delivery_area} onChange={e => setProfile({ ...profile, delivery_area: e.target.value })} /></label>
-        <label className="text-sm font-medium">Delivery fee (EGP)<input className={inputClass} type="text" inputMode="decimal" value={fee} onChange={e => setFee(e.target.value)} placeholder="Not set" /><span className="mt-1 block text-xs font-normal text-slate-500">Leave blank if the fee has not been set.</span></label>
-        <label className="flex items-center gap-3 text-sm font-medium sm:col-span-2"><input type="checkbox" checked={profile.pickup_enabled} onChange={e => setProfile({ ...profile, pickup_enabled: e.target.checked })} className="h-4 w-4 accent-primary" /> Accept pickup orders</label>
-        <label className="text-sm font-medium">Pickup fee (EGP)<input className={inputClass} type="text" inputMode="decimal" value={pickupFee} onChange={e => setPickupFee(e.target.value)} placeholder="Set a fee, use 0 for free pickup" /><span className="mt-1 block text-xs font-normal text-slate-500">A fee must be explicitly set before checkout can offer pickup.</span></label>
-        <div className="sm:col-span-2"><button disabled={busy} className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Saving…" : "Save changes"}</button><p className="mt-2 text-xs text-slate-500">Changes are saved to your MediCheck pharmacy profile.</p></div>
+        <label className="text-sm font-medium">رقم هاتف التواصل<input className={inputClass} required minLength={5} maxLength={30} value={profile.phone} onChange={e => setProfile({ ...profile, phone: e.target.value })} /></label>
+        <label className="text-sm font-medium">العنوان<input className={inputClass} maxLength={300} value={profile.address} onChange={e => setProfile({ ...profile, address: e.target.value })} /></label>
+        <label className="text-sm font-medium sm:col-span-2">مواعيد العمل<textarea className={inputClass} maxLength={500} rows={2} value={profile.working_hours} onChange={e => setProfile({ ...profile, working_hours: e.target.value })} placeholder="مثال: من السبت إلى الخميس، من 9 صباحًا إلى 10 مساءً" /></label>
+        <label className="flex items-center gap-3 text-sm font-medium sm:col-span-2"><input type="checkbox" checked={profile.delivery_available} onChange={e => setProfile({ ...profile, delivery_available: e.target.checked })} className="h-4 w-4 accent-primary" /> خدمة التوصيل متاحة</label>
+        <label className="text-sm font-medium sm:col-span-2">منطقة التوصيل<input className={inputClass} maxLength={300} value={profile.delivery_area} onChange={e => setProfile({ ...profile, delivery_area: e.target.value })} /></label>
+        <label className="text-sm font-medium">رسوم التوصيل (جنيه مصري)<input className={inputClass} type="text" inputMode="decimal" value={fee} onChange={e => setFee(e.target.value)} placeholder="لم يتم التحديد" /><span className="mt-1 block text-xs font-normal text-slate-500">اترك الحقل فارغًا إذا لم يتم تحديد رسوم التوصيل بعد.</span></label>
+        <label className="flex items-center gap-3 text-sm font-medium sm:col-span-2"><input type="checkbox" checked={profile.pickup_enabled} onChange={e => setProfile({ ...profile, pickup_enabled: e.target.checked })} className="h-4 w-4 accent-primary" /> قبول طلبات الاستلام من الصيدلية</label>
+        <label className="text-sm font-medium">رسوم الاستلام (جنيه مصري)<input className={inputClass} type="text" inputMode="decimal" value={pickupFee} onChange={e => setPickupFee(e.target.value)} placeholder="حدد الرسوم، أو أدخل 0 للاستلام المجاني" /><span className="mt-1 block text-xs font-normal text-slate-500">يجب تحديد الرسوم صراحةً حتى يظهر خيار الاستلام أثناء إتمام الطلب.</span></label>
+        <div className="sm:col-span-2"><button disabled={busy} className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "جارٍ الحفظ…" : "حفظ التغييرات"}</button><p className="mt-2 text-xs text-slate-500">يتم حفظ التغييرات في الملف الشخصي لصيدليتك على MediCheck.</p></div>
       </form>
-      <div className="mt-8 border-t pt-6"><h3 className="font-semibold">Recent profile activity</h3>{audit.length ? <ul className="mt-3 space-y-2 text-sm text-slate-600">{audit.slice(0, 10).map((entry, index) => <li key={`${entry.at}-${index}`}>Profile updated · {new Date(entry.at).toLocaleString("en-EG", { timeZone: "Africa/Cairo" })} Cairo · {entry.actor}</li>)}</ul> : <p className="mt-3 text-sm text-slate-500">No profile updates yet.</p>}</div>
+      <div className="mt-8 border-t pt-6"><h3 className="font-semibold">أحدث أنشطة الملف الشخصي</h3>{audit.length ? <ul className="mt-3 space-y-2 text-sm text-slate-600">{audit.slice(0, 10).map((entry, index) => <li key={`${ entry.at } -${ index } `}>تم تحديث الملف الشخصي · {new Date(entry.at).toLocaleString("ar-EG", { timeZone: "Africa/Cairo" })} بتوقيت القاهرة · {entry.actor}</li>)}</ul> : <p className="mt-3 text-sm text-slate-500">لا توجد تحديثات للملف الشخصي حتى الآن.</p>}</div>
     </>}
-    <button onClick={() => { localStorage.removeItem("access_token"); localStorage.removeItem("user"); localStorage.removeItem("isLoggedIn"); window.location.assign("/login") }} className="mt-8 rounded-lg border px-4 py-2 text-sm font-semibold text-slate-700">Sign out</button>
+    <button onClick={() => { localStorage.removeItem("access_token"); localStorage.removeItem("user"); localStorage.removeItem("isLoggedIn"); window.location.assign("/login") }} className="mt-8 rounded-lg border px-4 py-2 text-sm font-semibold text-slate-700">تسجيل الخروج</button>
   </section>
 }

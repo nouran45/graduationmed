@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -14,13 +15,13 @@ import { XRayPredictor } from "@/components/x-ray-predictor"
 const inputClass =
   "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-secondary shadow-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
 
-const STEPS = ["Upload X-ray", "Clinical information"]
+const STEPS = ["رفع صورة الأشعة", "المعلومات الطبية"]
 
 const IMAGE_TIPS = [
-  "Use a clear, high-resolution image of the affected area",
-  "Make sure the whole region of interest is visible",
-  "Avoid photos of screens where possible; use the original file",
-  "Remove any personal identifiers from the image before uploading",
+  "استخدم صورة واضحة وعالية الجودة للمنطقة المصابة",
+  "اتأكد إن المنطقة المطلوب فحصها ظاهرة بالكامل في الصورة",
+  "تجنب تصوير الأشعة من شاشة قدر الإمكان، واستخدم ملف الصورة الأصلي",
+  "احذف أي بيانات شخصية أو معلومات تعريفية من الصورة قبل رفعها",
 ]
 
 function SelectField({
@@ -107,30 +108,30 @@ export default function XRayPrediction() {
       <SiteHeader activeHref="/x-ray" />
 
       <PageHero
-        crumbs={[{ label: "Home", href: "/" }, { label: "X-ray Analysis" }]}
-        badge="AI-assisted fracture screening"
-        title="X-ray Fracture Detection"
-        description="Upload an X-ray image for AI-powered fracture detection, then add clinical information to support your assessment."
+        crumbs={[{ label: "الرئيسية", href: "/" }, { label: "تحليل الأشعة" }]}
+        badge="فحص الكسور بمساعدة الذكاء الاصطناعي"
+        title="اكتشاف الكسور من صور الأشعة"
+        description="ارفع صورة الأشعة لتحليلها واكتشاف الكسور باستخدام الذكاء الاصطناعي، وبعد كده أضف المعلومات الطبية للمساعدة في تحسين دقة التقييم."
         highlights={[
-          "AI-powered fracture line detection",
-          "Multiple bone region support",
-          "Fast analysis with detailed reports",
+          "اكتشاف خطوط الكسور باستخدام الذكاء الاصطناعي",
+          "دعم فحص مناطق مختلفة من العظام",
+          "تحليل سريع مع تقارير تفصيلية",
         ]}
       />
 
       <main className="container mx-auto max-w-6xl px-4 py-10">
         <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
           <div>
-            {/* Stepper */}
+            {/* مؤشر الخطوات */}
             <div className="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
               <div className="mb-3 flex items-center justify-between text-sm">
-                <span className="font-semibold text-secondary">Step {step} of 2</span>
-                <span className="text-gray-500">{progress}% complete</span>
+                <span className="font-semibold text-secondary">الخطوة {step} من 2</span>
+                <span className="text-gray-500">اكتمل {progress}%</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-gray-100">
                 <div
                   className="h-full rounded-full bg-primary transition-all duration-300"
-                  style={{ width: `${progress}%` }}
+                  style={{ width: `${ progress }% ` }}
                 />
               </div>
               <ol className="mt-4 flex gap-6">
@@ -141,13 +142,14 @@ export default function XRayPrediction() {
                   return (
                     <li key={label} className="flex items-center gap-2.5">
                       <span
-                        className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${done || current ? "bg-primary text-white" : "bg-gray-100 text-gray-500"
-                          }`}
+                        className={`flex h - 7 w - 7 items - center justify - center rounded - full text - xs font - bold ${
+  done || current ? "bg-primary text-white" : "bg-gray-100 text-gray-500"
+} `}
                       >
                         {done ? <Check className="h-4 w-4" /> : number}
                       </span>
                       <span
-                        className={`text-sm ${current ? "font-semibold text-secondary" : "text-gray-500"}`}
+                        className={`text - sm ${ current ? "font-semibold text-secondary" : "text-gray-500" } `}
                       >
                         {label}
                       </span>
@@ -165,12 +167,12 @@ export default function XRayPrediction() {
                   </div>
                   <div>
                     <h2 className="text-lg font-semibold text-secondary">
-                      {step === 1 && "Upload X-ray image"}
-                      {step === 2 && "Clinical information"}
+                      {step === 1 && "رفع صورة الأشعة"}
+                      {step === 2 && "المعلومات الطبية"}
                     </h2>
                     <p className="mt-1 text-sm text-gray-500">
-                      {step === 1 && "Upload your X-ray image for AI-powered fracture detection analysis."}
-                      {step === 2 && "Provide additional clinical information to improve assessment accuracy."}
+                      {step === 1 && "ارفع صورة الأشعة علشان نحللها ونكتشف أي كسور محتملة باستخدام الذكاء الاصطناعي."}
+                      {step === 2 && "أضف بعض المعلومات الطبية علشان نقدر نقدم تقييم أكثر دقة."}
                     </p>
                   </div>
                 </div>
@@ -186,7 +188,7 @@ export default function XRayPrediction() {
                     {prediction && (
                       <div className="flex items-center justify-center gap-2 rounded-xl border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-700">
                         <CheckCircle2 className="h-5 w-5" />
-                        Analysis complete. Ready for the next step.
+                        تم التحليل بنجاح. تقدر دلوقتي تنتقل للخطوة التالية.
                       </div>
                     )}
                   </div>
@@ -197,57 +199,57 @@ export default function XRayPrediction() {
                     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                       <SelectField
                         id="injury-location"
-                        label="Injury location"
-                        placeholder="Select location"
+                        label="مكان الإصابة"
+                        placeholder="اختار مكان الإصابة"
                         options={[
-                          { value: "wrist", label: "Wrist" },
-                          { value: "ankle", label: "Ankle" },
-                          { value: "rib", label: "Rib" },
-                          { value: "arm", label: "Arm" },
-                          { value: "leg", label: "Leg" },
-                          { value: "other", label: "Other" },
+                          { value: "wrist", label: "الرسغ" },
+                          { value: "ankle", label: "الكاحل" },
+                          { value: "rib", label: "الأضلاع" },
+                          { value: "arm", label: "الذراع" },
+                          { value: "leg", label: "الساق" },
+                          { value: "other", label: "مكان آخر" },
                         ]}
                       />
                       <SelectField
                         id="pain-level"
-                        label="Pain level"
-                        placeholder="Select level"
+                        label="شدة الألم"
+                        placeholder="اختار مستوى الألم"
                         options={[
-                          { value: "mild", label: "Mild" },
-                          { value: "moderate", label: "Moderate" },
-                          { value: "severe", label: "Severe" },
+                          { value: "mild", label: "خفيف" },
+                          { value: "moderate", label: "متوسط" },
+                          { value: "severe", label: "شديد" },
                         ]}
                       />
                       <SelectField
                         id="swelling"
-                        label="Swelling present"
-                        placeholder="Select"
+                        label="هل يوجد تورم؟"
+                        placeholder="اختار الإجابة"
                         options={[
-                          { value: "yes", label: "Yes" },
-                          { value: "no", label: "No" },
+                          { value: "yes", label: "نعم" },
+                          { value: "no", label: "لا" },
                         ]}
                       />
                       <SelectField
                         id="mechanism"
-                        label="Mechanism of injury"
-                        placeholder="Select type"
+                        label="سبب الإصابة"
+                        placeholder="اختار سبب الإصابة"
                         options={[
-                          { value: "fall", label: "Fall" },
-                          { value: "sports", label: "Sports injury" },
-                          { value: "accident", label: "Accident" },
-                          { value: "unknown", label: "Unknown" },
+                          { value: "fall", label: "السقوط" },
+                          { value: "sports", label: "إصابة أثناء ممارسة الرياضة" },
+                          { value: "accident", label: "حادث" },
+                          { value: "unknown", label: "غير معروف" },
                         ]}
                       />
                     </div>
 
                     <div>
                       <label htmlFor="symptoms" className="mb-1.5 block text-sm font-medium text-secondary">
-                        Additional symptoms
+                        أعراض إضافية
                       </label>
                       <textarea
                         id="symptoms"
-                        className={`${inputClass} min-h-[110px]`}
-                        placeholder="Describe any additional symptoms, bruising, or limitations in movement..."
+                        className={`${ inputClass } min - h - [110px]`}
+                        placeholder="اكتب أي أعراض إضافية، زي الكدمات أو صعوبة الحركة..."
                       />
                     </div>
                   </div>
@@ -260,14 +262,14 @@ export default function XRayPrediction() {
                     disabled={step === 1}
                     className="border-secondary text-secondary hover:bg-secondary hover:text-white"
                   >
-                    <ChevronLeft className="mr-2 h-4 w-4" /> Back
+                    <ChevronLeft className="mr-2 h-4 w-4" /> رجوع
                   </Button>
                   <Button
                     onClick={handleNext}
                     className="bg-primary text-white hover:bg-primary/90"
                     disabled={step === 1 && (!image || !prediction)}
                   >
-                    {step === 2 ? "Get results" : "Continue"} <ChevronRight className="ml-2 h-4 w-4" />
+                    {step === 2 ? "عرض النتائج" : "متابعة"} <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
               </CardContent>
@@ -275,7 +277,7 @@ export default function XRayPrediction() {
           </div>
 
           <aside className="space-y-6">
-            <SideCard icon={<Sun className="h-5 w-5 text-primary" />} title="For the best results">
+            <SideCard icon={<Sun className="h-5 w-5 text-primary" />} title="نصائح للحصول على أفضل النتائج">
               <ul className="space-y-2.5">
                 {IMAGE_TIPS.map((tip) => (
                   <li key={tip} className="flex gap-2.5 text-sm leading-5 text-gray-600">
@@ -286,30 +288,29 @@ export default function XRayPrediction() {
               </ul>
             </SideCard>
 
-            <SideCard icon={<Bone className="h-5 w-5 text-primary" />} title="About this tool">
+            <SideCard icon={<Bone className="h-5 w-5 text-primary" />} title="عن الأداة">
               <div className="space-y-3 text-sm leading-6 text-gray-600">
                 <p>
-                  Our AI-powered X-ray analysis tool uses advanced computer vision algorithms to
-                  detect potential fractures in bone X-rays. The system analyzes radiographic
-                  images to identify fracture lines, bone displacement, and other indicators of
-                  bone injuries.
+                  أداة تحليل الأشعة دي بتستخدم تقنيات متقدمة في الرؤية الحاسوبية والذكاء الاصطناعي
+                  لاكتشاف الكسور المحتملة في صور العظام. النظام بيحلل صور الأشعة علشان يحدد خطوط
+                  الكسور، وتحرك العظام من مكانها، وأي علامات تانية ممكن تشير لإصابات العظام.
                 </p>
                 <p>
-                  By combining image analysis with clinical information, our system provides
-                  accurate fracture detection and helps healthcare professionals in preliminary
-                  assessment of bone injuries.
+                  من خلال الجمع بين تحليل الصور والمعلومات الطبية، النظام بيساعد في اكتشاف الكسور
+                  وتقديم تقييم مبدئي لإصابات العظام، وده بيساعد المتخصصين في الرعاية الصحية أثناء
+                  تقييم الحالة.
                 </p>
               </div>
               {image && (
                 <div className="mt-4 aspect-video overflow-hidden rounded-xl border bg-muted">
-                  <img src={image} alt="Uploaded X-ray preview" className="h-full w-full object-cover" />
+                  <img src={image} alt="معاينة صورة الأشعة المرفوعة" className="h-full w-full object-cover" />
                 </div>
               )}
             </SideCard>
 
-            <SideCard icon={<Lock className="h-5 w-5 text-primary" />} title="Your privacy">
+            <SideCard icon={<Lock className="h-5 w-5 text-primary" />} title="خصوصية بياناتك">
               <p className="text-sm leading-6 text-gray-600">
-                Images are transmitted securely and are never shared publicly.
+                صور الأشعة بتتنقل بشكل آمن، ومش بيتم نشرها أو مشاركتها بشكل علني.
               </p>
             </SideCard>
 
@@ -317,10 +318,10 @@ export default function XRayPrediction() {
               <div className="flex gap-3">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
                 <div>
-                  <p className="text-sm font-semibold text-amber-900">When to seek urgent care</p>
+                  <p className="text-sm font-semibold text-amber-900">إمتى لازم تطلب رعاية طبية عاجلة؟</p>
                   <p className="mt-1 text-sm leading-5 text-amber-800">
-                    Severe pain, visible deformity, an open wound, numbness, or loss of circulation
-                    need immediate medical attention. Do not wait for an AI result.
+                    لو عندك ألم شديد، أو تشوه واضح، أو جرح مفتوح، أو تنميل، أو ضعف في الدورة
+                    الدموية، لازم تطلب رعاية طبية فورًا. متستناش نتيجة تحليل الذكاء الاصطناعي.
                   </p>
                 </div>
               </div>
@@ -329,11 +330,12 @@ export default function XRayPrediction() {
         </div>
 
         <p className="mx-auto mt-10 max-w-3xl text-center text-xs leading-5 text-gray-500">
-          <strong className="font-semibold text-gray-600">Medical disclaimer:</strong> This tool is
-          for informational purposes only and is not a substitute for professional medical advice.
-          Always consult a healthcare professional for proper diagnosis and treatment.
+          <strong className="font-semibold text-gray-600">تنويه طبي:</strong> الأداة دي مخصصة لتقديم
+          معلومات أولية فقط، ومش بديل عن استشارة الطبيب أو التشخيص الطبي المتخصص.
+          لازم تستشير متخصص في الرعاية الصحية علشان تحصل على التشخيص والعلاج المناسب لحالتك.
         </p>
       </main>
     </div>
   )
 }
+

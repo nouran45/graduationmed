@@ -110,9 +110,9 @@ export function KidneyDiseasePredictor() {
     setError(null);
     setResult(null);
 
-    // Required fields validation
+    // التحقق من إدخال الحقول المطلوبة
     if (!formData.hypertension || !formData.diabetes || !formData.anemia || !formData.pedalEdema) {
-      setError("Please fill in all required fields.");
+      setError("من فضلك كمّل كل البيانات المطلوبة.");
       return;
     }
 
@@ -123,7 +123,7 @@ export function KidneyDiseasePredictor() {
       const token = localStorage.getItem("access_token") || "";
 
       if (!token) {
-        setError("You are not signed in. Please log in first.");
+        setError("أنت مش مسجّل الدخول. من فضلك سجّل دخولك الأول.");
         return;
       }
 
@@ -168,7 +168,7 @@ export function KidneyDiseasePredictor() {
 
       if (!res.ok) {
         const errorText = await safeText(res);
-        throw new Error(errorText || `Prediction failed (${res.status})`);
+        throw new Error(errorText || `فشل التقييم (${res.status})`);
       }
 
       const data = await res.json();
@@ -185,7 +185,7 @@ export function KidneyDiseasePredictor() {
 
       setResult(mapped);
     } catch (e: any) {
-      setError(e?.message || "Unable to calculate risk right now.");
+      setError(e?.message || "مش قادرين نحسب مستوى الخطر دلوقتي. حاول تاني.");
     } finally {
       setIsCalculating(false);
     }
@@ -197,23 +197,23 @@ export function KidneyDiseasePredictor() {
         <CardHeader className="text-center">
           <CardTitle className="flex items-center justify-center gap-2 text-2xl">
             <Heart className="h-6 w-6 text-primary" />
-            Kidney Disease Risk Assessment
+            تقييم خطر الإصابة بأمراض الكلى
           </CardTitle>
           <p className="mx-auto max-w-2xl text-sm text-gray-600">
-            Please provide the following information for a comprehensive kidney disease risk evaluation.
+            من فضلك أدخل البيانات التالية عشان نقدر نقيّم احتمالية الإصابة بأمراض الكلى بشكل شامل.
           </p>
         </CardHeader>
 
         <CardContent className="space-y-8">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-            {/* LEFT COLUMN */}
+            {/* العمود الشمال */}
             <div className="space-y-6">
               <section className="rounded-xl border bg-white p-4 shadow-sm">
-                <h3 className="mb-4 text-base font-semibold text-secondary">Basic Information</h3>
+                <h3 className="mb-4 text-base font-semibold text-secondary">البيانات الأساسية</h3>
 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Age: {formData.age} years</Label>
+                    <Label>العمر: {formData.age} سنة</Label>
                     <Slider
                       value={[formData.age]}
                       onValueChange={([v]) => updateFormData("age", v)}
@@ -224,7 +224,7 @@ export function KidneyDiseasePredictor() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="bloodPressure">Blood Pressure (mmHg)</Label>
+                    <Label htmlFor="bloodPressure">ضغط الدم (mmHg)</Label>
                     <Input
                       id="bloodPressure"
                       type="number"
@@ -234,13 +234,13 @@ export function KidneyDiseasePredictor() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="specificGravity">Specific Gravity</Label>
+                    <Label htmlFor="specificGravity">الكثافة النوعية للبول (Specific Gravity)</Label>
                     <Select
                       value={formData.specificGravity.toString()}
                       onValueChange={(v) => updateFormData("specificGravity", parseFloat(v))}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select value" />
+                        <SelectValue placeholder="اختار القيمة" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="1.005">1.005</SelectItem>
@@ -255,21 +255,21 @@ export function KidneyDiseasePredictor() {
               </section>
 
               <section className="rounded-xl border bg-white p-4 shadow-sm">
-                <h3 className="mb-4 text-base font-semibold text-secondary">Kidney & Chemistry Values</h3>
+                <h3 className="mb-4 text-base font-semibold text-secondary">مؤشرات وظائف الكلى والكيمياء الحيوية</h3>
 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Albumin: {formData.albumin}</Label>
+                    <Label>الألبومين: {formData.albumin}</Label>
                     <Slider value={[formData.albumin]} onValueChange={([v]) => updateFormData("albumin", v)} min={0} max={5} step={1} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Sugar: {formData.sugar}</Label>
+                    <Label>السكر: {formData.sugar}</Label>
                     <Slider value={[formData.sugar]} onValueChange={([v]) => updateFormData("sugar", v)} min={0} max={5} step={1} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="bloodGlucose">Blood Glucose Random (mg/dL)</Label>
+                    <Label htmlFor="bloodGlucose">سكر الدم العشوائي (mg/dL)</Label>
                     <Input
                       id="bloodGlucose"
                       type="number"
@@ -279,7 +279,7 @@ export function KidneyDiseasePredictor() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="bloodUrea">Blood Urea (mg/dL)</Label>
+                    <Label htmlFor="bloodUrea">يوريا الدم (mg/dL)</Label>
                     <Input
                       id="bloodUrea"
                       type="number"
@@ -289,7 +289,7 @@ export function KidneyDiseasePredictor() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="serumCreatinine">Serum Creatinine (mg/dL)</Label>
+                    <Label htmlFor="serumCreatinine">كرياتينين الدم (mg/dL)</Label>
                     <Input
                       id="serumCreatinine"
                       type="number"
@@ -301,116 +301,116 @@ export function KidneyDiseasePredictor() {
               </section>
 
               <section className="rounded-xl border bg-white p-4 shadow-sm">
-                <h3 className="mb-4 text-base font-semibold text-secondary">Electrolytes & Blood Parameters</h3>
+                <h3 className="mb-4 text-base font-semibold text-secondary">الأملاح ومكونات الدم</h3>
 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="sodium">Sodium (mEq/L)</Label>
+                    <Label htmlFor="sodium">الصوديوم (mEq/L)</Label>
                     <Input id="sodium" type="number" value={formData.sodium} onChange={(e) => updateFormData("sodium", parseFloat(e.target.value))} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="potassium">Potassium (mEq/L)</Label>
+                    <Label htmlFor="potassium">البوتاسيوم (mEq/L)</Label>
                     <Input id="potassium" type="number" value={formData.potassium} onChange={(e) => updateFormData("potassium", parseFloat(e.target.value))} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="hemoglobin">Hemoglobin (g/dL)</Label>
+                    <Label htmlFor="hemoglobin">الهيموجلوبين (g/dL)</Label>
                     <Input id="hemoglobin" type="number" value={formData.hemoglobin} onChange={(e) => updateFormData("hemoglobin", parseFloat(e.target.value))} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="packedCellVolume">Packed Cell Volume</Label>
+                    <Label htmlFor="packedCellVolume">حجم خلايا الدم المكدسة (PCV)</Label>
                     <Input id="packedCellVolume" type="number" value={formData.packedCellVolume} onChange={(e) => updateFormData("packedCellVolume", parseFloat(e.target.value))} />
                   </div>
                 </div>
               </section>
             </div>
 
-            {/* RIGHT COLUMN */}
+            {/* العمود اليمين */}
             <div className="space-y-6">
               <section className="rounded-xl border bg-white p-4 shadow-sm">
-                <h3 className="mb-4 text-base font-semibold text-secondary">Cell Counts</h3>
+                <h3 className="mb-4 text-base font-semibold text-secondary">عدد خلايا الدم</h3>
 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="wbc">WBC Count (cells/cumm)</Label>
+                    <Label htmlFor="wbc">عدد كرات الدم البيضاء (cells/cumm)</Label>
                     <Input id="wbc" type="number" value={formData.whiteBloodCellCount} onChange={(e) => updateFormData("whiteBloodCellCount", parseFloat(e.target.value))} />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="rbcCount">RBC Count (millions/cmm)</Label>
+                    <Label htmlFor="rbcCount">عدد كرات الدم الحمراء (millions/cmm)</Label>
                     <Input id="rbcCount" type="number" value={formData.redBloodCellCount} onChange={(e) => updateFormData("redBloodCellCount", parseFloat(e.target.value))} />
                   </div>
                 </div>
               </section>
 
               <section className="rounded-xl border bg-white p-4 shadow-sm">
-                <h3 className="mb-4 text-base font-semibold text-secondary">Medical History</h3>
+                <h3 className="mb-4 text-base font-semibold text-secondary">التاريخ المرضي</h3>
 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="hypertension">Hypertension *</Label>
+                    <Label htmlFor="hypertension">ارتفاع ضغط الدم *</Label>
                     <Select value={formData.hypertension} onValueChange={(v) => updateFormData("hypertension", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select option" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="اختار الإجابة" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="yes">Yes</SelectItem>
-                        <SelectItem value="no">No</SelectItem>
+                        <SelectItem value="yes">نعم</SelectItem>
+                        <SelectItem value="no">لا</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="diabetes">Diabetes Mellitus *</Label>
+                    <Label htmlFor="diabetes">مرض السكري *</Label>
                     <Select value={formData.diabetes} onValueChange={(v) => updateFormData("diabetes", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select option" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="اختار الإجابة" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="yes">Yes</SelectItem>
-                        <SelectItem value="no">No</SelectItem>
+                        <SelectItem value="yes">نعم</SelectItem>
+                        <SelectItem value="no">لا</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="anemia">Anemia *</Label>
+                    <Label htmlFor="anemia">الأنيميا (فقر الدم) *</Label>
                     <Select value={formData.anemia} onValueChange={(v) => updateFormData("anemia", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select option" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="اختار الإجابة" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="yes">Yes</SelectItem>
-                        <SelectItem value="no">No</SelectItem>
+                        <SelectItem value="yes">نعم</SelectItem>
+                        <SelectItem value="no">لا</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="pedalEdema">Pedal Edema *</Label>
+                    <Label htmlFor="pedalEdema">تورّم القدمين *</Label>
                     <Select value={formData.pedalEdema} onValueChange={(v) => updateFormData("pedalEdema", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select option" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="اختار الإجابة" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="yes">Yes</SelectItem>
-                        <SelectItem value="no">No</SelectItem>
+                        <SelectItem value="yes">نعم</SelectItem>
+                        <SelectItem value="no">لا</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="coronaryArteryDisease">Coronary Artery Disease</Label>
+                    <Label htmlFor="coronaryArteryDisease">مرض الشريان التاجي</Label>
                     <Select value={formData.coronaryArteryDisease} onValueChange={(v) => updateFormData("coronaryArteryDisease", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select option" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="اختار الإجابة" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="yes">Yes</SelectItem>
-                        <SelectItem value="no">No</SelectItem>
+                        <SelectItem value="yes">نعم</SelectItem>
+                        <SelectItem value="no">لا</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="appetite">Appetite</Label>
+                    <Label htmlFor="appetite">الشهية</Label>
                     <Select value={formData.appetite} onValueChange={(v) => updateFormData("appetite", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select option" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="اختار الإجابة" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="good">Good</SelectItem>
-                        <SelectItem value="poor">Poor</SelectItem>
+                        <SelectItem value="good">جيدة</SelectItem>
+                        <SelectItem value="poor">ضعيفة</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -418,49 +418,49 @@ export function KidneyDiseasePredictor() {
               </section>
 
               <section className="rounded-xl border bg-white p-4 shadow-sm">
-                <h3 className="mb-4 text-base font-semibold text-secondary">Microscopy Findings</h3>
+                <h3 className="mb-4 text-base font-semibold text-secondary">نتائج فحص البول تحت الميكروسكوب</h3>
 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="redBloodCells">Red Blood Cells</Label>
+                    <Label htmlFor="redBloodCells">كرات الدم الحمراء</Label>
                     <Select value={formData.redBloodCells} onValueChange={(v) => updateFormData("redBloodCells", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select option" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="اختار الإجابة" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="normal">Normal</SelectItem>
-                        <SelectItem value="abnormal">Abnormal</SelectItem>
+                        <SelectItem value="normal">طبيعي</SelectItem>
+                        <SelectItem value="abnormal">غير طبيعي</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="pusCell">Pus Cell</Label>
+                    <Label htmlFor="pusCell">خلايا الصديد</Label>
                     <Select value={formData.pusCell} onValueChange={(v) => updateFormData("pusCell", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select option" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="اختار الإجابة" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="normal">Normal</SelectItem>
-                        <SelectItem value="abnormal">Abnormal</SelectItem>
+                        <SelectItem value="normal">طبيعي</SelectItem>
+                        <SelectItem value="abnormal">غير طبيعي</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="pusCellClumps">Pus Cell Clumps</Label>
+                    <Label htmlFor="pusCellClumps">تجمعات خلايا الصديد</Label>
                     <Select value={formData.pusCellClumps} onValueChange={(v) => updateFormData("pusCellClumps", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select option" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="اختار الإجابة" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="notpresent">Not Present</SelectItem>
-                        <SelectItem value="present">Present</SelectItem>
+                        <SelectItem value="notpresent">غير موجودة</SelectItem>
+                        <SelectItem value="present">موجودة</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="bacteria">Bacteria</Label>
+                    <Label htmlFor="bacteria">البكتيريا</Label>
                     <Select value={formData.bacteria} onValueChange={(v) => updateFormData("bacteria", v)}>
-                      <SelectTrigger><SelectValue placeholder="Select option" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="اختار الإجابة" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="notpresent">Not Present</SelectItem>
-                        <SelectItem value="present">Present</SelectItem>
+                        <SelectItem value="notpresent">غير موجودة</SelectItem>
+                        <SelectItem value="present">موجودة</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -482,7 +482,7 @@ export function KidneyDiseasePredictor() {
               className="w-full bg-primary text-white hover:bg-primary/90"
               size="lg"
             >
-              {isCalculating ? "Calculating Risk..." : "Calculate Kidney Disease Risk"}
+              {isCalculating ? "جاري حساب مستوى الخطر..." : "احسب خطر الإصابة بأمراض الكلى"}
             </Button>
 
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
@@ -495,19 +495,21 @@ export function KidneyDiseasePredictor() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               {getRiskIcon(result.riskLevel)}
-              Risk Assessment Results
+              نتائج تقييم مستوى الخطر
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="text-center space-y-4">
-              <div className={`text-3xl font-bold ${getRiskColor(result.riskLevel)}`}>{result.riskLevel} Risk</div>
-              <div className="text-lg text-gray-600">Risk Score: {result.riskPercentage}%</div>
+              <div className={`text-3xl font-bold ${getRiskColor(result.riskLevel)}`}>
+                {result.riskLevel === "Low" ? "مستوى خطر منخفض" : result.riskLevel === "Moderate" ? "مستوى خطر متوسط" : "مستوى خطر مرتفع"}
+              </div>
+              <div className="text-lg text-gray-600">نسبة الخطر: {result.riskPercentage}%</div>
               <Progress value={result.riskPercentage} className="w-full h-3" />
             </div>
 
             {result.riskFactors.length > 0 && (
               <div className="space-y-3">
-                <h4 className="text-lg font-semibold text-secondary">Identified Risk Factors:</h4>
+                <h4 className="text-lg font-semibold text-secondary">عوامل الخطر اللي تم تحديدها:</h4>
                 <ul className="space-y-2">
                   {result.riskFactors.map((factor, i) => (
                     <li key={i} className="flex items-start gap-2">
@@ -521,7 +523,7 @@ export function KidneyDiseasePredictor() {
 
             {result.recommendations.length > 0 && (
               <div className="space-y-3">
-                <h4 className="text-lg font-semibold text-secondary">Recommendations:</h4>
+                <h4 className="text-lg font-semibold text-secondary">التوصيات:</h4>
                 <ul className="space-y-2">
                   {result.recommendations.map((rec, i) => (
                     <li key={i} className="flex items-start gap-2">
@@ -537,8 +539,7 @@ export function KidneyDiseasePredictor() {
               <div className="flex items-start gap-2">
                 <AlertTriangle className="h-5 w-5 text-yellow-600 mt-0.5 flex-shrink-0" />
                 <div className="text-sm text-yellow-800">
-                  <strong>Medical Disclaimer:</strong> This assessment is for informational purposes only and should not
-                  replace professional medical advice. Please consult with a healthcare provider or nephrologist for proper diagnosis and treatment.
+                  <strong>إخلاء المسؤولية الطبية:</strong> التقييم ده مخصص لتقديم المعلومات والتوعية فقط، ومش بديل عن استشارة الطبيب المتخصص. من فضلك استشر مقدم رعاية صحية أو طبيب متخصص في أمراض الكلى للحصول على التشخيص والعلاج المناسب.
                 </div>
               </div>
             </div>

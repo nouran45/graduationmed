@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState } from "react"
@@ -33,79 +34,79 @@ export function AuthStateHandler() {
     const token = getToken()
     try {
       if (token) {
-        await fetch(`${API_BASE}/logout`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
+        await fetch(`${ API_BASE }/logout`, {
+method: "POST",
+  headers: { Authorization: `Bearer ${token}` },
         })
       }
     } catch (error) {
-      // Still sign out locally if the server is unreachable.
-      console.error("Logout request failed:", error)
-    } finally {
-      localStorage.removeItem("access_token")
-      localStorage.removeItem("user")
-      localStorage.removeItem("isLoggedIn")
-      setIsLoggedIn(false)
-      setIsAdmin(false)
-      setLoggingOut(false)
-      router.replace("/")
-      router.refresh()
-    }
+  // Still sign out locally if the server is unreachable.
+  console.error("Logout request failed:", error)
+} finally {
+  localStorage.removeItem("access_token")
+  localStorage.removeItem("user")
+  localStorage.removeItem("isLoggedIn")
+  setIsLoggedIn(false)
+  setIsAdmin(false)
+  setLoggingOut(false)
+  router.replace("/")
+  router.refresh()
+}
   }
 
-  const signedOut = (
-    <div className="flex items-center gap-4">
-      <Link href="/login">
-        <Button
-          variant="outline"
-          size="sm"
-          className="inline-flex border-primary text-primary hover:bg-primary hover:text-white"
-        >
-          Sign In
-        </Button>
-      </Link>
-      <Link href="/symptom-checker">
-        <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
-          Get Started
-        </Button>
-      </Link>
-    </div>
-  )
-
-  // Server render and signed-out state
-  if (!isClient || !isLoggedIn) return signedOut
-
-  return (
-    <div className="flex items-center gap-3">
-      <Link href="/dashboard">
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-primary text-primary hover:bg-primary hover:text-white"
-        >
-          Dashboard
-        </Button>
-      </Link>
-
-      {isAdmin && (
-        <Link href="/admin">
-          <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
-            Admin
-          </Button>
-        </Link>
-      )}
-
+const signedOut = (
+  <div className="flex items-center gap-4">
+    <Link href="/login">
       <Button
-        type="button"
-        variant="ghost"
+        variant="outline"
         size="sm"
-        disabled={loggingOut}
-        onClick={() => void handleLogout()}
-        className="text-gray-600 hover:text-red-600"
+        className="inline-flex border-primary text-primary hover:bg-primary hover:text-white"
       >
-        <LogOut className="mr-1.5 h-4 w-4" />
-        {loggingOut ? "Signing out…" : "Logout"}
+        تسجيل الدخول
       </Button>
-    </div>
-  )
+    </Link>
+    <Link href="/symptom-checker">
+      <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
+        ابدأ دلوقتي
+      </Button>
+    </Link>
+  </div>
+)
+
+// Server render and signed-out state
+if (!isClient || !isLoggedIn) return signedOut
+
+return (
+  <div className="flex items-center gap-3">
+    <Link href="/dashboard">
+      <Button
+        variant="outline"
+        size="sm"
+        className="border-primary text-primary hover:bg-primary hover:text-white"
+      >
+        الملف الشخصي
+      </Button>
+    </Link>
+
+    {isAdmin && (
+      <Link href="/admin">
+        <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
+          الإدارة
+        </Button>
+      </Link>
+    )}
+
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={loggingOut}
+      onClick={() => void handleLogout()}
+      className="text-gray-600 hover:text-red-600"
+    >
+      <LogOut className="mr-1.5 h-4 w-4" />
+      {loggingOut ? "جاري تسجيل الخروج..." : "تسجيل الخروج"}
+    </Button>
+  </div>
+)
 }

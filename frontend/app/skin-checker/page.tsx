@@ -1,3 +1,4 @@
+
 "use client"
 
 import { AlertTriangle, CheckCircle2, Lock, Sun } from "lucide-react"
@@ -8,11 +9,11 @@ import { SiteHeader } from "@/components/site-header"
 import { PageHero } from "@/components/page-hero"
 
 const PHOTO_TIPS = [
-  "Use natural or bright, even lighting",
-  "Keep the area in sharp focus, 10–20 cm away",
-  "Include a small amount of surrounding skin",
-  "Avoid filters, heavy shadows, and flash glare",
-  "Remove creams or makeup from the area if possible",
+  "استخدم إضاءة طبيعية أو ساطعة ومتوازنة",
+  "احرص على وضوح المنطقة والتقط الصورة من مسافة 10 إلى 20 سم",
+  "أظهر جزءًا صغيرًا من الجلد المحيط بالمنطقة",
+  "تجنب الفلاتر والظلال القوية وانعكاس ضوء الفلاش",
+  "أزل الكريمات أو مستحضرات التجميل عن المنطقة إن أمكن",
 ]
 
 export default function SkinCheckerPage() {
@@ -21,11 +22,11 @@ export default function SkinCheckerPage() {
       <SiteHeader activeHref="/skin-checker" />
 
       <PageHero
-        crumbs={[{ label: "Home", href: "/" }, { label: "Skin Assessment" }]}
-        badge="AI-assisted dermatology screening"
-        title="Skin Condition Assessment"
-        description="Upload a clear photo for a preliminary screening. Every image is validated for quality and integrity before analysis, so the result you receive is based on reliable input."
-        highlights={["Upload a photo", "Automated screening", "Review your result"]}
+        crumbs={[{ label: "الرئيسية", href: "/" }, { label: "تقييم البشرة" }]}
+        badge="فحص جلدي بمساعدة الذكاء الاصطناعي"
+        title="تقييم حالة البشرة"
+        description="ارفع صورة واضحة لإجراء فحص أولي. يتم التحقق من جودة كل صورة وسلامتها قبل التحليل، لضمان أن النتيجة التي تحصل عليها تستند إلى صورة موثوقة."
+        highlights={["ارفع صورة", "فحص آلي", "راجع نتيجتك"]}
       />
 
       <main className="container mx-auto max-w-6xl px-4 py-10">
@@ -33,9 +34,9 @@ export default function SkinCheckerPage() {
           {/* Upload */}
           <Card className="overflow-hidden rounded-2xl border shadow-sm">
             <CardHeader className="border-b bg-muted/30">
-              <CardTitle className="text-lg text-secondary">Upload your photo</CardTitle>
+              <CardTitle className="text-lg text-secondary">ارفع صورتك</CardTitle>
               <CardDescription>
-                Accepted formats: JPG and PNG. Your image is used only to generate this assessment.
+                الصيغ المقبولة: JPG وPNG. تُستخدم صورتك فقط لإجراء هذا التقييم.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-6">
@@ -51,7 +52,7 @@ export default function SkinCheckerPage() {
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
                     <Sun className="h-5 w-5 text-primary" />
                   </div>
-                  <h2 className="font-semibold text-secondary">For the best results</h2>
+                  <h2 className="font-semibold text-secondary">للحصول على أفضل النتائج</h2>
                 </div>
 
                 <ul className="mt-4 space-y-2.5">
@@ -71,11 +72,10 @@ export default function SkinCheckerPage() {
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
                     <Lock className="h-5 w-5 text-primary" />
                   </div>
-                  <h2 className="font-semibold text-secondary">Your privacy</h2>
+                  <h2 className="font-semibold text-secondary">خصوصيتك</h2>
                 </div>
                 <p className="mt-3 text-sm leading-6 text-gray-600">
-                  Images are transmitted securely and stored privately in your account. They are never
-                  shared publicly.
+                  تُنقل الصور بشكل آمن وتُحفظ بخصوصية داخل حسابك. ولا تتم مشاركتها بشكل علني مطلقًا.
                 </p>
               </CardContent>
             </Card>
@@ -84,11 +84,11 @@ export default function SkinCheckerPage() {
               <div className="flex gap-3">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
                 <div>
-                  <p className="text-sm font-semibold text-amber-900">When to seek urgent care</p>
+                  <p className="text-sm font-semibold text-amber-900">متى يجب طلب الرعاية الطبية العاجلة؟</p>
                   <p className="mt-1 text-sm leading-5 text-amber-800">
-                    If a skin change is bleeding, spreading quickly, very painful, or accompanied by
-                    fever or difficulty breathing, contact a healthcare professional or emergency
-                    services immediately instead of using this tool.
+                    إذا كان تغير الجلد مصحوبًا بنزيف، أو ينتشر بسرعة، أو يسبب ألمًا شديدًا، أو يصاحبه
+                    ارتفاع في درجة الحرارة أو صعوبة في التنفس، فتواصل فورًا مع أحد مقدمي الرعاية الصحية
+                    أو خدمات الطوارئ بدلًا من استخدام هذه الأداة.
                   </p>
                 </div>
               </div>
@@ -97,10 +97,10 @@ export default function SkinCheckerPage() {
         </div>
 
         <p className="mx-auto mt-10 max-w-3xl text-center text-xs leading-5 text-gray-500">
-          <strong className="font-semibold text-gray-600">Medical disclaimer:</strong> This tool
-          provides a preliminary screening for informational purposes only. It is not a substitute for
-          professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare
-          professional about any concerns with your skin.
+          <strong className="font-semibold text-gray-600">إخلاء المسؤولية الطبية:</strong> تقدم هذه الأداة
+          فحصًا أوليًا لأغراض معلوماتية فقط، ولا تُعد بديلًا عن الاستشارة الطبية المتخصصة أو التشخيص أو
+          العلاج. احرص دائمًا على استشارة أحد المتخصصين المؤهلين في الرعاية الصحية بشأن أي مخاوف تتعلق
+          ببشرتك.
         </p>
       </main>
     </div>

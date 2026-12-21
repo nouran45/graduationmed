@@ -1,8 +1,7 @@
+
 'use client';
 
 import { useState } from 'react';
-
-
 
 // API Types
 interface AnemiaPredictionRequest {
@@ -31,21 +30,21 @@ const predictAnemia = async (data: AnemiaPredictionRequest): Promise<AnemiaPredi
 
   const apiUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
 
-  const response = await fetch(`${apiUrl}/predict-anemia`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
+  const response = await fetch(`${ apiUrl }/predict-anemia`, {
+method: 'POST',
+  headers: {
+  'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`,
     },
-    body: JSON.stringify(data)
+body: JSON.stringify(data)
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Prediction failed with status ${response.status}: ${errorText}`);
-  }
+if (!response.ok) {
+  const errorText = await response.text();
+  throw new Error(`Prediction failed with status ${response.status}: ${errorText}`);
+}
 
-  return await response.json();
+return await response.json();
 }
 
 // Main Component
@@ -61,42 +60,42 @@ export default function AnemiaPrediction() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setLoading(true);
-  setError(null);
-  
-  try {
-    const prediction = await predictAnemia(formData);
-    setResult(prediction);
-    
-    // Transform the API response to match results page format
-    const resultForStorage = {
-      riskLevel: prediction.has_anemia ? "High" : "Low",
-      confidence: prediction.confidence,
-      recommendations: prediction.has_anemia ? [
-        "Consult with a hematologist",
-        "Increase iron-rich foods in your diet",
-        "Consider iron supplements under medical supervision",
-        "Schedule follow-up blood tests in 3 months"
-      ] : [
-        "Maintain healthy diet rich in iron",
-        "Continue regular health check-ups",
-        "Monitor blood parameters annually"
-      ],
-      nextSteps: prediction.message,
-      // Keep original data for reference
-      originalData: prediction
-    };
-    
-// Store the raw API response directly
-sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
-  } catch (err) {
-    setError(err instanceof Error ? err.message : 'An error occurred');
-  } finally {
-    setLoading(false);
-  }
-};
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      const prediction = await predictAnemia(formData);
+      setResult(prediction);
+
+      // Transform the API response to match results page format
+      const resultForStorage = {
+        riskLevel: prediction.has_anemia ? "High" : "Low",
+        confidence: prediction.confidence,
+        recommendations: prediction.has_anemia ? [
+          "Consult with a hematologist",
+          "Increase iron-rich foods in your diet",
+          "Consider iron supplements under medical supervision",
+          "Schedule follow-up blood tests in 3 months"
+        ] : [
+          "Maintain healthy diet rich in iron",
+          "Continue regular health check-ups",
+          "Monitor blood parameters annually"
+        ],
+        nextSteps: prediction.message,
+        // Keep original data for reference
+        originalData: prediction
+      };
+
+      // Store the raw API response directly
+      sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'حدث خطأ غير متوقع');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -116,19 +115,20 @@ sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
           </svg>
         </div>
         <div>
-          <h2 className="text-2xl font-bold text-gray-800">Anemia Prediction</h2>
-          <p className="text-gray-600">Analyze blood parameters to detect anemia</p>
+          <h2 className="text-2xl font-bold text-gray-800">تقييم احتمالية الإصابة بالأنيميا</h2>
+          <p className="text-gray-600">حلّل مؤشرات الدم للكشف عن احتمالية الإصابة بالأنيميا</p>
         </div>
       </div>
 
       {/* Description */}
       <div className="mb-8 p-4 bg-blue-50 rounded-lg">
-        <h3 className="font-semibold text-blue-800 mb-2">About Anemia Detection</h3>
+        <h3 className="font-semibold text-blue-800 mb-2">عن فحص الأنيميا</h3>
         <p className="text-blue-700 text-sm">
-          Anemia is a condition characterized by a deficiency of red blood cells or hemoglobin in the blood. 
-          This tool analyzes key blood parameters including hemoglobin levels, mean corpuscular hemoglobin (MCH), 
-          mean corpuscular hemoglobin concentration (MCHC), and mean corpuscular volume (MCV) to predict the 
-          likelihood of anemia and provide insights into potential types.
+          الأنيميا هي حالة بتحدث نتيجة نقص كرات الدم الحمراء أو الهيموجلوبين في الدم.
+          الأداة دي بتحلل مجموعة من مؤشرات الدم الأساسية، ومنها مستوى الهيموجلوبين،
+          ومتوسط كمية الهيموجلوبين في كرية الدم الحمراء (MCH)، ومتوسط تركيز الهيموجلوبين
+          في كرات الدم الحمراء (MCHC)، ومتوسط حجم كرية الدم الحمراء (MCV)،
+          علشان تقدّر احتمالية الإصابة بالأنيميا وتوضح الأنواع المحتملة منها.
         </p>
       </div>
 
@@ -138,7 +138,7 @@ sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
           {/* Gender */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Gender
+              النوع
             </label>
             <select
               name="gender"
@@ -147,16 +147,16 @@ sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option value="">Choose gender</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
+              <option value="">اختار النوع</option>
+              <option value="male">ذكر</option>
+              <option value="female">أنثى</option>
             </select>
           </div>
 
           {/* Hemoglobin */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Hemoglobin level (g/L)
+              مستوى الهيموجلوبين (g/L)
             </label>
             <input
               type="number"
@@ -166,14 +166,14 @@ sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               step="0.1"
-              placeholder="Enter hemoglobin level"
+              placeholder="ادخل مستوى الهيموجلوبين"
             />
           </div>
 
           {/* MCH */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Mean Corpuscular Hemoglobin (pg)
+              متوسط كمية الهيموجلوبين في كرية الدم الحمراء (pg)
             </label>
             <input
               type="number"
@@ -183,14 +183,14 @@ sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               step="0.1"
-              placeholder="Enter MCH value"
+              placeholder="ادخل قيمة MCH"
             />
           </div>
 
           {/* MCHC */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Mean Corpuscular Hemoglobin Concentration (g/dL)
+              متوسط تركيز الهيموجلوبين في كرات الدم الحمراء (g/dL)
             </label>
             <input
               type="number"
@@ -200,14 +200,14 @@ sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               step="0.1"
-              placeholder="Enter MCHC value"
+              placeholder="ادخل قيمة MCHC"
             />
           </div>
 
           {/* MCV */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Mean Corpuscular Volume (fL)
+              متوسط حجم كرية الدم الحمراء (fL)
             </label>
             <input
               type="number"
@@ -217,7 +217,7 @@ sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
               required
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               step="0.1"
-              placeholder="Enter MCV value"
+              placeholder="ادخل قيمة MCV"
             />
           </div>
         </div>
@@ -228,7 +228,7 @@ sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
           disabled={loading}
           className="w-full bg-red-600 text-white py-3 px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition duration-200"
         >
-          {loading ? 'Analyzing...' : 'Predict Anemia'}
+          {loading ? 'جاري تحليل النتائج...' : 'تحليل احتمالية الإصابة بالأنيميا'}
         </button>
       </form>
 
@@ -241,15 +241,13 @@ sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
 
       {/* Result */}
       {result && (
-        <div className={`mt-6 p-6 rounded-lg border ${
-          result.has_anemia 
-            ? 'bg-red-50 border-red-200' 
+        <div className={`mt-6 p-6 rounded-lg border ${result.has_anemia
+            ? 'bg-red-50 border-red-200'
             : 'bg-green-50 border-green-200'
-        }`}>
+          }`}>
           <div className="flex items-center mb-4">
-            <div className={`p-2 rounded-full mr-3 ${
-              result.has_anemia ? 'bg-red-100' : 'bg-green-100'
-            }`}>
+            <div className={`p-2 rounded-full mr-3 ${result.has_anemia ? 'bg-red-100' : 'bg-green-100'
+              }`}>
               {result.has_anemia ? (
                 <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -260,24 +258,23 @@ sessionStorage.setItem('anemiaResults', JSON.stringify(prediction));
                 </svg>
               )}
             </div>
-            <h3 className={`text-xl font-semibold ${
-              result.has_anemia ? 'text-red-800' : 'text-green-800'
-            }`}>
-              {result.has_anemia ? 'Anemia Detected' : 'No Anemia Detected'}
+            <h3 className={`text-xl font-semibold ${result.has_anemia ? 'text-red-800' : 'text-green-800'
+              }`}>
+              {result.has_anemia ? 'تم اكتشاف مؤشرات للأنيميا' : 'لم يتم اكتشاف مؤشرات للأنيميا'}
             </h3>
           </div>
-          
+
           <div className="space-y-2">
             <p className={result.has_anemia ? 'text-red-700' : 'text-green-700'}>
               {result.message}
             </p>
             {result.anemia_type && (
               <p className="text-gray-700">
-                <strong>Type:</strong> {result.anemia_type}
+                <strong>النوع:</strong> {result.anemia_type}
               </p>
             )}
             <p className="text-gray-700">
-              <strong>Confidence:</strong> {(result.confidence * 100).toFixed(1)}%
+              <strong>نسبة الثقة:</strong> {(result.confidence * 100).toFixed(1)}%
             </p>
           </div>
         </div>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -41,7 +42,7 @@ export default function AnemiaResults() {
     try {
       const parsed = JSON.parse(raw) as AnemiaApiResult;
 
-      // normalize numeric fields (to percentages)
+      // توحيد القيم الرقمية وتحويلها لنسب مئوية
       const confidence = normalizePercent(parsed.confidence);
       const probAnemia = normalizePercent(parsed.probability_anemia);
       const probNoAnemia = normalizePercent(parsed.probability_no_anemia);
@@ -60,7 +61,7 @@ export default function AnemiaResults() {
   const { riskLabel, riskColorClass, riskIcon } = useMemo(() => {
     if (!results) {
       return {
-        riskLabel: "Unknown",
+        riskLabel: "غير محدد",
         riskColorClass: "text-gray-600",
         riskIcon: <Clock className="h-8 w-8 text-gray-600" />,
       };
@@ -68,33 +69,36 @@ export default function AnemiaResults() {
 
     const level = results.risk_level?.toLowerCase();
 
-    let label = results.risk_level || "Unknown";
+    let label = results.risk_level || "غير محدد";
     let color = "text-gray-600";
     let icon = <Clock className="h-8 w-8 text-gray-600" />;
 
     if (level === "low") {
+      label = "منخفض";
       color = "text-green-600";
       icon = <CheckCircle className="h-8 w-8 text-green-600" />;
     } else if (level === "moderate") {
+      label = "متوسط";
       color = "text-yellow-600";
       icon = <AlertTriangle className="h-8 w-8 text-yellow-600" />;
     } else if (level === "high") {
+      label = "مرتفع";
       color = "text-red-600";
       icon = <AlertTriangle className="h-8 w-8 text-red-600" />;
     } else if (!results.risk_level) {
-      // fallback if backend didn't include risk_level
-      // simple heuristic: if has_anemia true → High, else if prob_anemia >= 50 → Moderate, else Low.
+      // تحديد مستوى الخطورة بشكل مبدئي لو الـ backend لم يُرجع قيمة risk_level
+      // لو has_anemia = true → مرتفع، ولو احتمال الأنيميا >= 50 → متوسط، غير كده منخفض.
       const pa = Number(results.probability_anemia ?? 0);
       if (results.has_anemia) {
-        label = "High";
+        label = "مرتفع";
         color = "text-red-600";
         icon = <AlertTriangle className="h-8 w-8 text-red-600" />;
       } else if (pa >= 50) {
-        label = "Moderate";
+        label = "متوسط";
         color = "text-yellow-600";
         icon = <AlertTriangle className="h-8 w-8 text-yellow-600" />;
       } else {
-        label = "Low";
+        label = "منخفض";
         color = "text-green-600";
         icon = <CheckCircle className="h-8 w-8 text-green-600" />;
       }
@@ -104,7 +108,7 @@ export default function AnemiaResults() {
   }, [results]);
 
   if (!results) {
-    return <div className="min-h-screen bg-muted flex items-center justify-center">Loading...</div>;
+    return <div className="min-h-screen bg-muted flex items-center justify-center">جاري تحميل النتائج...</div>;
   }
 
   const confidenceDisplay = (results.confidence ?? 0).toFixed(1);
@@ -117,24 +121,24 @@ export default function AnemiaResults() {
         <div className="bg-primary py-2">
           <div className="container flex justify-between items-center">
             <div className="flex items-center gap-2 text-white text-sm">
-              <span>Patient Support: (800) 555-1234</span>
+              <span>دعم المرضى: (800) 555-1234</span>
             </div>
             <div className="flex items-center gap-4">
               <div id="auth-links">
                 <Link href="/login" className="text-white text-sm hover:underline">
-                  Patient Portal
+                  بوابة المرضى
                 </Link>
               </div>
               <div id="user-links" className="hidden">
                 <Link href="/dashboard" className="text-white text-sm hover:underline">
-                  Dashboard
+                  لوحة التحكم
                 </Link>
               </div>
               <Link href="/about" className="text-white text-sm hover:underline">
-                About Us
+                من نحن
               </Link>
               <Link href="/contact" className="text-white text-sm hover:underline">
-                Contact
+                تواصل معنا
               </Link>
             </div>
           </div>
@@ -145,7 +149,7 @@ export default function AnemiaResults() {
             <div className="flex items-center gap-4">
               <Link href="/anemia-prediction" className="flex items-center gap-2 text-secondary hover:text-primary transition-colors">
                 <ChevronLeft className="h-4 w-4" />
-                <span>Back to Assessment</span>
+                <span>الرجوع لتقييم الأنيميا</span>
               </Link>
             </div>
           </div>
@@ -157,50 +161,50 @@ export default function AnemiaResults() {
           <div className="bg-blue-100 p-4 rounded-full mb-4">
             <Droplets className="h-12 w-12 text-primary" />
           </div>
-          <h1 className="text-3xl font-bold text-secondary mb-4">Complete Blood Count Analysis Results</h1>
-          <p className="text-gray-600">Based on your blood test parameters analysis</p>
+          <h1 className="text-3xl font-bold text-secondary mb-4">نتائج تحليل صورة الدم الكاملة</h1>
+          <p className="text-gray-600">بناءً على تحليل مؤشرات صورة الدم اللي أدخلتها</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           <Card className="border-0 shadow-md">
             <CardContent className="p-6 text-center">
               <div className="flex justify-center mb-4">{riskIcon}</div>
-              <h3 className={`text-2xl font-bold mb-2 ${riskColorClass}`}>{riskLabel} Risk</h3>
-              <p className="text-gray-600">Anemia Risk Level</p>
+              <h3 className={`text - 2xl font - bold mb - 2 ${ riskColorClass } `}>{riskLabel}</h3>
+              <p className="text-gray-600">مستوى احتمالية الإصابة بالأنيميا</p>
             </CardContent>
           </Card>
 
           <Card className="border-0 shadow-md">
             <CardContent className="p-6 text-center">
               <div className="text-3xl font-bold text-primary mb-2">{confidenceDisplay}%</div>
-              <h3 className="text-lg font-semibold mb-2">Confidence Score</h3>
-              <p className="text-gray-600">Analysis Accuracy</p>
+              <h3 className="text-lg font-semibold mb-2">درجة الثقة</h3>
+              <p className="text-gray-600">مدى ثقة النموذج في نتيجة التحليل</p>
             </CardContent>
           </Card>
 
           <Card className="border-0 shadow-md">
             <CardContent className="p-6 text-center">
               <div className="text-3xl font-bold text-primary mb-2">
-                {results.has_anemia ? "Detected" : "Not Detected"}
+                {results.has_anemia ? "تم رصدها" : "لم يتم رصدها"}
               </div>
-              <h3 className="text-lg font-semibold mb-2">Anemia Status</h3>
-              <p className="text-gray-600">Detection Result</p>
+              <h3 className="text-lg font-semibold mb-2">حالة الأنيميا</h3>
+              <p className="text-gray-600">نتيجة الفحص</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Probability Breakdown (fixed colours/labels) */}
+        {/* تفاصيل الاحتمالات */}
         <Card className="border-0 shadow-md mb-6">
           <CardContent className="p-6">
-            <h2 className="text-xl font-bold text-secondary mb-4">Detailed Probabilities</h2>
+            <h2 className="text-xl font-bold text-secondary mb-4">تفاصيل نسب الاحتمالات</h2>
             <div className="grid grid-cols-2 gap-4">
               <div className="text-center p-4 bg-red-50 rounded-lg">
                 <div className="text-2xl font-bold text-red-600">{probAnemiaPct}%</div>
-                <div className="text-sm text-gray-600">Probability of Anemia</div>
+                <div className="text-sm text-gray-600">احتمالية الإصابة بالأنيميا</div>
               </div>
               <div className="text-center p-4 bg-green-50 rounded-lg">
                 <div className="text-2xl font-bold text-green-600">{probNoAnemiaPct}%</div>
-                <div className="text-sm text-gray-600">Probability of No Anemia</div>
+                <div className="text-sm text-gray-600">احتمالية عدم الإصابة بالأنيميا</div>
               </div>
             </div>
           </CardContent>
@@ -210,20 +214,21 @@ export default function AnemiaResults() {
           <CardContent className="p-6">
             <h2 className="text-xl font-bold text-secondary mb-4 flex items-center">
               <BookOpen className="h-5 w-5 mr-2" />
-              Blood Analysis Summary
+              ملخص تحليل الدم
             </h2>
-            <p className="text-gray-700 mb-4">{results.diagnosis || results.message || "No diagnosis available"}</p>
+            <p className="text-gray-700 mb-4">{results.diagnosis || results.message || "لا تتوفر نتيجة تشخيصية"}</p>
             <p className="text-gray-700">
-              <strong>Condition:</strong> {results.disease || results.anemia_type || "Unknown"}
+              <strong>الحالة:</strong> {results.disease || results.anemia_type || "غير محددة"}
             </p>
 
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
-              <h3 className="font-semibold text-blue-800 mb-2">Understanding Your Results</h3>
+              <h3 className="font-semibold text-blue-800 mb-2">إزاي تفهم نتائجك؟</h3>
               <p className="text-blue-700 text-sm">
-                This analysis evaluates key Complete Blood Count (CBC) parameters including hemoglobin,
-                MCH (Mean Corpuscular Hemoglobin), MCHC (Mean Corpuscular Hemoglobin Concentration),
-                and MCV (Mean Corpuscular Volume). These values help identify potential anemia types
-                and guide appropriate next steps for medical evaluation.
+                التحليل ده بيقيّم مجموعة من المؤشرات الأساسية في صورة الدم الكاملة (CBC)، ومنها
+                الهيموجلوبين، وMCH (متوسط كمية الهيموجلوبين في كرية الدم الحمراء)، وMCHC (متوسط
+                تركيز الهيموجلوبين داخل كريات الدم الحمراء)، وMCV (متوسط حجم كريات الدم الحمراء).
+                المؤشرات دي بتساعد في تحديد أنواع الأنيميا المحتملة وتوضيح الخطوات الطبية المناسبة
+                اللي ممكن تحتاجها بعد كده.
               </p>
             </div>
           </CardContent>
@@ -231,40 +236,40 @@ export default function AnemiaResults() {
 
         <Card className="border-0 shadow-md">
           <CardContent className="p-6">
-            <h2 className="text-xl font-bold text-secondary mb-4">Recommended Medical Follow-up</h2>
+            <h2 className="text-xl font-bold text-secondary mb-4">التوصيات الطبية والخطوات التالية</h2>
             <ul className="space-y-3">
               {results.has_anemia ? (
                 <>
                   <li className="flex items-start">
                     <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">Consult with a hematologist for comprehensive evaluation</span>
+                    <span className="text-gray-700">استشر طبيب أمراض دم لإجراء تقييم طبي شامل.</span>
                   </li>
                   <li className="flex items-start">
                     <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">Increase iron-rich foods in your diet (red meat, leafy greens, beans)</span>
+                    <span className="text-gray-700">اهتم بتناول الأطعمة الغنية بالحديد، زي اللحوم الحمراء والخضروات الورقية والبقوليات.</span>
                   </li>
                   <li className="flex items-start">
                     <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">Consider iron supplements under medical supervision</span>
+                    <span className="text-gray-700">ممكن تحتاج لمكملات الحديد، لكن لازم تكون تحت إشراف طبي.</span>
                   </li>
                   <li className="flex items-start">
                     <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">Schedule follow-up blood tests in 2-3 months</span>
+                    <span className="text-gray-700">حدّد موعد لإعادة تحاليل الدم خلال شهرين إلى 3 شهور حسب توجيهات الطبيب.</span>
                   </li>
                 </>
               ) : (
                 <>
                   <li className="flex items-start">
                     <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">Continue maintaining a balanced diet rich in iron</span>
+                    <span className="text-gray-700">استمر في اتباع نظام غذائي متوازن وغني بالحديد.</span>
                   </li>
                   <li className="flex items-start">
                     <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">Schedule regular health check-ups annually</span>
+                    <span className="text-gray-700">احرص على إجراء فحوصات دورية للاطمئنان على صحتك مرة كل سنة.</span>
                   </li>
                   <li className="flex items-start">
                     <CheckCircle className="h-5 w-5 text-green-600 mr-3 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">Monitor blood parameters during routine exams</span>
+                    <span className="text-gray-700">تابع مؤشرات الدم ضمن فحوصاتك الطبية الدورية.</span>
                   </li>
                 </>
               )}
@@ -274,21 +279,21 @@ export default function AnemiaResults() {
 
         <div className="flex justify-center gap-4 mt-8">
           <Button asChild className="bg-primary text-white hover:bg-primary/90">
-            <Link href="/services">Back to Services</Link>
+            <Link href="/services">الرجوع للخدمات</Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/contact">Consult a Hematologist</Link>
+            <Link href="/contact">استشارة طبيب أمراض دم</Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/anemia-prediction">New Analysis</Link>
+            <Link href="/anemia-prediction">إجراء تحليل جديد</Link>
           </Button>
         </div>
 
         <div className="mt-6 text-center">
           <p className="text-xs text-gray-500 max-w-[700px] mx-auto">
-            <strong>Medical Disclaimer:</strong> This analysis is based on standard CBC parameter interpretation
-            and should not replace professional medical evaluation. Laboratory reference ranges may vary.
-            Always consult with a healthcare professional for accurate diagnosis and treatment.
+            <strong>تنويه طبي:</strong> التحليل ده بيعتمد على التفسير الطبي المعتاد لمؤشرات صورة الدم
+            الكاملة، ومش بديل عن التقييم الطبي المتخصص. النطاقات المرجعية للتحاليل ممكن تختلف من معمل
+            للتاني. احرص دايمًا على استشارة متخصص رعاية صحية للحصول على تشخيص وعلاج دقيقين.
           </p>
         </div>
       </div>
