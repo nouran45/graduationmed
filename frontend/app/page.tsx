@@ -23,7 +23,6 @@ import {
   FlaskConical,
   HeartPulse,
   LockKeyhole,
-  Menu,
   PackageCheck,
   ScanLine,
   ShieldCheck,
@@ -32,7 +31,6 @@ import {
   Store,
   Tag,
   UserRound,
-  X,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -248,8 +246,7 @@ const HOME_AR_EG: Record<string, string> = {
   "Account": "حسابي",
   "Your ShifAI account": "حسابك في شِفاي",
   "Sign in or manage your account.": "سجّل دخولك أو تابع حسابك.",
-  "Open menu": "افتح القائمة",
-  "Close menu": "اقفل القائمة",
+  "Checkups": "التقييمات",
   "pharmacy": "صيدلية",
   "pharmacies": "صيدلية"
 }
@@ -364,36 +361,35 @@ const faqsEn = [
 /* =========================================================
    HEADER
    Desktop: inline navigation + account dropdown.
-   Mobile: account dropdown + slide-down menu.
+   Phone and tablet: account dropdown + visible nav bar.
 ========================================================= */
 
 const NAV_LINKS = [
-  { label: "Home", href: "/", icon: HeartPulse },
-  { label: "Health Assessments", href: "/health-assessments", icon: FlaskConical },
-  { label: "Pharmacy", href: "/pharmacy", icon: ShoppingBag },
-  { label: "Services", href: "/services", icon: Sparkles },
-  { label: "About", href: "/about", icon: ShieldCheck },
+  { label: "Home", short: "Home", href: "/", icon: HeartPulse },
+  { label: "Health Assessments", short: "Checkups", href: "/health-assessments", icon: FlaskConical },
+  { label: "Pharmacy", short: "Pharmacy", href: "/pharmacy", icon: ShoppingBag },
+  { label: "Services", short: "Services", href: "/services", icon: Sparkles },
+  { label: "About", short: "About", href: "/about", icon: ShieldCheck },
 ]
 
 function HomeHeader() {
   const { t } = useHomeLanguage()
   const pathname = usePathname()
-  const [open, setOpen] = useState<"menu" | "account" | null>(null)
+  const [open, setOpen] = useState(false)
   const header = useRef<HTMLElement>(null)
-  const menuButton = useRef<HTMLButtonElement>(null)
   const accountButton = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => setOpen(null), [pathname])
+  useEffect(() => setOpen(false), [pathname])
 
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
-      if (!header.current?.contains(event.target as Node)) setOpen(null)
+      if (!header.current?.contains(event.target as Node)) setOpen(false)
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return
-      setOpen(null)
-        ; (open === "menu" ? menuButton : accountButton).current?.focus()
+      setOpen(false)
+      accountButton.current?.focus()
     }
     document.addEventListener("pointerdown", onPointerDown)
     document.addEventListener("keydown", onKeyDown)
@@ -405,7 +401,7 @@ function HomeHeader() {
 
   // Close after following any link inside a panel.
   const closeOnLink = (event: { target: EventTarget }) => {
-    if ((event.target as HTMLElement).closest("a")) setOpen(null)
+    if ((event.target as HTMLElement).closest("a")) setOpen(false)
   }
 
   return (
@@ -433,7 +429,7 @@ function HomeHeader() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <div className="hidden sm:block">
+            <div>
               <LanguageSwitcher />
             </div>
 
@@ -442,23 +438,23 @@ function HomeHeader() {
               <button
                 ref={accountButton}
                 type="button"
-                aria-expanded={open === "account"}
+                aria-expanded={open}
                 aria-controls="home-account-panel"
-                onClick={() => setOpen(open === "account" ? null : "account")}
+                onClick={() => setOpen(!open)}
                 className="flex h-11 items-center gap-2 rounded-full bg-primary p-1.5 text-sm font-bold text-white shadow-lg shadow-primary/25 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 md:pe-4"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
                   <UserRound className="h-4 w-4" />
                 </span>
                 <span className="sr-only md:not-sr-only">{t("Account")}</span>
-                <ChevronDown className={`hidden h-4 w-4 transition-transform md:block ${open === "account" ? "rotate-180" : ""}`} />
+                <ChevronDown className={`hidden h-4 w-4 transition-transform md:block ${open ? "rotate-180" : ""}`} />
               </button>
 
               {/* Always mounted, so AuthStateHandler keeps running while hidden. */}
               <div
                 id="home-account-panel"
                 onClick={closeOnLink}
-                className={`absolute inset-x-4 top-full z-50 mt-2 rounded-2xl border border-gray-100 bg-white shadow-2xl transition-all duration-200 motion-reduce:transition-none sm:inset-x-auto sm:end-0 sm:w-72 ${open === "account" ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0"}`}
+                className={`absolute inset-x-4 top-full z-50 mt-2 rounded-2xl border border-gray-100 bg-white shadow-2xl transition-all duration-200 motion-reduce:transition-none sm:inset-x-auto sm:end-0 sm:w-72 ${open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0"}`}
               >
                 <div className="flex items-center gap-3 rounded-t-2xl bg-secondary p-4 text-white">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary">
@@ -476,48 +472,31 @@ function HomeHeader() {
               </div>
             </div>
 
-            <button
-              ref={menuButton}
-              type="button"
-              aria-label={open === "menu" ? t("Close menu") : t("Open menu")}
-              aria-expanded={open === "menu"}
-              aria-controls="home-mobile-menu"
-              onClick={() => setOpen(open === "menu" ? null : "menu")}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 text-secondary lg:hidden"
-            >
-              {open === "menu" ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile and tablet menu */}
-      <div
-        id="home-mobile-menu"
-        onClick={closeOnLink}
-        className={`absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto border-b border-gray-100 bg-white shadow-xl lg:hidden ${open === "menu" ? "block" : "hidden"}`}
-      >
-        <nav aria-label={t("Main navigation")} className="container grid gap-1 py-3 sm:grid-cols-2">
+      {/* Phone and tablet nav bar: always visible, swipes if it does not fit */}
+      <nav aria-label={t("Main navigation")} className="border-t border-gray-100 lg:hidden">
+        <ul className="flex overflow-x-auto px-2 [scrollbar-width:none]">
           {NAV_LINKS.map((link) => {
             const Icon = link.icon
             const active = pathname === link.href
             return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex min-h-[52px] items-center gap-3 rounded-xl px-3 text-sm font-semibold ${active ? "bg-primary/10 text-primary" : "text-secondary hover:bg-gray-50"}`}
-              >
-                <Icon className="h-5 w-5 text-primary" />
-                {t(link.label)}
-              </Link>
+              <li key={link.href} className="flex-1">
+                <Link
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-[56px] min-w-[64px] flex-col items-center justify-center gap-1 border-b-[3px] px-2 text-center text-[11px] font-semibold leading-tight ${active ? "border-primary text-primary" : "border-transparent text-gray-600"}`}
+                >
+                  <Icon className="h-5 w-5" />
+                  {t(link.short)}
+                </Link>
+              </li>
             )
           })}
-        </nav>
-        <div className="container flex justify-center border-t border-gray-100 py-4 sm:hidden">
-          <LanguageSwitcher />
-        </div>
-      </div>
+        </ul>
+      </nav>
     </header>
   )
 }
@@ -638,6 +617,9 @@ export default function Home() {
       <MotionStyles />
       {/* Letter spacing breaks joined Arabic letters. */}
       <style>{`
+        html, body { overflow-x: hidden; overflow-x: clip; }
+        /* Full screen width even if the root layout pads, centres or limits its children. */
+        .home-page { width: auto; min-width: 0; align-self: stretch; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); }
         .home-page[dir="rtl"] * { letter-spacing: 0 !important; }
         .home-auth > * { display: flex; width: 100%; flex-direction: column; align-items: stretch; gap: 0.5rem; }
         .home-auth > * > a, .home-auth > * > button { width: 100%; justify-content: center; min-height: 44px; }
@@ -704,7 +686,7 @@ export default function Home() {
                 </Reveal>
               </div>
 
-              <Reveal delay={180} y={32} className="min-w-0">
+              <Reveal delay={180} y={32} className="min-w-0 max-w-full [&>*]:!min-w-0 [&>*]:!max-w-full">
                 <HomeMediGuide />
               </Reveal>
             </div>
