@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import {
   Activity,
@@ -14,6 +14,7 @@ import {
   LogOut,
   Package,
   ShoppingBag,
+  X,
 } from "lucide-react";
 import { Sidebar } from "@/components/ui/sidebar";
 import {
@@ -34,6 +35,7 @@ import {
 import { logout } from "@/lib/auth-client";
 import { useDashboardData } from "@/components/patient-dashboard/dashboard-data-provider";
 import { LanguageSwitcher, useLanguage } from "@/lib/i18n";
+import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 
 const navGroups = [
   {
@@ -81,8 +83,14 @@ function SidebarNavigation() {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const { language, t } = useLanguage();
+  const previousPathname = useRef(pathname);
 
-  useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
+  useEffect(() => {
+    if (previousPathname.current !== pathname) {
+      previousPathname.current = pathname;
+      setOpenMobile(false);
+    }
+  }, [pathname, setOpenMobile]);
 
   return (
     <>
@@ -115,7 +123,7 @@ function SidebarNavigation() {
                     }}
                     className={`h-10 rounded-xl px-3 text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white data-[active=true]:bg-emerald-600 data-[active=true]:text-white data-[active=true]:shadow-sm ${language === "ar" ? "text-right" : ""}`}
                   >
-                    <Link href={item.href}>
+                    <Link href={item.href} onClick={() => setOpenMobile(false)}>
                       <Icon />
                       <span>{t(item.label)}</span>
                     </Link>
@@ -126,6 +134,40 @@ function SidebarNavigation() {
           </SidebarMenu>
         </SidebarGroup>
       ))}
+    </>
+  );
+}
+
+function SidebarMobileClose() {
+  const { isMobile, setOpenMobile } = useSidebar();
+  const { t } = useLanguage();
+
+  if (!isMobile) return null;
+
+  return (
+    <button
+      type="button"
+      aria-label={t("Close sidebar")}
+      onClick={() => setOpenMobile(false)}
+      className="grid size-11 shrink-0 place-items-center rounded-lg text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+    >
+      <X className="size-5" />
+    </button>
+  );
+}
+
+function SidebarMobileA11y() {
+  const { isMobile } = useSidebar();
+  const { t } = useLanguage();
+
+  if (!isMobile) return null;
+
+  return (
+    <>
+      <SheetTitle className="sr-only">{t("Patient navigation")}</SheetTitle>
+      <SheetDescription className="sr-only">
+        {t("Navigate your patient workspace.")}
+      </SheetDescription>
     </>
   );
 }
@@ -169,7 +211,8 @@ function DashboardShellContent({
         variant="sidebar"
         className="border-r-0 [&_[data-sidebar=sidebar]]:!bg-[#062756]"
       >
-        <SidebarHeader className="h-[76px] justify-center px-4">
+        <SidebarHeader className="h-[76px] flex-row items-center justify-between px-4">
+          <SidebarMobileA11y />
           <Link
             href="/dashboard"
             aria-label={t("ShifAI patient overview")}
@@ -188,6 +231,7 @@ function DashboardShellContent({
               </span>
             </span>
           </Link>
+          <SidebarMobileClose />
         </SidebarHeader>
 
         <SidebarContent className="px-2 pt-2 [scrollbar-width:thin] [scrollbar-color:#365477_transparent] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#365477]">

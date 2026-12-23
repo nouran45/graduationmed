@@ -697,6 +697,9 @@ export const ar: Record<string, string> = {
     "Patient profile": "الملف الشخصي للمريض",
     "ShifAI patient overview": "نظرة عامة للمريض في ShifAI",
     "Toggle Sidebar": "تبديل الشريط الجانبي",
+    "Close sidebar": "إغلاق الشريط الجانبي",
+    "Patient navigation": "تنقل المريض",
+    "Navigate your patient workspace.": "تنقل في مساحة عمل المريض.",
 
     // Patient dashboard overview
     "Loading": "جارٍ التحميل",
