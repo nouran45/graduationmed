@@ -11,8 +11,7 @@ import inhalerPhoto from "@/components/images/inhaler.jpg"
 import injectionsPhoto from "@/components/images/injections.jpg"
 import skincarePhoto from "@/components/images/skincare products.jpg"
 import syrupsPhoto from "@/components/images/syrups medicine.jpg"
-import tabletsPhoto from "@/components/images/tablets.jpg"
-
+import tabletsPhoto from "@/components/images/tablets_fixed.jpg"
 import {
   ArrowRight,
   Brain,

@@ -345,7 +345,7 @@ function ResultDetails({
       <Card className="overflow-hidden rounded-2xl border shadow-sm">
         <CardContent className="p-5 sm:p-7">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <MediPet pose="happy" size={92} />
+            <MediPet pose="caring" size={92} />
 
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-slate-500">
