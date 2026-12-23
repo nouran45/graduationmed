@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react"
 import Link from "next/link"
 import Image, { type StaticImageData } from "next/image"
+import { usePathname } from "next/navigation"
 
 import babyPhoto from "@/components/images/baby products.jpg"
 import creamsPhoto from "@/components/images/creams.jpg"
@@ -22,6 +23,7 @@ import {
   FlaskConical,
   HeartPulse,
   LockKeyhole,
+  Menu,
   PackageCheck,
   ScanLine,
   ShieldCheck,
@@ -29,6 +31,8 @@ import {
   Sparkles,
   Store,
   Tag,
+  UserRound,
+  X,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -241,6 +245,11 @@ const HOME_AR_EG: Record<string, string> = {
   "Recently checked": "منتجات شوفتها مؤخرًا",
   "Products you have viewed recently.": "ارجع بسهولة للمنتجات اللي فتحتها قبل كده.",
   "Categories are not available right now.": "أقسام الصيدلية مش متاحة دلوقتي.",
+  "Account": "حسابي",
+  "Your ShifAI account": "حسابك في شِفاي",
+  "Sign in or manage your account.": "سجّل دخولك أو تابع حسابك.",
+  "Open menu": "افتح القائمة",
+  "Close menu": "اقفل القائمة",
   "pharmacy": "صيدلية",
   "pharmacies": "صيدلية"
 }
@@ -351,6 +360,167 @@ const faqsEn = [
       "No. ShifAI is not an emergency service. If you experience severe or urgent symptoms, seek immediate medical attention instead of relying on an online assessment.",
   },
 ]
+
+/* =========================================================
+   HEADER
+   Desktop: inline navigation + account dropdown.
+   Mobile: account dropdown + slide-down menu.
+========================================================= */
+
+const NAV_LINKS = [
+  { label: "Home", href: "/", icon: HeartPulse },
+  { label: "Health Assessments", href: "/health-assessments", icon: FlaskConical },
+  { label: "Pharmacy", href: "/pharmacy", icon: ShoppingBag },
+  { label: "Services", href: "/services", icon: Sparkles },
+  { label: "About", href: "/about", icon: ShieldCheck },
+]
+
+function HomeHeader() {
+  const { t } = useHomeLanguage()
+  const pathname = usePathname()
+  const [open, setOpen] = useState<"menu" | "account" | null>(null)
+  const header = useRef<HTMLElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const accountButton = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => setOpen(null), [pathname])
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!header.current?.contains(event.target as Node)) setOpen(null)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      setOpen(null)
+        ; (open === "menu" ? menuButton : accountButton).current?.focus()
+    }
+    document.addEventListener("pointerdown", onPointerDown)
+    document.addEventListener("keydown", onKeyDown)
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown)
+      document.removeEventListener("keydown", onKeyDown)
+    }
+  }, [open])
+
+  // Close after following any link inside a panel.
+  const closeOnLink = (event: { target: EventTarget }) => {
+    if ((event.target as HTMLElement).closest("a")) setOpen(null)
+  }
+
+  return (
+    <header ref={header} className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-xl">
+      <div className="container relative">
+        <div className="flex h-16 items-center justify-between gap-2 sm:h-[72px] sm:gap-5">
+          <div className="min-w-0 shrink">
+            <Logo />
+          </div>
+
+          <nav aria-label={t("Main navigation")} className="hidden items-center gap-5 lg:flex xl:gap-7">
+            {NAV_LINKS.map((link) => {
+              const active = pathname === link.href
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`text-sm transition-colors ${active ? "font-bold text-primary" : "font-medium text-gray-500 hover:text-secondary"}`}
+                >
+                  {t(link.label)}
+                </Link>
+              )
+            })}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div className="hidden sm:block">
+              <LanguageSwitcher />
+            </div>
+
+            {/* Account dropdown */}
+            <div className="sm:relative">
+              <button
+                ref={accountButton}
+                type="button"
+                aria-expanded={open === "account"}
+                aria-controls="home-account-panel"
+                onClick={() => setOpen(open === "account" ? null : "account")}
+                className="flex h-11 items-center gap-2 rounded-full bg-primary p-1.5 text-sm font-bold text-white shadow-lg shadow-primary/25 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 md:pe-4"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
+                  <UserRound className="h-4 w-4" />
+                </span>
+                <span className="sr-only md:not-sr-only">{t("Account")}</span>
+                <ChevronDown className={`hidden h-4 w-4 transition-transform md:block ${open === "account" ? "rotate-180" : ""}`} />
+              </button>
+
+              {/* Always mounted, so AuthStateHandler keeps running while hidden. */}
+              <div
+                id="home-account-panel"
+                onClick={closeOnLink}
+                className={`absolute inset-x-4 top-full z-50 mt-2 rounded-2xl border border-gray-100 bg-white shadow-2xl transition-all duration-200 motion-reduce:transition-none sm:inset-x-auto sm:end-0 sm:w-72 ${open === "account" ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0"}`}
+              >
+                <div className="flex items-center gap-3 rounded-t-2xl bg-secondary p-4 text-white">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary">
+                    <UserRound className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold">{t("Your ShifAI account")}</p>
+                    <p className="mt-0.5 text-xs text-gray-300">{t("Sign in or manage your account.")}</p>
+                  </div>
+                </div>
+
+                <div className="home-auth p-4">
+                  <AuthStateHandler />
+                </div>
+              </div>
+            </div>
+
+            <button
+              ref={menuButton}
+              type="button"
+              aria-label={open === "menu" ? t("Close menu") : t("Open menu")}
+              aria-expanded={open === "menu"}
+              aria-controls="home-mobile-menu"
+              onClick={() => setOpen(open === "menu" ? null : "menu")}
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 text-secondary lg:hidden"
+            >
+              {open === "menu" ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile and tablet menu */}
+      <div
+        id="home-mobile-menu"
+        onClick={closeOnLink}
+        className={`absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto border-b border-gray-100 bg-white shadow-xl lg:hidden ${open === "menu" ? "block" : "hidden"}`}
+      >
+        <nav aria-label={t("Main navigation")} className="container grid gap-1 py-3 sm:grid-cols-2">
+          {NAV_LINKS.map((link) => {
+            const Icon = link.icon
+            const active = pathname === link.href
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-[52px] items-center gap-3 rounded-xl px-3 text-sm font-semibold ${active ? "bg-primary/10 text-primary" : "text-secondary hover:bg-gray-50"}`}
+              >
+                <Icon className="h-5 w-5 text-primary" />
+                {t(link.label)}
+              </Link>
+            )
+          })}
+        </nav>
+        <div className="container flex justify-center border-t border-gray-100 py-4 sm:hidden">
+          <LanguageSwitcher />
+        </div>
+      </div>
+    </header>
+  )
+}
 
 /* =========================================================
    HOME PAGE
@@ -464,67 +634,16 @@ export default function Home() {
   ]
 
   return (
-    <div lang={language === "ar" ? "ar-EG" : "en"} dir={language === "ar" ? "rtl" : "ltr"} className="min-h-screen bg-white text-secondary">
+    <div lang={language === "ar" ? "ar-EG" : "en"} dir={language === "ar" ? "rtl" : "ltr"} className="home-page min-h-screen overflow-x-clip bg-white text-secondary">
       <MotionStyles />
+      {/* Letter spacing breaks joined Arabic letters. */}
+      <style>{`
+        .home-page[dir="rtl"] * { letter-spacing: 0 !important; }
+        .home-auth > * { display: flex; width: 100%; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+        .home-auth > * > a, .home-auth > * > button { width: 100%; justify-content: center; min-height: 44px; }
+      `}</style>
 
-      {/* =====================================================
-          HEADER
-      ===================================================== */}
-
-      <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-xl">
-        <div className="container">
-          <div className="flex h-[72px] items-center justify-between gap-5">
-            <Logo />
-
-            <nav
-              aria-label={t("Main navigation")}
-              className="hidden items-center gap-7 lg:flex"
-            >
-              <Link
-                href="/"
-                aria-current="page"
-                className="text-sm font-bold text-primary"
-              >
-                {t("Home")}
-              </Link>
-
-              <Link
-                href="/health-assessments"
-                className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary"
-              >
-                {t("Health Assessments")}
-              </Link>
-
-              <Link
-                href="/pharmacy"
-                className="flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-secondary"
-              >
-                <ShoppingBag className="h-4 w-4" />
-                {t("Pharmacy")}
-              </Link>
-
-              <Link
-                href="/services"
-                className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary"
-              >
-                {t("Services")}
-              </Link>
-
-              <Link
-                href="/about"
-                className="text-sm font-medium text-gray-500 transition-colors hover:text-secondary"
-              >
-                {t("About")}
-              </Link>
-            </nav>
-
-            <div className="flex items-center gap-3">
-              <LanguageSwitcher />
-              <AuthStateHandler />
-            </div>
-          </div>
-        </div>
-      </header>
+      <HomeHeader />
 
       <main>
         {/* =====================================================
@@ -536,10 +655,10 @@ export default function Home() {
           <div className="pointer-events-none absolute -bottom-64 -left-40 h-[480px] w-[480px] rounded-full bg-primary/[0.07] blur-3xl" />
 
           <div className="container relative">
-            <div className="grid min-h-[600px] items-center gap-14 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
+            <div className="grid grid-cols-1 items-center gap-10 py-10 sm:py-16 lg:min-h-[600px] lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:py-20">
               {/* Hero copy */}
 
-              <div className="max-w-[660px]">
+              <div className="min-w-0 max-w-[660px]">
                 <Reveal>
                   <div className="mb-7 inline-flex items-center gap-2.5 rounded-full border border-primary/20 bg-primary/10 px-4 py-2">
                     <Sparkles className="h-3.5 w-3.5 text-primary" />
@@ -550,7 +669,7 @@ export default function Home() {
                 </Reveal>
 
                 <Reveal delay={80}>
-                  <h1 className="text-[44px] font-bold leading-[1.07] tracking-[-0.045em] text-white sm:text-[56px] lg:text-[66px]">
+                  <h1 className="text-[clamp(2.125rem,10vw,2.75rem)] font-bold leading-[1.15] tracking-[-0.035em] text-white sm:text-[56px] sm:leading-[1.07] lg:text-[clamp(3.25rem,5vw,4.125rem)]">
                     {t("Healthcare that")}
                     <br />
                     <span className="text-primary">
@@ -585,7 +704,7 @@ export default function Home() {
                 </Reveal>
               </div>
 
-              <Reveal delay={180} y={32}>
+              <Reveal delay={180} y={32} className="min-w-0">
                 <HomeMediGuide />
               </Reveal>
             </div>
@@ -672,7 +791,7 @@ export default function Home() {
 
         <section
           id="assessments"
-          className="scroll-mt-24 bg-white py-20 md:py-28"
+          className="scroll-mt-24 bg-white py-14 md:py-24"
         >
           <div className="container">
             <Reveal>
@@ -759,10 +878,10 @@ export default function Home() {
 
         <section
           id="pharmacy"
-          className="overflow-hidden bg-[#f6faf8] py-20 md:py-28"
+          className="overflow-hidden bg-[#f6faf8] py-14 md:py-24"
         >
           <div className="container">
-            <div className="grid items-center gap-14 lg:grid-cols-[0.9fr_1.1fr]">
+            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
               <div>
                 <Reveal>
                   <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/10 px-4 py-2 text-xs font-bold tracking-wide text-primary">
@@ -772,7 +891,7 @@ export default function Home() {
                 </Reveal>
 
                 <Reveal delay={80}>
-                  <h2 className="max-w-xl text-4xl font-bold leading-tight tracking-tight text-secondary md:text-5xl">
+                  <h2 className="max-w-xl text-3xl font-bold leading-tight tracking-tight text-secondary sm:text-4xl md:text-5xl">
                     {t("Your healthcare journey,")}
                     <span className="block text-primary">
                       {t("now connected to your pharmacy.")}
@@ -985,7 +1104,7 @@ export default function Home() {
             LIVE CATEGORIES
         ===================================================== */}
 
-        <section className="bg-white py-20 md:py-24">
+        <section className="bg-white py-14 md:py-24">
           <div className="container">
             <Reveal>
               <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
@@ -1109,9 +1228,9 @@ export default function Home() {
             CONNECTED HEALTHCARE
         ===================================================== */}
 
-        <section className="bg-white py-20 md:py-28">
+        <section className="bg-white py-14 md:py-24">
           <div className="container">
-            <div className="grid items-center gap-14 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-14">
               {/* Visual */}
 
               <Reveal className="relative order-2 lg:order-1">
@@ -1188,7 +1307,7 @@ export default function Home() {
                     {t("CONNECTED CARE")}
                   </p>
 
-                  <h2 className="mt-4 max-w-xl text-4xl font-bold leading-tight tracking-tight text-secondary md:text-5xl">
+                  <h2 className="mt-4 max-w-xl text-3xl font-bold leading-tight tracking-tight text-secondary sm:text-4xl md:text-5xl">
                     {t("More than individual tools.")}
                     <span className="block text-primary">
                       {t("A connected digital experience.")}
@@ -1304,10 +1423,10 @@ export default function Home() {
             FINAL CTA
         ===================================================== */}
 
-        <section className="bg-white py-20 md:py-24">
+        <section className="bg-white py-14 md:py-24">
           <div className="container">
             <Reveal>
-              <div className="relative overflow-hidden rounded-[28px] bg-primary px-7 py-12 text-white shadow-2xl shadow-primary/20 md:px-12 md:py-16">
+              <div className="relative overflow-hidden rounded-[28px] bg-primary px-5 py-10 sm:px-7 sm:py-12 text-white shadow-2xl shadow-primary/20 md:px-12 md:py-16">
                 <div className="mc-float-slow pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
                 <div className="pointer-events-none absolute -bottom-32 -left-20 h-64 w-64 rounded-full bg-secondary/20 blur-2xl" />
 
@@ -1361,7 +1480,7 @@ export default function Home() {
         ===================================================== */}
 
         <section className="border-y border-gray-100 bg-[#f7f9fc] py-16 sm:py-20 lg:py-24">
-          <div className="container grid gap-12 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
+          <div className="container grid grid-cols-1 gap-12 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
             {/* Trust information */}
 
             <div>
@@ -1502,8 +1621,8 @@ export default function Home() {
 
       <footer className="bg-secondary text-white">
         <div className="container py-14">
-          <div className="grid gap-10 md:grid-cols-[1.5fr_repeat(3,1fr)]">
-            <div className="max-w-sm">
+          <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-[1.5fr_repeat(3,1fr)]">
+            <div className="col-span-2 max-w-sm lg:col-span-1">
               <Logo />
 
               <p className="mt-5 text-sm leading-7 text-gray-400">
@@ -1662,7 +1781,7 @@ function HomeCategoryPhoto({
    Every card has the same fixed width and height.
 ========================================================= */
 
-const CARD_SIZE = "h-[330px] w-[220px] shrink-0 snap-start rounded-2xl"
+const CARD_SIZE = "h-[320px] w-[min(68vw,220px)] shrink-0 snap-start rounded-2xl sm:h-[330px] sm:w-[220px]"
 
 function HomeProductRow({
   title,
@@ -1700,7 +1819,7 @@ function HomeProductRow({
           <p className="mt-2 text-sm text-gray-600">{subtitle}</p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex items-center justify-between gap-3 sm:shrink-0">
           <Link
             href={href}
             className="inline-flex items-center gap-2 text-sm font-bold text-primary"
@@ -1713,7 +1832,7 @@ function HomeProductRow({
             type="button"
             aria-label={t("Scroll left")}
             onClick={() => scroll(-1)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-secondary hover:border-primary hover:text-primary"
+            className="hidden h-9 w-9 items-center sm:flex justify-center rounded-full border border-gray-200 bg-white text-secondary hover:border-primary hover:text-primary"
           >
             <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
           </button>
@@ -1722,14 +1841,14 @@ function HomeProductRow({
             type="button"
             aria-label={t("Scroll right")}
             onClick={() => scroll(1)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-secondary hover:border-primary hover:text-primary"
+            className="hidden h-9 w-9 items-center sm:flex justify-center rounded-full border border-gray-200 bg-white text-secondary hover:border-primary hover:text-primary"
           >
             <ChevronRight className="h-4 w-4 rtl:rotate-180" />
           </button>
         </div>
       </div>
 
-      <div ref={track} className="flex snap-x gap-4 overflow-x-auto py-2">
+      <div ref={track} className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain py-2 sm:gap-4">
         {loading
           ? Array.from({ length: 6 }, (_, index) => (
             <div
@@ -1830,9 +1949,9 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
   if (shown.length < 2 || max <= 0) return null
 
   return (
-    <section className="bg-white py-20 md:py-24">
+    <section className="bg-white py-14 md:py-24">
       <div className="container">
-        <div className="grid items-center gap-12 lg:grid-cols-[0.85fr_1.15fr]">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
           <Reveal>
             <p className="text-xs font-bold tracking-[0.16em] text-primary">
               {t("SEE THE DIFFERENCE")}
@@ -1850,7 +1969,7 @@ function PriceShowcase({ product }: { product: MarketProduct }) {
             <Button
               asChild
               size="lg"
-              className="mt-7 bg-primary text-white shadow-lg shadow-primary/15 transition-transform hover:-translate-y-0.5 hover:bg-primary/90"
+              className="mt-7 h-auto min-h-11 w-full whitespace-normal py-2 text-center bg-primary text-white shadow-lg shadow-primary/15 transition-transform hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto"
             >
               <Link href={productHref(product)}>
                 {t("Compare all {n} pharmacies", { n: product.offerCount })}
