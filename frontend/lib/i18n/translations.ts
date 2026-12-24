@@ -72,7 +72,7 @@ export const ar: Record<string, string> = {
     "Describe your symptoms and receive an AI-assisted assessment to help you understand possible health concerns.":
         "صف أعراضك واحصل على تقييم مدعوم بالذكاء الاصطناعي يساعدك على فهم المشكلات الصحية المحتملة.",
     "AI Assessment": "تقييم بالذكاء الاصطناعي",
-    "X-ray Analysis": "تحليل الأشعة X-ray",
+    "X-ray Analysis": "تحليل الأشعة السينية",
     "Upload an X-ray and use AI-powered image analysis to screen for possible fractures.":
         "ارفع صورة أشعة واستخدم تحليل الصور بالذكاء الاصطناعي للكشف عن الكسور المحتملة.",
     "Image Analysis": "تحليل الصور",
@@ -101,7 +101,7 @@ export const ar: Record<string, string> = {
         "لا. تقدم ShifAI نتائج فحص وتقييم إرشادية مدعومة بالذكاء الاصطناعي. هذه النتائج ليست تشخيصًا طبيًا ولا تغني عن استشارة مختص مؤهل في الرعاية الصحية.",
     "What health assessments are available?": "ما التقييمات الصحية المتاحة؟",
     "You can explore symptom checking, X-ray analysis, and laboratory assessments. Additional specialized health assessment tools may also be available through the platform.":
-        "يمكنك استخدام فحص الأعراض وتحليل الأشعة X-ray وتقييم التحاليل. وقد تتوفر أيضًا أدوات تقييم صحي متخصصة أخرى عبر المنصة.",
+        "يمكنك استخدام فحص الأعراض وتحليل الأشعة السينية وتقييم التحاليل. وقد تتوفر أيضًا أدوات تقييم صحي متخصصة أخرى عبر المنصة.",
     "Can I compare pharmacy prices?": "هل يمكنني مقارنة أسعار الصيدليات؟",
     "Yes. The online pharmacy lets you browse available products and compare prices reported by participating pharmacies. Product availability and prices may change, so confirm details with the pharmacy before purchasing.":
         "نعم. تتيح لك الصيدلية الإلكترونية تصفح المنتجات المتاحة ومقارنة الأسعار التي تقدمها الصيدليات المشاركة. قد يتغير التوفر والأسعار، لذا تأكد من التفاصيل مع الصيدلية قبل الشراء.",
@@ -783,7 +783,7 @@ export const ar: Record<string, string> = {
     "Image-based skin screening": "فحص البشرة بالصور",
     "Heart health screening": "فحص صحة القلب",
     "Blood parameter screening": "فحص مؤشرات الدم",
-    "X-ray fracture screening": "فحص الكسور بالأشعة X-ray",
+    "X-ray fracture screening": "فحص الكسور بالأشعة السينية",
     "Very high risk": "مخاطر مرتفعة جدًا",
     "Very low risk": "مخاطر منخفضة جدًا",
     "Low risk": "مخاطر منخفضة",
@@ -958,7 +958,7 @@ export const ar: Record<string, string> = {
     "The document could not be opened. Please try again.": "تعذر فتح المستند. حاول مرة أخرى.",
     "This document is no longer available in your medical library.": "لم يعد هذا المستند متاحًا في مكتبتك الطبية.",
     "The document could not be removed. Please try again.": "تعذرت إزالة المستند. حاول مرة أخرى.",
-    "Imaging / X-ray": "التصوير / الأشعة X-ray",
+    "Imaging / X-ray": "التصوير / الأشعة السينية",
     "The selected file is empty.": "الملف المحدد فارغ.",
     "The selected file is larger than 10 MB.": "حجم الملف المحدد أكبر من 10 MB.",
     "Choose a PDF, JPG or PNG file.": "اختر ملف PDF أو JPG أو PNG.",
@@ -994,7 +994,7 @@ export const ar: Record<string, string> = {
 
         "Review blood parameter screening information.": "راجع معلومات فحص مؤشرات الدم.",
 
-        "Review X-ray fracture screening information.": "راجع معلومات فحص الكسور باستخدام الأشعة X-ray.",
+        "Review X-ray fracture screening information.": "راجع معلومات فحص الكسور باستخدام الأشعة السينية.",
 
         "Latest saved result: {date}": "آخر نتيجة محفوظة: {date}",
 
@@ -2860,7 +2860,7 @@ export const ar: Record<string, string> = {
     "Skin Disease Checker": "فاحص الأمراض الجلدية",
     "Upload an image of the affected skin area for AI-assisted analysis that helps identify possible skin signs and provides preliminary information about the condition.": "ارفع صورة للمنطقة المصابة من الجلد للحصول على تحليل بمساعدة الذكاء الاصطناعي يساعد في تحديد العلامات الجلدية المحتملة وتقديم معلومات أولية حول الحالة.",
     "Skin analysis": "تحليل الجلد",
-    "Upload an X-ray for AI-assisted screening that helps identify signs that may require further medical review.": "ارفع صورة أشعة X-ray للحصول على فحص بمساعدة الذكاء الاصطناعي، يساعد في تحديد العلامات التي قد تتطلب مراجعة طبية إضافية.",
+    "Upload an X-ray for AI-assisted screening that helps identify signs that may require further medical review.": "ارفع صورة أشعة سينية للحصول على فحص بمساعدة الذكاء الاصطناعي، يساعد في تحديد العلامات التي قد تتطلب مراجعة طبية إضافية.",
     "Enter selected laboratory measurements and explore AI-assisted insights into related health indicators.": "أدخل نتائج بعض القياسات المخبرية واستكشف رؤى مدعومة بالذكاء الاصطناعي حول المؤشرات الصحية المرتبطة بها.",
     "Laboratory results analysis": "تحليل النتائج المخبرية",
     "Skin assessment": "فحص الجلد",
@@ -2868,14 +2868,14 @@ export const ar: Record<string, string> = {
     "ShifAI Health Hub": "مركز ShifAI الصحي",
     "Understand your health.": "افهم صحتك.",
     "One assessment at a time.": "تقييم واحد في كل مرة.",
-    "Explore AI-assisted health tools for skin screening, X-ray analysis and laboratory results. Choose the assessment you want to start with.": "استكشف الأدوات الصحية المدعومة بالذكاء الاصطناعي لفحص الجلد، وتحليل صور الأشعة X-ray، ومراجعة نتائج التحاليل الطبية. اختر التقييم الذي ترغب في البدء به.",
+    "Explore AI-assisted health tools for skin screening, X-ray analysis and laboratory results. Choose the assessment you want to start with.": "استكشف الأدوات الصحية المدعومة بالذكاء الاصطناعي لفحص الجلد، وتحليل صور الأشعة السينية، ومراجعة نتائج التحاليل الطبية. اختر التقييم الذي ترغب في البدء به.",
     "Secure account access": "دخول آمن إلى حسابك",
     "Three types of assessments": "ثلاثة أنواع من التقييمات",
     "Your health workspace": "مساحتك الصحية",
     "Choose your starting point": "اختر نقطة البداية",
     "Analyze an image of your skin": "حلّل صورة للمنطقة الجلدية",
     "Medical images": "الصور الطبية",
-    "Analyze an X-ray image": "حلّل صورة أشعة X-ray",
+    "Analyze an X-ray image": "حلّل صورة أشعة سينية",
     "Review laboratory measurements": "راجع القياسات المخبرية",
     "These tools provide informational AI-assisted assessments and do not replace professional medical advice or diagnosis.": "تقدم هذه الأدوات تقييمات إرشادية مدعومة بالذكاء الاصطناعي لأغراض معلوماتية، ولا تُغني عن الاستشارة الطبية المتخصصة أو التشخيص.",
     "Explore the tools": "استكشف الأدوات",
@@ -2905,8 +2905,8 @@ export const ar: Record<string, string> = {
     "Automatic image quality check": "التحقق التلقائي من جودة الصورة",
     "View your assessment results": "عرض نتائج التقييم",
     "AI-assisted fracture screening": "فحص الكسور بمساعدة الذكاء الاصطناعي",
-    "X-ray Fracture Detection": "الكشف عن الكسور بالأشعة X-ray",
-    "Upload an X-ray image for an initial fracture assessment. After analysis, add injury details and symptoms to review the result more clearly.": "ارفع صورة أشعة X-ray لإجراء تقييم أولي للكسور. بعد التحليل، أضف تفاصيل الإصابة والأعراض لمراجعة النتيجة بصورة أوضح.",
+    "X-ray Fracture Detection": "الكشف عن الكسور بالأشعة السينية",
+    "Upload an X-ray image for an initial fracture assessment. After analysis, add injury details and symptoms to review the result more clearly.": "ارفع صورة أشعة سينية لإجراء تقييم أولي للكسور. بعد التحليل، أضف تفاصيل الإصابة والأعراض لمراجعة النتيجة بصورة أوضح.",
     "Initial image analysis": "التحليل الأولي للصورة",
     "Review result": "مراجعة النتيجة",
     // Static localization audit additions
@@ -3047,7 +3047,7 @@ export const ar: Record<string, string> = {
     "Urgent medical warning": "تحذير طبي عاجل",
     "When should you seek medical help immediately?": "متى يجب طلب المساعدة الطبية فورًا؟",
     "If you notice bleeding, rapidly spreading skin changes, severe pain, or accompanying symptoms such as fever, seek medical help immediately. If you have difficulty breathing, go to emergency care at once. Do not rely on an online assessment in these situations.": "إذا لاحظت نزيفًا أو تغيرات جلدية سريعة الانتشار أو ألمًا شديدًا أو أعراضًا مصاحبة مثل الحمى، فاطلب المساعدة الطبية فورًا. إذا واجهت صعوبة في التنفس فتوجه إلى الطوارئ فورًا. لا تعتمد على التقييم عبر الإنترنت في هذه الحالات.",
-    "X-ray Fracture Detection Results": "نتائج الكشف عن الكسور بالأشعة X-ray",
+    "X-ray Fracture Detection Results": "نتائج الكشف عن الكسور بالأشعة السينية",
     "Review the X-ray analysis summary, probability indicators, recommendations, and injury information you recorded.": "راجع ملخص تحليل الأشعة ومؤشرات الاحتمال والتوصيات ومعلومات الإصابة التي سجلتها.",
     "Probability indicators": "مؤشرات الاحتمال",
     "Recommendations and next steps": "التوصيات والخطوات التالية",
