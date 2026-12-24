@@ -1,7 +1,7 @@
-
 "use client"
-
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { getToken } from "@/lib/auth-client"
+import { AuthStateHandler } from "@/components/auth-state-handler"
 import Link from "next/link"
 import {
   Activity,
@@ -30,80 +30,81 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Logo } from "@/components/logo"
+import { useLanguage, LanguageSwitcher } from "@/lib/i18n"
 
 const healthAssessments = [
   {
     number: "01",
-    name: "تقييم مخاطر أمراض القلب",
+    name: "Heart disease risk assessment",
     description:
-      "بيحلّل المؤشرات الصحية ذات الصلة علشان يقدّر احتمالية مخاطر أمراض القلب، وبيعرضلك نتيجة واضحة وسهلة الفهم.",
+      "Analyzes relevant health indicators to estimate heart disease risk and presents an easy-to-understand result.",
     href: "/heart-assessment",
     icon: HeartPulse,
-    accent: "صحة القلب والأوعية الدموية",
+    accent: "Cardiovascular health",
   },
   {
     number: "02",
-    name: "تقييم مخاطر الإصابة بالسكري",
+    name: "Diabetes risk assessment",
     description:
-      "بيعتمد على معلوماتك الصحية ونمط حياتك لاستكشاف الأنماط المرتبطة بمخاطر السكري من النوع التاني، وبيقدّم تقديرًا توضيحيًا لمستوى الخطورة.",
+      "Uses your health and lifestyle information to explore patterns associated with type 2 diabetes risk and provides an indicative risk estimate.",
     href: "/diabetes-prediction",
     icon: Activity,
-    accent: "صحة التمثيل الغذائي",
+    accent: "Metabolic health",
   },
   {
     number: "03",
-    name: "تقييم صحة الكلى",
+    name: "Kidney health assessment",
     description:
-      "بيحلّل المؤشرات الطبية ذات الصلة علشان يستكشف أنماط ممكن تكون مرتبطة بمخاطر صحة الكلى، وبيوضّح النتيجة بطريقة سهلة.",
+      "Analyzes relevant medical indicators to explore patterns associated with kidney health risks and explains the result clearly.",
     href: "/kidney-prediction",
     icon: Droplets,
-    accent: "صحة الكلى",
+    accent: "Kidney health",
   },
   {
     number: "04",
-    name: "تحليل صور الجلد",
+    name: "Skin image analysis",
     description:
-      "بيحلّل صور الجلد اللي بترفعها لاستكشاف أنماط بصرية ممكن تكون مرتبطة بحالات جلدية، وبيقدّم معلومات تساعدك تفهم نتيجة الفحص.",
+      "Analyzes uploaded skin images to explore visual patterns potentially associated with skin conditions and helps you understand the screening result.",
     href: "/skin-checker",
     icon: ScanLine,
-    accent: "فحص الصور الطبية",
+    accent: "Medical image screening",
   },
   {
     number: "05",
-    name: "فحص الأشعة للكشف عن الكسور",
+    name: "X-ray fracture screening",
     description:
-      "بيفحص صور الأشعة اللي بترفعها بحثًا عن علامات ممكن تشير لوجود كسر، وبيقدّم نتيجة مبدئية تساعدك في فهم الصورة.",
+      "Screens uploaded X-rays for possible signs of fractures and provides a preliminary result to help you understand the image.",
     href: "/x-ray",
     icon: ImageIcon,
-    accent: "فحص صور الأشعة",
+    accent: "X-ray image screening",
   },
 ]
 
 const faqs = [
   {
-    question: "إيه الخدمات اللي بتقدمها MediCheck؟",
+    question: "What services does ShifAI offer?",
     answer:
-      "بتجمع MediCheck بين التقييمات الصحية بمساعدة الذكاء الاصطناعي، ولوحة تحكم شخصية للمريض، وأدوات للمعلومات الصحية، وتجربة طلب من الصيدلية أونلاين، وكل ده في منصة واحدة.",
+      "ShifAI combines AI-assisted health assessments, a personal patient dashboard, health information tools and online pharmacy ordering in one platform.",
   },
   {
-    question: "هل نتائج التقييمات الصحية بتُعتبر تشخيصًا؟",
+    question: "Are health assessment results a diagnosis?",
     answer:
-      "لأ. التقييمات بتقدّم نتائج ومعلومات مبدئية اعتمادًا على البيانات اللي بتدخلها، لكنها مش بتأكد وجود مرض، ومش بديل عن الطبيب، ومش بتحدد العلاج. ناقش أي مخاوف صحية أو نتائج مع متخصص رعاية صحية مؤهل.",
+      "No. Assessments provide preliminary results and information based on your inputs. They do not confirm disease, replace a doctor or determine treatment. Discuss health concerns or results with a qualified healthcare professional.",
   },
   {
-    question: "إيه اللي هلاقيه في لوحة تحكم المريض؟",
+    question: "What can I find in the patient dashboard?",
     answer:
-      "لوحة المريض بتساعدك ترتّب المعلومات الصحية المتاحة ليك، وسجل التقييمات، والسجلات الطبية، والمعلومات المتعلقة بالروشتات المرتبطة بحسابك. المحتوى اللي هيظهر بيعتمد على السجلات والخصائص المتاحة لحسابك.",
+      "The patient dashboard helps organize available health information, assessment history, medical records and prescription information associated with your account. Displayed content depends on the records and features available to your account.",
   },
   {
-    question: "إزاي أطلب من الصيدلية؟",
+    question: "How do I order from the pharmacy?",
     answer:
-      "تقدر تتصفح منتجات الصيدلية، وتشوف تفاصيل المنتجات والعروض المتاحة، وتضيف اللي محتاجه للسلة، وتعدّل الكميات، وبعدها تكمل خطوات إتمام الطلب.",
+      "Browse pharmacy products, view details and available offers, add items to your cart, adjust quantities and complete checkout.",
   },
   {
-    question: "هل أقدر أستخدم MediCheck من الموبايل؟",
+    question: "Can I use ShifAI on my phone?",
     answer:
-      "أيوه. المنصة متصممة علشان تشتغل بشكل مناسب على الموبايل والتابلت والكمبيوتر. وبعض الأدوات ممكن يكون ليها متطلبات خاصة لإدخال البيانات.",
+      "Yes. The platform is designed for phones, tablets and computers. Some tools may have specific input requirements.",
   },
 ]
 
@@ -131,14 +132,30 @@ function SectionHeading({
   )
 }
 
-export default function الخدماتPage() {
+export default function ServicesPage() {
+  const { t, language } = useLanguage()
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
+
+  useEffect(() => {
+    const syncAuth = () => setIsLoggedIn(Boolean(getToken()))
+    syncAuth()
+    window.addEventListener("storage", syncAuth)
+    window.addEventListener("focus", syncAuth)
+    return () => {
+      window.removeEventListener("storage", syncAuth)
+      window.removeEventListener("focus", syncAuth)
+    }
+  }, [])
+
+  const patientAccountHref = isLoggedIn ? "/dashboard" : "/login"
+
 
   return (
     <div
-      dir="rtl"
-      lang="ar"
+      dir={language === "ar" ? "rtl" : "ltr"}
+      lang={language}
       className="flex min-h-screen flex-col bg-white font-sans text-base leading-relaxed text-secondary antialiased"
     >
       {/* Site navigation */}
@@ -147,71 +164,64 @@ export default function الخدماتPage() {
           <div className="container flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm text-white">
               <ShieldCheck className="h-4 w-4" />
-              <span>مساعدك الصحي الرقمي</span>
+              <span>{t("Your digital health assistant")}</span>
             </div>
 
             <div className="hidden items-center gap-5 sm:flex">
-              <Link href="/login" className="text-sm text-white hover:underline">
-                بوابة المريض
+              <Link href={patientAccountHref} className="text-sm text-white hover:underline">
+                {t("Patient portal")}
               </Link>
               <Link href="/about" className="text-sm text-white hover:underline">
-                عن MediCheck
+                {t("About ShifAI")}
               </Link>
               <Link href="/contact" className="text-sm text-white hover:underline">
-                تواصل معانا
+                {t("Contact us")}
               </Link>
             </div>
           </div>
         </div>
 
         <div className="container py-4">
-          <div className="flex items-center justify-between gap-4">
-            <Link href="/" aria-label="MediCheck home">
-              <Logo />
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+            <Link href="/" aria-label={t("ShifAI home")}>
+              <Logo asLink={false} />
             </Link>
-
             <nav className="hidden items-center gap-6 lg:flex">
               <Link className="font-medium text-secondary transition-colors hover:text-primary" href="/">
-                الرئيسية
+                {t("Home")}
               </Link>
               <Link className="font-medium text-secondary transition-colors hover:text-primary" href="/health-assessments">
-                التقييمات الصحية
+                {t("Health Assessments")}
               </Link>
               <Link className="font-medium text-secondary transition-colors hover:text-primary" href="/pharmacy">
-                الصيدلية
+                {t("Pharmacy")}
               </Link>
               <Link className="font-medium text-primary" href="/services">
-                الخدمات
+                {t("Services")}
               </Link>
               <Link className="font-medium text-secondary transition-colors hover:text-primary" href="/about">
-                عن MediCheck
+                {t("About ShifAI")}
               </Link>
             </nav>
 
-            <div className="hidden items-center gap-3 md:flex">
-              <Link href="/login">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="border-primary text-primary hover:bg-primary hover:text-white"
-                >
-                  تسجيل الدخول
-                </Button>
-              </Link>
-              <Link href="/health-assessments">
-                <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
-                  استكشف التقييمات
-                  <ArrowRight className="mr-2 h-4 w-4" />
-                </Button>
-              </Link>
+            <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3">
+              <AuthStateHandler compact />
+              <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
+                    <Link href="/health-assessments" className="hidden xl:inline-flex">
+                  {t("Explore assessments")}
+                  <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
+                
+                    </Link>
+                  </Button>
             </div>
 
+            <LanguageSwitcher />
             <button
               type="button"
-              aria-label={mobileMenuOpen ? "إغلاق قائمة التنقل" : "فتح قائمة التنقل"}
+              aria-label={t(mobileMenuOpen ? "Close navigation menu" : "Open navigation menu")}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-secondary lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-secondary lg:hidden"
             >
               {mobileMenuOpen ? (
                 <X className="h-5 w-5" />
@@ -224,12 +234,12 @@ export default function الخدماتPage() {
           {mobileMenuOpen && (
             <nav className="grid gap-1 border-t border-gray-100 pt-3 lg:hidden">
               {[
-                ["الرئيسية", "/"],
-                ["التقييمات الصحية", "/health-assessments"],
-                ["الصيدلية", "/pharmacy"],
-                ["الخدمات", "/services"],
-                ["عن MediCheck", "/about"],
-                ["بوابة المريض", "/login"],
+                ["Home", "/"],
+                ["Health Assessments", "/health-assessments"],
+                ["Pharmacy", "/pharmacy"],
+                ["Services", "/services"],
+                ["About ShifAI", "/about"],
+                ["Patient portal", patientAccountHref],
               ].map(([label, href]) => (
                 <Link
                   key={href}
@@ -237,7 +247,7 @@ export default function الخدماتPage() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="rounded-lg px-3 py-2.5 text-sm font-medium text-secondary hover:bg-muted hover:text-primary"
                 >
-                  {label}
+                  {t(label)}
                 </Link>
               ))}
             </nav>
@@ -252,41 +262,41 @@ export default function الخدماتPage() {
             <div className="mx-auto max-w-4xl text-center">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white">
                 <HeartPulse className="h-4 w-4 text-primary" />
-                رعايتك الصحية الرقمية في مكان واحد
+                {t("Your digital healthcare in one place")}
               </div>
 
               <h1 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-                صحتك تستحق رعاية أذكى وأسهل.
+                {t("Your health deserves smarter, simpler care.")}
               </h1>
 
               <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-gray-300 sm:text-lg">
-                مع MediCheck، تقدر تستكشف تقييمات صحية بمساعدة الذكاء الاصطناعي،
-                وتتابع معلوماتك الطبية من خلال حسابك الشخصي، وتستفيد من خدمات
-                الصيدلية والأدوات الصحية الرقمية في مكان واحد.
+                {t("With ShifAI, explore AI-assisted health assessments, manage medical information through your personal account and access pharmacy services and digital health tools in one place.")}
               </p>
 
               <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-                <Link href="/health-assessments">
-                  <Button size="lg" className="w-full bg-primary text-white hover:bg-primary/90 sm:w-auto">
-                    استكشف التقييمات الصحية
-                    <ArrowRight className="mr-2 h-5 w-5" />
+                <Button asChild size="lg" className="w-full bg-primary text-white hover:bg-primary/90 sm:w-auto">
+                    <Link href="/health-assessments">
+                    {t("Explore health assessments")}
+                    <ArrowRight className="ms-2 h-5 w-5 rtl:rotate-180" />
+                  
+                    </Link>
                   </Button>
-                </Link>
 
-                <Link href="/login">
-                  <Button
+                <Button asChild
                     size="lg"
                     variant="outline"
                     className="w-full border-white/40 bg-transparent text-white hover:bg-white hover:text-secondary sm:w-auto"
                   >
-                    افتح حساب المريض
-                    <UserRound className="mr-2 h-5 w-5" />
+                    <Link href={patientAccountHref}>
+                    {t("Open patient account")}
+                    <UserRound className="ms-2 h-5 w-5 rtl:rotate-180" />
+                  
+                    </Link>
                   </Button>
-                </Link>
               </div>
 
               <p className="mt-6 text-sm text-gray-400">
-                معلومات صحية وأدوات رقمية تساعدك تكون أكثر وعيًا بصحتك.
+                {t("Health information and digital tools to help you better understand your health.")}
               </p>
             </div>
           </div>
@@ -302,26 +312,26 @@ export default function الخدماتPage() {
               {
                 icon: HeartPulse,
                 value: "5",
-                title: "تقييمات صحية",
-                text: "للتعرّف على مؤشرات صحية مختلفة",
+                title: "Health assessments",
+                text: "Explore different health indicators",
               },
               {
                 icon: UserRound,
                 value: "1",
-                title: "لوحة تحكم المريض",
-                text: "مساحة واحدة لمعلوماتك الصحية",
+                title: "Patient dashboard",
+                text: "One place for your health information",
               },
               {
                 icon: Pill,
-                value: "أونلاين",
-                title: "الصيدلية",
-                text: "تصفّح المنتجات وإدارة طلباتك",
+                value: "Online",
+                title: "Pharmacy",
+                text: "Browse products and manage orders",
               },
               {
                 icon: MessageCircle,
-                value: "متاحة",
-                title: "أدوات صحية",
-                text: "معلومات وإرشادات تفاعلية",
+                value: "Available",
+                title: "Health tools",
+                text: "Interactive information and guidance",
               },
             ].map((item) => (
               <div
@@ -333,11 +343,11 @@ export default function الخدماتPage() {
                     <item.icon className="h-5 w-5" />
                   </div>
                   <span className="text-2xl font-black text-primary">
-                    {item.value}
+                    {t(item.value)}
                   </span>
                 </div>
-                <h3 className="mt-4 font-bold text-secondary">{item.title}</h3>
-                <p className="mt-1 text-sm leading-6 text-gray-500">{item.text}</p>
+                <h3 className="mt-4 font-bold text-secondary">{t(item.title)}</h3>
+                <p className="mt-1 text-sm leading-6 text-gray-500">{t(item.text)}</p>
               </div>
             ))}
           </div>
@@ -347,9 +357,9 @@ export default function الخدماتPage() {
         <section className="bg-white py-14 md:py-20">
           <div className="container">
             <SectionHeading
-              eyebrow="التقييمات الصحية"
-              title="خليك أقرب لفهم مؤشرات صحتك."
-              description="اختار التقييم المناسب ليك من مجموعة أدوات بتساعدك تستكشف مؤشرات مرتبطة بصحة القلب والسكري والكلى والجلد، وكمان تحليل صور الأشعة."
+              eyebrow={t("Health Assessments")}
+              title={t("Get closer to understanding your health indicators.")}
+              description={t("Choose an assessment from tools that help explore heart, diabetes, kidney and skin health indicators, as well as X-ray images.")}
             />
 
             <div className="grid gap-5 md:grid-cols-2 lg:gap-6 xl:grid-cols-3">
@@ -371,21 +381,21 @@ export default function الخدماتPage() {
                     </div>
 
                     <p className="mt-6 text-xs font-bold uppercase tracking-wider text-primary">
-                      {assessment.accent}
+                      {t(assessment.accent)}
                     </p>
                     <h3 className="mt-3 text-lg font-bold leading-snug text-secondary sm:text-xl">
-                      {assessment.name}
+                      {t(assessment.name)}
                     </h3>
                     <p className="mt-4 flex-1 leading-7 text-gray-600">
-                      {assessment.description}
+                      {t(assessment.description)}
                     </p>
 
                     <Link
                       href={assessment.href}
                       className="mt-7 inline-flex min-h-11 items-center font-semibold text-base text-primary transition group-hover:gap-3"
                     >
-                      ابدأ التقييم
-                      <ArrowRight className="mr-2 h-4 w-4" />
+                      {t("Start assessment")}
+                      <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
                     </Link>
                   </article>
                 )
@@ -393,20 +403,20 @@ export default function الخدماتPage() {
             </div>
 
             <div className="mt-9 text-center">
-              <Link href="/health-assessments">
-                <Button
+              <Button asChild
                   variant="outline"
                   className="border-primary text-primary hover:bg-primary hover:text-white"
                 >
-                  عرض كل التقييمات الصحية
-                  <ArrowRight className="mr-2 h-4 w-4" />
-                </Button>
-              </Link>
+                    <Link href="/health-assessments">
+                  {t("View all health assessments")}
+                  <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
+                
+                    </Link>
+                  </Button>
             </div>
 
             <p className="mt-8 text-center text-sm leading-8 text-gray-500">
-              نتائج التقييمات بتقدّم معلومات مبدئية للفحص والاسترشاد بناءً على
-              البيانات اللي بتدخلها، لكنها مش تشخيصًا طبيًا أو بديلًا عن استشارة الطبيب.
+              {t("Assessment results provide preliminary screening information based on your inputs, not a medical diagnosis or a substitute for medical consultation.")}
             </p>
           </div>
         </section>
@@ -416,40 +426,38 @@ export default function الخدماتPage() {
           <div className="container grid items-center gap-9 lg:grid-cols-2 lg:gap-12">
             <div>
               <p className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-primary">
-                لوحة التحكم الصحية الشخصية
+                {t("Personal health dashboard")}
               </p>
 
               <h2 className="text-2xl font-bold leading-tight tracking-tight text-secondary sm:text-3xl lg:text-4xl">
-                كل معلوماتك الطبية مترتبة في مساحة شخصية واحدة.
+                {t("All your medical information organized in one personal space.")}
               </h2>
 
               <p className="mt-5 leading-8 text-gray-600">
-                لوحة تحكم المريض بتجمع المعلومات الصحية المرتبطة بحسابك في مكان
-                واحد. تقدر تراجع بياناتك الطبية المتاحة، وترجع لنتائج التقييمات
-                السابقة، وتوصل بسهولة للمعلومات والسجلات المتعلقة بالروشتات.
+                {t("The patient dashboard brings account-related health information together. Review available medical data, previous assessment results and prescription-related information and records.")}
               </p>
 
               <div className="mt-7 space-y-4">
                 {[
                   {
                     icon: ClipboardList,
-                    title: "سجل التقييمات",
-                    text: "راجع التقييمات اللي أجريتها والنتائج اللي اتحفظت قبل كده.",
+                    title: "Assessment history",
+                    text: "Review your previous assessments and saved results.",
                   },
                   {
                     icon: FileHeart,
-                    title: "السجلات الطبية",
-                    text: "احتفظ بمعلوماتك الصحية ومستنداتك الطبية المرتبطة بحسابك.",
+                    title: "Medical records",
+                    text: "Keep health information and medical documents associated with your account.",
                   },
                   {
                     icon: Pill,
-                    title: "الروشتات الطبية",
-                    text: "وصّل للمعلومات المتعلقة بالروشتات والمتاحة في حسابك.",
+                    title: "Medical prescriptions",
+                    text: "Access prescription information available in your account.",
                   },
                   {
                     icon: Activity,
-                    title: "ملفك الصحي الشخصي",
-                    text: "اجمع بياناتك الصحية المهمة في مكان واحد مع استخدامك لـ MediCheck.",
+                    title: "Your personal health profile",
+                    text: "Bring important health data together as you use ShifAI.",
                   },
                 ].map((item) => (
                   <div key={item.title} className="flex gap-3">
@@ -457,31 +465,32 @@ export default function الخدماتPage() {
                       <item.icon className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-secondary">{item.title}</h3>
+                      <h3 className="font-bold text-secondary">{t(item.title)}</h3>
                       <p className="mt-1 text-base leading-8 text-gray-600">
-                        {item.text}
+                        {t(item.text)}
                       </p>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <Link href="/login" className="mt-8 inline-flex">
-                <Button className="bg-primary text-white hover:bg-primary/90">
-                  الدخول إلى حساب المريض
-                  <ArrowRight className="mr-2 h-4 w-4" />
-                </Button>
-              </Link>
+              <Button asChild className="bg-primary text-white hover:bg-primary/90">
+                    <Link href={patientAccountHref} className="mt-8 inline-flex">
+                  {t("Access patient account")}
+                  <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
+                
+                    </Link>
+                  </Button>
             </div>
 
             <div className="rounded-3xl border border-gray-200 bg-white p-5 shadow-xl sm:p-7">
               <div className="flex items-center justify-between border-b border-gray-100 pb-5">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                    معاينة بوابة المريض
+                    {t("Patient portal preview")}
                   </p>
                   <h3 className="mt-1 text-xl font-bold text-secondary">
-                    مساحتك الصحية
+                    {t("Your health space")}
                   </h3>
                 </div>
                 <div className="rounded-2xl bg-primary/10 p-3 text-primary">
@@ -493,29 +502,29 @@ export default function الخدماتPage() {
                 {[
                   {
                     icon: ClipboardList,
-                    title: "التقييمات",
-                    subtitle: "سجل الفحوصات",
+                    title: "Assessments",
+                    subtitle: "Screening history",
                   },
                   {
                     icon: FileHeart,
-                    title: "السجلات الطبية",
-                    subtitle: "المستندات الصحية",
+                    title: "Medical records",
+                    subtitle: "Health documents",
                   },
                   {
                     icon: Pill,
-                    title: "الروشتات الطبية",
-                    subtitle: "تفاصيل الروشتات",
+                    title: "Medical prescriptions",
+                    subtitle: "Prescription details",
                   },
                   {
                     icon: Activity,
-                    title: "الملف الصحي",
-                    subtitle: "بياناتك الصحية",
+                    title: "Health profile",
+                    subtitle: "Your health data",
                   },
                 ].map((item) => (
                   <div key={item.title} className="rounded-2xl bg-gray-50 p-4">
                     <item.icon className="h-5 w-5 text-primary" />
-                    <p className="mt-3 font-bold text-secondary">{item.title}</p>
-                    <p className="mt-1 text-sm text-gray-500">{item.subtitle}</p>
+                    <p className="mt-3 font-bold text-secondary">{t(item.title)}</p>
+                    <p className="mt-1 text-sm text-gray-500">{t(item.subtitle)}</p>
                   </div>
                 ))}
               </div>
@@ -525,18 +534,17 @@ export default function الخدماتPage() {
                   <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                   <div>
                     <p className="text-sm font-bold text-secondary">
-                      الدخول إلى حسابك الشخصي
+                      {t("Access your personal account")}
                     </p>
                     <p className="mt-1 text-base leading-8 text-gray-600">
-                      سجّل دخولك علشان تشوف المعلومات والسجلات المتاحة لحسابك،
-                      واحرص على الحفاظ على سرية بيانات تسجيل الدخول.
+                      {t("Sign in to view information and records available to your account, and keep your login credentials confidential.")}
                     </p>
                   </div>
                 </div>
               </div>
 
               <p className="mt-4 text-center text-sm text-gray-400">
-                عرض توضيحي لشكل لوحة التحكم
+                {t("Illustrative dashboard preview")}
               </p>
             </div>
           </div>
@@ -546,9 +554,9 @@ export default function الخدماتPage() {
         <section className="bg-white py-14 md:py-20">
           <div className="container">
             <SectionHeading
-              eyebrow="صيدلية MediCheck أونلاين"
-              title="من تصفّح المنتجات لحد إتمام الطلب... بخطوات أوضح."
-              description="اكتشف منتجات الصيدلية، وقارن بين العروض المتاحة، ونظّم اختياراتك من خلال سلة مشتريات وخطوات واضحة لإتمام الطلب."
+              eyebrow={t("ShifAI online pharmacy")}
+              title={t("From browsing products to checkout, with clearer steps.")}
+              description={t("Discover pharmacy products, compare available offers and organize your choices with a shopping cart and clear checkout steps.")}
             />
 
             <div className="grid items-stretch gap-8 lg:grid-cols-[1.05fr_0.95fr]">
@@ -556,10 +564,10 @@ export default function الخدماتPage() {
                 <div className="flex items-center justify-between border-b border-white/15 pb-5">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                      خطوات الطلب من الصيدلية
+                      {t("Pharmacy ordering steps")}
                     </p>
                     <h3 className="mt-1 text-2xl font-bold">
-                      من قائمة المنتجات لإتمام الطلب
+                      {t("From product listings to checkout")}
                     </h3>
                   </div>
                   <div className="rounded-2xl bg-primary p-3">
@@ -571,23 +579,23 @@ export default function الخدماتPage() {
                   {[
                     {
                       number: "01",
-                      title: "تصفّح منتجات الصيدلية",
-                      text: "اتفرّج على المنتجات المتاحة واقرأ تفاصيلها.",
+                      title: "Browse pharmacy products",
+                      text: "Explore available products and read their details.",
                     },
                     {
                       number: "02",
-                      title: "راجع عروض الصيدلية",
-                      text: "شوف العروض المتاحة واختار المنتجات المناسبة لاحتياجاتك.",
+                      title: "Review pharmacy offers",
+                      text: "View available offers and choose products suited to your needs.",
                     },
                     {
                       number: "03",
-                      title: "جهّز سلة مشترياتك",
-                      text: "ضيف المنتجات، وعدّل الكميات، وراجع اختياراتك.",
+                      title: "Prepare your shopping cart",
+                      text: "Add products, adjust quantities and review your choices.",
                     },
                     {
                       number: "04",
-                      title: "كمّل إتمام الطلب",
-                      text: "اتأكد من تفاصيل السلة وكمل خطوات الطلب.",
+                      title: "Complete checkout",
+                      text: "Confirm cart details and complete the ordering steps.",
                     },
                   ].map((step) => (
                     <div
@@ -598,9 +606,9 @@ export default function الخدماتPage() {
                         {step.number}
                       </span>
                       <div>
-                        <p className="font-bold">{step.title}</p>
+                        <p className="font-bold">{t(step.title)}</p>
                         <p className="mt-1 text-base leading-7 text-gray-300">
-                          {step.text}
+                          {t(step.text)}
                         </p>
                       </div>
                     </div>
@@ -614,38 +622,37 @@ export default function الخدماتPage() {
                 </div>
 
                 <h3 className="text-xl font-bold leading-snug text-secondary sm:text-2xl">
-                  تجربة تسوّق سهلة ومتصلة برحلتك الصحية.
+                  {t("A simple shopping experience connected to your health journey.")}
                 </h3>
 
                 <p className="mt-4 leading-8 text-gray-600">
-                  قسم الصيدلية بيوفّرلك مساحة مخصصة لاكتشاف المنتجات وإدارة
-                  الطلبات. وسلة المشتريات بتجمع المنتجات والكميات اللي اخترتها
-                  علشان تراجعها قبل ما تكمل إتمام الطلب.
+                  {t("The pharmacy section provides a dedicated space to discover products and manage orders. Your cart collects selected products and quantities for review before checkout.")}
                 </p>
 
                 <div className="mt-7 space-y-3">
                   {[
-                    "تصفّح منظم للمنتجات",
-                    "تفاصيل الصيدليات وعروض المنتجات",
-                    "سلة مشتريات مع إمكانية تعديل الكميات",
-                    "خطوات إتمام الطلب",
+                    "Organized product browsing",
+                    "Pharmacy details and product offers",
+                    "Shopping cart with adjustable quantities",
+                    "Checkout steps",
                   ].map((feature) => (
                     <div
                       key={feature}
                       className="flex items-center gap-3 text-sm font-medium text-gray-700"
                     >
                       <CheckCircle className="h-5 w-5 shrink-0 text-primary" />
-                      {feature}
+                      {t(feature)}
                     </div>
                   ))}
                 </div>
 
-                <Link href="/pharmacy" className="mt-8 inline-flex">
-                  <Button className="bg-primary text-white hover:bg-primary/90">
-                    زيارة الصيدلية أونلاين
-                    <ArrowRight className="mr-2 h-4 w-4" />
+                <Button asChild className="bg-primary text-white hover:bg-primary/90">
+                    <Link href="/pharmacy" className="mt-8 inline-flex">
+                    {t("Visit the online pharmacy")}
+                    <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
+                  
+                    </Link>
                   </Button>
-                </Link>
               </div>
             </div>
           </div>
@@ -655,33 +662,33 @@ export default function الخدماتPage() {
         <section className="bg-muted py-14 md:py-20">
           <div className="container">
             <SectionHeading
-              eyebrow="خدمات صحية إضافية"
-              title="معلومات وأدوات تساعدك في رحلتك الصحية."
-              description="بجانب التقييمات الصحية، بتجمع MediCheck أدوات تساعدك تستكشف المعلومات الصحية، وتفهم الأعراض، وتوصل لمحتوى توعوي موثوق."
+              eyebrow={t("Additional health services")}
+              title={t("Information and tools to support your health journey.")}
+              description={t("Alongside health assessments, ShifAI brings together tools to explore health information, understand symptoms and access reliable educational content.")}
             />
 
             <div className="grid gap-5 md:grid-cols-3 lg:gap-6">
               {[
                 {
                   icon: MessageCircle,
-                  title: "المحادثة الصحية",
-                  text: "اسأل عن الموضوعات الصحية واستكشف معلومات عامة من خلال محادثة تفاعلية.",
+                  title: "Health chat",
+                  text: "Ask about health topics and explore general information through an interactive conversation.",
                   href: "/health-chat",
-                  link: "ابدأ محادثة",
+                  link: "Start a conversation",
                 },
                 {
                   icon: Stethoscope,
-                  title: "فاحص الأعراض",
-                  text: "اوصف الأعراض اللي عندك واستكشف معلومات عامة وتفسيرات محتملة تساعدك تفكر في الخطوة التالية.",
+                  title: "Symptom checker",
+                  text: "Describe your symptoms and explore general information and possible explanations to consider your next step.",
                   href: "/symptom-checker",
-                  link: "افحص الأعراض",
+                  link: "Check symptoms",
                 },
                 {
                   icon: BookOpen,
-                  title: "المكتبة الصحية",
-                  text: "استكشف محتوى التوعية الصحية واتعرّف أكتر على الحالات الطبية والصحة العامة وطرق الوقاية.",
+                  title: "Health library",
+                  text: "Explore health education content and learn about medical conditions, general health and prevention.",
                   href: "/health-library",
-                  link: "استكشف المكتبة",
+                  link: "Explore the library",
                 },
               ].map((service) => (
                 <article
@@ -693,19 +700,19 @@ export default function الخدماتPage() {
                   </div>
 
                   <h3 className="mt-5 text-xl font-bold text-secondary">
-                    {service.title}
+                    {t(service.title)}
                   </h3>
 
                   <p className="mt-3 min-h-[84px] leading-7 text-gray-600">
-                    {service.text}
+                    {t(service.text)}
                   </p>
 
                   <Link
                     href={service.href}
                     className="mt-6 inline-flex min-h-11 items-center font-semibold text-base text-primary"
                   >
-                    {service.link}
-                    <ArrowRight className="mr-2 h-4 w-4" />
+                    {t(service.link)}
+                    <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
                   </Link>
                 </article>
               ))}
@@ -717,9 +724,9 @@ export default function الخدماتPage() {
         <section className="bg-white py-14 md:py-20">
           <div className="container">
             <SectionHeading
-              eyebrow="رحلتك مع MediCheck"
-              title="ابدأ بخطوات بسيطة."
-              description="استخدم خدمات المنصة بالطريقة اللي تناسب احتياجاتك، وانتقل بسهولة بين التقييمات الصحية وحسابك الشخصي وخدمات الصيدلية."
+              eyebrow={t("Your journey with ShifAI")}
+              title={t("Start with simple steps.")}
+              description={t("Use platform services according to your needs and move easily between assessments, your personal account and pharmacy services.")}
             />
 
             <div className="grid gap-5 md:grid-cols-3 lg:gap-6">
@@ -727,20 +734,20 @@ export default function الخدماتPage() {
                 {
                   number: "01",
                   icon: Brain,
-                  title: "استكشف الأدوات الصحية",
-                  text: "اختار التقييم أو الخدمة الصحية المناسبة، واتبع التعليمات لإدخال البيانات المطلوبة.",
+                  title: "Explore health tools",
+                  text: "Choose a suitable assessment or health service and follow the instructions to enter the required data.",
                 },
                 {
                   number: "02",
                   icon: UserRound,
-                  title: "راجع مساحتك الصحية",
-                  text: "سجّل دخولك علشان توصل للمعلومات الصحية والتقييمات والسجلات المتاحة لحسابك.",
+                  title: "Review your health space",
+                  text: "Sign in to access health information, assessments and records available to your account.",
                 },
                 {
                   number: "03",
                   icon: ShoppingBag,
-                  title: "استخدم خدمات الصيدلية",
-                  text: "تصفّح المنتجات، ونظّم سلة مشترياتك، وكمل خطوات إتمام الطلب من الصيدلية.",
+                  title: "Use pharmacy services",
+                  text: "Browse products, organize your cart and complete pharmacy checkout.",
                 },
               ].map((step) => (
                 <div
@@ -757,9 +764,9 @@ export default function الخدماتPage() {
                   </div>
 
                   <h3 className="mt-5 text-lg font-bold leading-snug text-secondary sm:text-xl">
-                    {step.title}
+                    {t(step.title)}
                   </h3>
-                  <p className="mt-3 leading-7 text-gray-600">{step.text}</p>
+                  <p className="mt-3 leading-7 text-gray-600">{t(step.text)}</p>
                 </div>
               ))}
             </div>
@@ -771,30 +778,24 @@ export default function الخدماتPage() {
           <div className="container grid gap-9 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
             <div>
               <p className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-primary">
-                الثقة والشفافية
+                {t("Trust and transparency")}
               </p>
 
               <h2 className="text-2xl font-bold leading-tight tracking-tight text-secondary sm:text-3xl lg:text-4xl">
-                تكنولوجيا تساعدك تفهم... مش بديل عن طبيبك.
+                {t("Technology to help you understand, not replace your doctor.")}
               </h2>
 
               <p className="mt-5 leading-8 text-gray-600">
-                اتصممت MediCheck علشان تسهّل عليك الوصول للمعلومات والخدمات
-                الصحية الرقمية. نتائج التقييمات ممكن تساعدك تكون على دراية
-                أكتر، لكن التشخيص وقرارات العلاج لازم تكون بمشاركة متخصصين
-                مؤهلين في الرعاية الصحية.
+                {t("ShifAI is designed to make digital health information and services easier to access. Assessment results can support awareness, but diagnosis and treatment decisions must involve qualified healthcare professionals.")}
               </p>
 
               <div className="mt-7 rounded-2xl border border-primary/20 bg-white p-5">
                 <div className="flex gap-3">
                   <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
                   <div>
-                    <h3 className="font-bold text-secondary">تنويه طبي مهم</h3>
+                    <h3 className="font-bold text-secondary">{t("Important medical notice")}</h3>
                     <p className="mt-2 text-base leading-8 text-gray-600">
-                      MediCheck مش بتقدم خدمات طوارئ، ومش بديل عن الاستشارة
-                      الطبية المتخصصة أو التشخيص أو العلاج. ما تأجلش طلب الرعاية
-                      الطبية اعتمادًا على نتيجة صادرة عن الذكاء الاصطناعي. لو
-                      عندك أعراض شديدة أو طارئة، اطلب الرعاية الطبية فورًا.
+                      {t("ShifAI is not an emergency service and does not replace professional medical advice, diagnosis or treatment. Do not delay medical care based on an AI result. For severe or urgent symptoms, seek immediate medical care.")}
                     </p>
                   </div>
                 </div>
@@ -803,7 +804,7 @@ export default function الخدماتPage() {
 
             <div>
               <h2 className="mb-5 text-2xl font-bold text-secondary">
-                الأسئلة الشائعة
+                {t("Frequently asked questions")}
               </h2>
 
               <div className="space-y-3">
@@ -820,9 +821,9 @@ export default function الخدماتPage() {
                           current === index ? null : index
                         )
                       }
-                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-right font-semibold text-secondary transition hover:bg-gray-50"
+                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start font-semibold text-secondary transition hover:bg-gray-50"
                     >
-                      <span>{faq.question}</span>
+                      <span>{t(faq.question)}</span>
                       <ChevronDown
                         className={`h-5 w-5 shrink-0 text-primary transition-transform ${openFaq === index ? "rotate-180" : ""
                           }`}
@@ -831,7 +832,7 @@ export default function الخدماتPage() {
 
                     {openFaq === index && (
                       <div className="border-t border-gray-100 px-5 py-4 text-base leading-8 text-gray-600">
-                        {faq.answer}
+                        {t(faq.answer)}
                       </div>
                     )}
                   </div>
@@ -850,35 +851,36 @@ export default function الخدماتPage() {
               </div>
 
               <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                رحلتك الصحية بتبدأ من هنا.
+                {t("Your health journey starts here.")}
               </h2>
 
               <p className="mx-auto mt-5 max-w-2xl leading-8 text-gray-300">
-                استكشف التقييمات الصحية، ونظّم معلوماتك الطبية، واستفد من الأدوات
-                الرقمية وخدمات الصيدلية من خلال MediCheck.
+                {t("Explore health assessments, organize medical information and use digital tools and pharmacy services through ShifAI.")}
               </p>
 
               <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                <Link href="/health-assessments">
-                  <Button
+                <Button asChild
                     size="lg"
                     className="w-full bg-primary text-white hover:bg-primary/90 sm:w-auto"
                   >
-                    استكشف التقييمات الصحية
-                    <ArrowRight className="mr-2 h-5 w-5" />
+                    <Link href="/health-assessments">
+                    {t("Explore health assessments")}
+                    <ArrowRight className="ms-2 h-5 w-5 rtl:rotate-180" />
+                  
+                    </Link>
                   </Button>
-                </Link>
 
-                <Link href="/login">
-                  <Button
+                <Button asChild
                     size="lg"
                     variant="outline"
                     className="w-full border-white/40 bg-transparent text-white hover:bg-white hover:text-secondary sm:w-auto"
                   >
-                    افتح بوابة المريض
-                    <UserRound className="mr-2 h-5 w-5" />
+                    <Link href={patientAccountHref}>
+                    {t("Open patient portal")}
+                    <UserRound className="ms-2 h-5 w-5 rtl:rotate-180" />
+                  
+                    </Link>
                   </Button>
-                </Link>
               </div>
             </div>
           </div>
@@ -893,129 +895,125 @@ export default function الخدماتPage() {
               <Logo />
 
               <p className="max-w-xs text-base leading-8 text-gray-300">
-                MediCheck بتجمع التقييمات الصحية ومعلوماتك الطبية الشخصية
-                وخدمات الصيدلية والأدوات الرقمية في تجربة صحية واحدة.
+                {t("ShifAI brings health assessments, personal medical information, pharmacy services and digital tools into one healthcare experience.")}
               </p>
 
               <div className="flex flex-wrap gap-4 text-sm">
                 <Link href="/about" className="text-gray-300 hover:text-primary">
-                  عن MediCheck
+                  {t("About ShifAI")}
                 </Link>
                 <Link href="/contact" className="text-gray-300 hover:text-primary">
-                  تواصل معانا
+                  {t("Contact us")}
                 </Link>
               </div>
             </div>
 
             <div>
-              <h3 className="mb-4 font-bold">التقييمات الصحية</h3>
+              <h3 className="mb-4 font-bold">{t("Health Assessments")}</h3>
               <ul className="space-y-3 text-base text-gray-300">
                 <li>
                   <Link href="/heart-assessment" className="hover:text-primary">
-                    مخاطر أمراض القلب
+                    {t("Heart disease risk")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/diabetes-prediction" className="hover:text-primary">
-                    مخاطر الإصابة بالسكري
+                    {t("Diabetes risk")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/kidney-prediction" className="hover:text-primary">
-                    صحة الكلى
+                    {t("Kidney health")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/skin-checker" className="hover:text-primary">
-                    تحليل صور الجلد
+                    {t("Skin image analysis")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/x-ray" className="hover:text-primary">
-                    فحص الأشعة للكشف عن الكسور
+                    {t("X-ray fracture screening")}
                   </Link>
                 </li>
               </ul>
             </div>
 
             <div>
-              <h3 className="mb-4 font-bold">المنصة</h3>
+              <h3 className="mb-4 font-bold">{t("Platform")}</h3>
               <ul className="space-y-3 text-base text-gray-300">
                 <li>
                   <Link href="/health-assessments" className="hover:text-primary">
-                    كل التقييمات الصحية
+                    {t("All health assessments")}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/login" className="hover:text-primary">
-                    بوابة المريض
+                  <Link href={patientAccountHref} className="hover:text-primary">
+                    {t("Patient portal")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/pharmacy" className="hover:text-primary">
-                    الصيدلية أونلاين
+                    {t("Online pharmacy")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/health-chat" className="hover:text-primary">
-                    المحادثة الصحية
+                    {t("Health chat")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/symptom-checker" className="hover:text-primary">
-                    فاحص الأعراض
+                    {t("Symptom checker")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/health-library" className="hover:text-primary">
-                    المكتبة الصحية
+                    {t("Health library")}
                   </Link>
                 </li>
               </ul>
             </div>
 
             <div>
-              <h3 className="mb-4 font-bold">معلومات مهمة</h3>
+              <h3 className="mb-4 font-bold">{t("Important information")}</h3>
 
               <p className="text-base leading-8 text-gray-300">
-                المعلومات الناتجة عن التقييمات الصحية مش بديل عن الاستشارة
-                الطبية المتخصصة أو التشخيص أو العلاج. استشر دائمًا متخصص رعاية
-                صحية مؤهل بخصوص أي مخاوف طبية.
+                {t("Health assessment information does not replace professional medical advice, diagnosis or treatment. Always consult a qualified healthcare professional about medical concerns.")}
               </p>
 
               <ul className="mt-4 space-y-3 text-sm text-gray-300">
                 <li>
                   <Link href="/terms" className="hover:text-primary">
-                    شروط الاستخدام
+                    {t("Terms of use")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/privacy" className="hover:text-primary">
-                    سياسة الخصوصية
+                    {t("Privacy policy")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/disclaimer" className="hover:text-primary">
-                    التنويه الطبي
+                    {t("Medical disclaimer")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/accessibility" className="hover:text-primary">
-                    إمكانية الوصول
+                    {t("Accessibility")}
                   </Link>
                 </li>
               </ul>
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-gray-700 pt-7 text-center md:flex-row md:text-right">
+          <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-gray-700 pt-7 text-center md:flex-row md:text-start">
             <p className="text-sm text-gray-400">
-              © 2026 MediCheck. جميع الحقوق محفوظة.
+              {t("© 2026 ShifAI. All rights reserved.")}
             </p>
 
             <p className="max-w-2xl text-sm leading-7 text-gray-400">
-              MediCheck منصة للمعلومات والفحص الصحي. مش بتقدم خدمات طوارئ،
-              ومش بديل عن التقييم الطبي بواسطة متخصص مرخّص.
+              {t("ShifAI is a health information and screening platform. It does not provide emergency services or replace assessment by a licensed medical professional.")}
             </p>
           </div>
         </div>
