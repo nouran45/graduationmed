@@ -25,6 +25,7 @@ import {
     type PlatformRole,
     type StaffAssignment,
 } from "@/lib/admin-api"
+import { useLanguage } from "@/lib/i18n"
 
 type AccountType = "patient" | "admin" | "staff"
 
@@ -61,6 +62,7 @@ export function CreateUserDialog({
     pharmacies: AdminPharmacy[]
     onCreated: () => void
 }) {
+    const { t } = useLanguage()
     const [firstName, setFirstName] = useState("")
     const [lastName, setLastName] = useState("")
     const [email, setEmail] = useState("")
@@ -106,47 +108,47 @@ export function CreateUserDialog({
         <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o) }}>
             <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Add New User</DialogTitle>
-                    <DialogDescription>Create a new user account and assign role permissions</DialogDescription>
+                    <DialogTitle>{t("Add New User")}</DialogTitle>
+                    <DialogDescription>{t("Create a new user account and assign role permissions")}</DialogDescription>
                 </DialogHeader>
 
                 <form onSubmit={submit} className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
-                            <Label htmlFor="nu-first">First name</Label>
+                            <Label htmlFor="nu-first">{t("First name")}</Label>
                             <Input id="nu-first" required maxLength={80} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor="nu-last">Last name</Label>
+                            <Label htmlFor="nu-last">{t("Last name")}</Label>
                             <Input id="nu-last" required maxLength={80} value={lastName} onChange={(e) => setLastName(e.target.value)} />
                         </div>
                     </div>
                     <div className="space-y-1">
-                        <Label htmlFor="nu-email">Email</Label>
+                        <Label htmlFor="nu-email">{t("Email")}</Label>
                         <Input id="nu-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
                     </div>
                     <div className="space-y-1">
-                        <Label htmlFor="nu-pass">Temporary password</Label>
+                        <Label htmlFor="nu-pass">{t("Temporary password")}</Label>
                         <Input id="nu-pass" type="password" required minLength={10} maxLength={256} autoComplete="new-password"
                             value={password} onChange={(e) => setPassword(e.target.value)} />
                         <p className="text-xs text-gray-500">
-                            At least 10 characters, not a common password. Give it to the user privately and ask them to change it.
+                            {t("At least 10 characters, not a common password. Give it to the user privately and ask them to change it.")}
                         </p>
                     </div>
 
                     <div className="space-y-1">
-                        <Label>Account type</Label>
+                        <Label>{t("Account type")}</Label>
                         <Select value={type} onValueChange={(v) => setType(v as AccountType)}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="patient">Patient</SelectItem>
-                                <SelectItem value="staff">Pharmacy staff (owner / pharmacist / inventory)</SelectItem>
-                                <SelectItem value="admin">Administrator</SelectItem>
+                                <SelectItem value="patient">{t("Patient")}</SelectItem>
+                                <SelectItem value="staff">{t("Pharmacy staff (owner / pharmacist / inventory)")}</SelectItem>
+                                <SelectItem value="admin">{t("Administrator")}</SelectItem>
                             </SelectContent>
                         </Select>
                         {type === "admin" && (
                             <p className="text-xs text-amber-700">
-                                Administrators have full access to the platform and cannot also be pharmacy staff.
+                                {t("Administrators have full access to the platform and cannot also be pharmacy staff.")}
                             </p>
                         )}
                     </div>
@@ -156,8 +158,8 @@ export function CreateUserDialog({
                     {error && <p role="alert" className="rounded-md bg-red-50 p-2 text-sm text-red-700">{error}</p>}
 
                     <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                        <Button type="submit" disabled={busy}>{busy ? "Creating..." : "Create account"}</Button>
+                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
+                        <Button type="submit" disabled={busy}>{busy ? t("Creating...") : t("Create account")}</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -186,6 +188,7 @@ export function ManageAccessDialog({
     pharmacies: AdminPharmacy[]
     onChanged: () => void
 }) {
+    const { t } = useLanguage()
     const [role, setRole] = useState<PlatformRole>("patient")
     const [staff, setStaff] = useState<StaffAssignment>(EMPTY_STAFF)
     const [error, setError] = useState<string | null>(null)
@@ -221,18 +224,18 @@ export function ManageAccessDialog({
         <Dialog open={user !== null} onOpenChange={(o) => { if (!o) setLoadedFor(null); onOpenChange(o) }}>
             <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Manage access</DialogTitle>
+                    <DialogTitle>{t("Manage access")}</DialogTitle>
                     <DialogDescription>{user.name} · {user.email}</DialogDescription>
                 </DialogHeader>
 
                 <section className="space-y-2">
-                    <h4 className="text-sm font-semibold">Platform role</h4>
+                    <h4 className="text-sm font-semibold">{t("Platform role")}</h4>
                     <div className="flex gap-2">
                         <Select value={role} onValueChange={(v) => setRole(v as PlatformRole)}>
                             <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="patient">Patient</SelectItem>
-                                <SelectItem value="admin">Administrator</SelectItem>
+                                <SelectItem value="patient">{t("Patient")}</SelectItem>
+                                <SelectItem value="admin">{t("Administrator")}</SelectItem>
                             </SelectContent>
                         </Select>
                         <Button
@@ -244,24 +247,24 @@ export function ManageAccessDialog({
                                     : "No change."
                             })}
                         >
-                            Save role
+                            {t("Save role")}
                         </Button>
                     </div>
                     <p className="text-xs text-gray-500">
-                        Changing the role signs the user out everywhere; the new role applies at their next sign-in.
+                        {t("Changing the role signs the user out everywhere; the new role applies at their next sign-in.")}
                     </p>
                 </section>
 
                 <section className="space-y-2 border-t pt-4">
-                    <h4 className="text-sm font-semibold">Pharmacy staff access</h4>
+                    <h4 className="text-sm font-semibold">{t("Pharmacy staff access")}</h4>
                     {user.memberships.length === 0 ? (
-                        <p className="text-sm text-gray-500">No pharmacy access.</p>
+                        <p className="text-sm text-gray-500">{t("No pharmacy access.")}</p>
                     ) : (
                         <ul className="space-y-1">
                             {user.memberships.map((m) => (
                                 <li key={m.pharmacy_id} className="flex items-center justify-between rounded-md border p-2 text-sm">
                                     <span>
-                                        <strong>{STAFF_ROLE_LABEL[m.staff_role] ?? m.staff_role}</strong> at{" "}
+                                        <strong>{t(STAFF_ROLE_LABEL[m.staff_role] ?? m.staff_role)}</strong> {t("at")}{" "}
                                         {pharmacyName(pharmacies, m.pharmacy_id)} ({branchesText(pharmacies, m)})
                                     </span>
                                     <Button
@@ -271,7 +274,7 @@ export function ManageAccessDialog({
                                             return "Pharmacy access removed."
                                         })}
                                     >
-                                        Remove
+                                        {t("Remove")}
                                     </Button>
                                 </li>
                             ))}

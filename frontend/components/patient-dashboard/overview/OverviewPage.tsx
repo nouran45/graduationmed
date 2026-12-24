@@ -183,52 +183,7 @@ export default function OverviewPage() {
   const originalFirstName =
   data?.name?.trim().split(/\s+/)[0] || "there";
 
-const arabicNames: Record<string, string> = {
-  farida: "فريدة",
-  fareeda: "فريدة",
-  nour: "نور",
-  noor: "نور",
-  nouran: "نوران",
-  ahmed: "أحمد",
-  ahmad: "أحمد",
-  mohamed: "محمد",
-  mohammed: "محمد",
-  muhammad: "محمد",
-  mahmoud: "محمود",
-  mostafa: "مصطفى",
-  mustafa: "مصطفى",
-  mariam: "مريم",
-  maryam: "مريم",
-  hana: "هنا",
-  hanaa: "هناء",
-  salma: "سلمى",
-  sara: "سارة",
-  sarah: "سارة",
-  omar: "عمر",
-  ali: "علي",
-  youssef: "يوسف",
-  yusuf: "يوسف",
-  ziad: "زياد",
-  shahd: "شهد",
-  engy: "إنجي",
-  nada: "ندى",
-  menna: "منة",
-  habiba: "حبيبة",
-  fatma: "فاطمة",
-  fatima: "فاطمة",
-  malak: "ملك",
-  jana: "جنى",
-  adam: "آدم",
-  ibrahim: "إبراهيم",
-  khaled: "خالد",
-  hassan: "حسن",
-  hussein: "حسين",
-};
-
-const firstName =
-  language === "ar"
-    ? arabicNames[originalFirstName.toLowerCase()] ?? originalFirstName
-    : originalFirstName;
+const firstName = originalFirstName;
   const formatNumber = (value: number) => new Intl.NumberFormat(locale).format(value);
   const isolatedNumber = (value: number) =>
     language === "ar" ? `\u2066${formatNumber(value)}\u2069` : formatNumber(value);

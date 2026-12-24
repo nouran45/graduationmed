@@ -4,8 +4,10 @@ import React from "react"
 import { RefreshCw } from "lucide-react"
 import { useAdminQuery } from "@/lib/lib/admin-api"
 import { BarChart, Btn, DonutChart, HBarList, LineChart, PageHeader, Panel, QueryState } from "@/components/admin/ui"
+import { useLanguage } from "@/lib/i18n"
 
 export default function AnalyticsPage() {
+  const { t } = useLanguage()
   const { data, error, loading, reload } = useAdminQuery<any>("/admin/analytics")
 
   return (
@@ -28,8 +30,8 @@ export default function AnalyticsPage() {
                 <LineChart
                   labels={data.labels}
                   series={[
-                    { name: "Registrations", values: data.registrations },
-                    { name: "Screenings", values: data.screenings },
+                    { name: t("Registrations"), values: data.registrations },
+                    { name: t("Screenings"), values: data.screenings },
                   ]}
                 />
               </Panel>
@@ -45,7 +47,7 @@ export default function AnalyticsPage() {
 
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
               <Panel title="Daily screenings" description="Last 14 days" className="xl:col-span-2">
-                <BarChart labels={data.daily.labels} series={[{ name: "Screenings", values: data.daily.values, color: "#0d9488" }]} />
+                <BarChart labels={data.daily.labels} series={[{ name: t("Screenings"), values: data.daily.values, color: "#0d9488" }]} />
               </Panel>
 
               <Panel title="Screening mix" description="All time">

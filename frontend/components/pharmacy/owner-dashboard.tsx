@@ -9,6 +9,7 @@ import { LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { getToken } from "@/lib/auth-client"
 import { pharmacyRequest, type PharmacyApplication } from "@/lib/api/pharmacy-applications"
+import { useLanguage } from "@/lib/i18n"
 
 import { OwnerProfile } from "@/components/pharmacy/owner-profile"
 import { OwnerExpiry } from "@/components/pharmacy/owner-expiry"
@@ -55,6 +56,7 @@ export function OwnerDashboard({
   preview?: boolean
   staffMode?: boolean
 }) {
+  const { t } = useLanguage()
   const router = useRouter()
 
   const [inventory, setInventory] = useState<Inventory | null>(null)
@@ -155,7 +157,7 @@ export function OwnerDashboard({
       } catch {
         if (active) {
           setCategoryError(
-            "تعذر تحميل التصنيفات. يُرجى تحديث الصفحة."
+            t("تعذر تحميل التصنيفات. يُرجى تحديث الصفحة.")
           )
         }
       }
@@ -174,7 +176,7 @@ export function OwnerDashboard({
 
   async function loadStockChanges() {
     if (!stockRunId.trim()) {
-      setStockError("أدخل رقم عملية المزامنة.")
+      setStockError(t("أدخل رقم عملية المزامنة."))
       return
     }
 
@@ -199,7 +201,7 @@ export function OwnerDashboard({
       setStockError(
         error instanceof Error
           ? error.message
-          : "تعذر تحميل تغييرات المخزون."
+          : t("تعذر تحميل تغييرات المخزون.")
       )
     } finally {
       setStockLoading(false)
@@ -233,7 +235,7 @@ export function OwnerDashboard({
         setOrderCount(result.total)
       } catch {
         setOrderCount(null)
-        setError("الطلبات غير متاحة مؤقتًا. يُرجى المحاولة مرة أخرى.")
+        setError(t("الطلبات غير متاحة مؤقتًا. يُرجى المحاولة مرة أخرى."))
       }
 
       setLoading(false)
@@ -276,8 +278,8 @@ export function OwnerDashboard({
 
       setError(
         reason instanceof Error
-          ? `تعذر تحميل المخزون. ${reason.message}`
-          : "تعذر تحميل المخزون. يُرجى المحاولة مرة أخرى."
+          ? t("تعذر تحميل المخزون. {message}", { message: reason.message })
+          : t("تعذر تحميل المخزون. يُرجى المحاولة مرة أخرى.")
       )
     }
 
@@ -313,22 +315,22 @@ export function OwnerDashboard({
   // --------------------------------------------------
 
   const tabs = staffMode
-    ? [["orders", "الطلبات"]] as const
+    ? [["orders", t("الطلبات")]] as const
     : [
-      ["overview", "نظرة عامة"],
-      ["analytics", "التحليلات"],
-      ["inventory", "المخزون"],
-      ["orders", "الطلبات"],
-      ["notifications", "الإشعارات"],
-      ["profile", "الملف الشخصي"],
+      ["overview", t("نظرة عامة")],
+      ["analytics", t("التحليلات")],
+      ["inventory", t("المخزون")],
+      ["orders", t("الطلبات")],
+      ["notifications", t("الإشعارات")],
+      ["profile", t("الملف الشخصي")],
     ] as const
 
   const syncNote =
     typeof sync?.note === "string"
       ? sync.note
       : sync
-        ? "معلومات المزامنة متاحة."
-        : "حالة المزامنة غير متاحة."
+        ? t("معلومات المزامنة متاحة.")
+        : t("حالة المزامنة غير متاحة.")
 
   const latestSync =
     sync?.latest_sync && typeof sync.latest_sync === "object"
@@ -347,7 +349,7 @@ export function OwnerDashboard({
         timeStyle: "short",
         timeZone: "Africa/Cairo",
       }).format(syncDate)
-      : "غير متاح"
+      : t("غير متاح")
 
   // --------------------------------------------------
   // العرض
@@ -365,7 +367,7 @@ export function OwnerDashboard({
             Medi<span className="text-primary">Check</span>
 
             <span className="ml-1 text-xs font-semibold uppercase tracking-widest text-gray-400">
-              إدارة الصيدلية
+              {t("إدارة الصيدلية")}
             </span>
           </Link>
 
@@ -380,7 +382,7 @@ export function OwnerDashboard({
               className="text-gray-600 transition-colors hover:bg-red-50 hover:text-red-600"
             >
               <LogOut className="mr-1.5 h-4 w-4" />
-              {loggingOut ? "جارٍ تسجيل الخروج…" : "تسجيل الخروج"}
+              {loggingOut ? t("جارٍ تسجيل الخروج…") : t("تسجيل الخروج")}
             </Button>
 
           </div>
@@ -396,7 +398,7 @@ export function OwnerDashboard({
             role="status"
             className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
           >
-            هذه معاينة للصفحة فقط: لم تتم الموافقة على أي حساب، ولن يتم تحميل بيانات الصيدلية.
+            {t("هذه معاينة للصفحة فقط: لم تتم الموافقة على أي حساب، ولن يتم تحميل بيانات الصيدلية.")}
           </p>
         )}
 
@@ -411,8 +413,8 @@ export function OwnerDashboard({
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-green-300">
                 {staffMode
-                  ? "طلبات فريق الصيدلية"
-                  : "بوابة إدارة الصيدلية"}
+                  ? t("طلبات فريق الصيدلية")
+                  : t("بوابة إدارة الصيدلية")}
               </p>
 
               <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -420,7 +422,7 @@ export function OwnerDashboard({
               </h1>
 
               <p className="mt-3 text-sm text-blue-100">
-                مساحة عمل الصيدلية · رقم PharmaSync:{" "}
+                {t("مساحة عمل الصيدلية · رقم PharmaSync:")}{" "}
                 {application.pharmasync_id}
               </p>
             </div>
@@ -430,7 +432,7 @@ export function OwnerDashboard({
               disabled={loading}
               className="rounded-xl border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-50"
             >
-              {loading ? "جارٍ التحديث…" : "تحديث البيانات"}
+              {loading ? t("جارٍ التحديث…") : t("تحديث البيانات")}
             </button>
 
           </div>
@@ -440,7 +442,7 @@ export function OwnerDashboard({
 
         <nav
           className="mt-7 flex gap-2 overflow-x-auto rounded-2xl border border-gray-100 bg-white p-2 shadow-sm"
-          aria-label="بوابة الصيدلية"
+          aria-label={t("بوابة الصيدلية")}
         >
           {tabs.map(([key, label]) => (
             <button
@@ -474,34 +476,34 @@ export function OwnerDashboard({
           <div className="mt-7 grid gap-4 md:grid-cols-3">
 
             <article className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-              <p className="text-sm text-slate-500">المنتجات</p>
+              <p className="text-sm text-slate-500">{t("المنتجات")}</p>
               <p className="mt-3 text-3xl font-semibold">
                 {inventory?.total != null
                   ? inventory.total.toLocaleString("ar-EG")
                   : "—"}
               </p>
               <p className="mt-2 text-xs text-slate-500">
-                إجمالي سجلات المخزون الحالية
+                {t("إجمالي سجلات المخزون الحالية")}
               </p>
             </article>
 
             <article className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-              <p className="text-sm text-slate-500">طلبات MediCheck</p>
+              <p className="text-sm text-slate-500">{t("طلبات MediCheck")}</p>
               <p className="mt-3 text-3xl font-semibold">
                 {preview || orderCount == null ? "—" : orderCount.toLocaleString("ar-EG")}
               </p>
               <p className="mt-2 text-xs text-slate-500">
-                الطلبات المسندة إلى صيدليتك
+                {t("الطلبات المسندة إلى صيدليتك")}
               </p>
             </article>
 
             <article className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-              <p className="text-sm text-slate-500">مزامنة البيانات</p>
+              <p className="text-sm text-slate-500">{t("مزامنة البيانات")}</p>
               <p className="mt-3 text-sm leading-6 text-slate-700">
                 {syncNote}
               </p>
               <p className="mt-3 text-xs text-slate-500">
-                آخر مزامنة مكتملة: {syncLabel} (القاهرة)
+                {t("آخر مزامنة مكتملة: {sync} (القاهرة)", { sync: syncLabel })}
               </p>
             </article>
 
@@ -525,9 +527,9 @@ export function OwnerDashboard({
             <div className="flex flex-wrap items-center justify-between gap-4">
 
               <div>
-                <h2 className="text-xl font-semibold">المخزون</h2>
+                <h2 className="text-xl font-semibold">{t("المخزون")}</h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  بيانات للعرض فقط من صيدليتك المرتبطة بنظام PharmaSync.
+                  {t("بيانات للعرض فقط من صيدليتك المرتبطة بنظام PharmaSync.")}
                 </p>
               </div>
 
@@ -541,7 +543,7 @@ export function OwnerDashboard({
               >
 
                 <select
-                  aria-label="تصفية المخزون حسب التصنيف"
+                  aria-label={t("تصفية المخزون حسب التصنيف")}
                   value={category}
                   onChange={(e) => {
                     setOffset(0)
@@ -549,7 +551,7 @@ export function OwnerDashboard({
                   }}
                   className="max-w-56 rounded-lg border bg-white px-3 py-2 text-sm"
                 >
-                  <option value="">كل التصنيفات</option>
+                  <option value="">{t("كل التصنيفات")}</option>
 
                   {categories.map((item) => (
                     <option
@@ -565,7 +567,7 @@ export function OwnerDashboard({
                 </select>
 
                 <select
-                  aria-label="تصفية المخزون حسب التوفر"
+                  aria-label={t("تصفية المخزون حسب التوفر")}
                   value={availability}
                   onChange={(e) => {
                     setOffset(0)
@@ -573,23 +575,23 @@ export function OwnerDashboard({
                   }}
                   className="rounded-lg border bg-white px-3 py-2 text-sm"
                 >
-                  <option value="">كل حالات التوفر</option>
-                  <option value="in_stock">متوفر</option>
-                  <option value="out_of_stock">غير متوفر</option>
-                  <option value="stale">بيانات قديمة</option>
-                  <option value="unknown">غير معروف</option>
+                  <option value=""> {t("كل حالات التوفر")}</option>
+                  <option value="in_stock">{t("متوفر")}</option>
+                  <option value="out_of_stock">{t("غير متوفر")}</option>
+                  <option value="stale">{t("بيانات قديمة")}</option>
+                  <option value="unknown">{t("غير معروف")}</option>
                 </select>
 
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  aria-label="البحث في المخزون"
-                  placeholder="ابحث عن المنتجات"
+                  aria-label={t("البحث في المخزون")}
+                  placeholder={t("ابحث عن المنتجات")}
                   className="w-48 rounded-lg border px-3 py-2 text-sm"
                 />
 
                 <button className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">
-                  بحث
+                  {t("بحث")}
                 </button>
 
               </form>
@@ -606,10 +608,10 @@ export function OwnerDashboard({
               <table className="w-full min-w-[600px] text-left text-sm">
                 <thead className="border-b text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="py-3">المنتج</th>
-                    <th>التوفر</th>
-                    <th>العبوات المتاحة</th>
-                    <th>السعر (جنيه)</th>
+                    <th className="py-3">{t("المنتج")}</th>
+                    <th>{t("التوفر")}</th>
+                    <th>{t("العبوات المتاحة")}</th>
+                    <th>{t("السعر (جنيه)")}</th>
                   </tr>
                 </thead>
 
@@ -629,19 +631,19 @@ export function OwnerDashboard({
                             value &&
                             value.trim() &&
                             value.trim() !== "*"
-                        ) || "منتج بدون اسم"}
+                        ) || t("منتج بدون اسم")}
                       </td>
 
                       <td>
                         {item.availability
                           ? ({
-                              in_stock: "متوفر",
-                              out_of_stock: "غير متوفر",
-                              stale: "بيانات قديمة",
-                              unknown: "غير معروف",
+                              in_stock: t("متوفر"),
+                              out_of_stock: t("غير متوفر"),
+                              stale: t("بيانات قديمة"),
+                              unknown: t("غير معروف"),
                             }[item.availability] ||
                               item.availability.replaceAll("_", " "))
-                          : "غير معروف"}
+                          : t("غير معروف")}
                       </td>
 
                       <td>
@@ -664,11 +666,11 @@ export function OwnerDashboard({
 
             {loading ? (
               <p className="py-6 text-sm text-slate-500">
-                جارٍ تحميل المخزون…
+                {t("جارٍ تحميل المخزون…")}
               </p>
             ) : !inventory?.items?.length && !error ? (
               <p className="py-6 text-sm text-slate-500">
-                لم يتم العثور على منتجات.
+                {t("لم يتم العثور على منتجات.")}
               </p>
             ) : null}
 
@@ -679,7 +681,7 @@ export function OwnerDashboard({
                 onClick={() => setOffset(Math.max(0, offset - 25))}
                 className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
               >
-                السابق
+                {t("السابق")}
               </button>
 
               <button
@@ -691,7 +693,7 @@ export function OwnerDashboard({
                 onClick={() => setOffset(offset + 25)}
                 className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
               >
-                التالي
+                {t("التالي")}
               </button>
 
             </div>
@@ -718,16 +720,15 @@ export function OwnerDashboard({
         {section === "stock" && (
           <section className="mt-7 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
 
-            <h2 className="text-xl font-semibold">تغييرات المخزون</h2>
+            <h2 className="text-xl font-semibold">{t("تغييرات المخزون")}</h2>
 
             <p className="mt-2 text-sm text-slate-500">
-              الزيادات والنقصان في الكميات الناتجة عن عملية مزامنة واحدة للمخزون.
-              هذه حركات مخزون وليست مبيعات مؤكدة.
+              {t("الزيادات والنقصان في الكميات الناتجة عن عملية مزامنة واحدة للمخزون. هذه حركات مخزون وليست مبيعات مؤكدة.")}
             </p>
 
             {preview ? (
               <p className="mt-6 text-sm text-slate-500">
-                يُرجى تسجيل الدخول لعرض تغييرات المخزون.
+                {t("يُرجى تسجيل الدخول لعرض تغييرات المخزون.")}
               </p>
             ) : (
               <>
@@ -742,10 +743,10 @@ export function OwnerDashboard({
                   <input
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    aria-label="رقم عملية المزامنة"
+                    aria-label={t("رقم عملية المزامنة")}
                     value={stockRunId}
                     onChange={(e) => setStockRunId(e.target.value)}
-                    placeholder="رقم عملية المزامنة"
+                    placeholder={t("رقم عملية المزامنة")}
                     className="w-48 rounded-lg border px-3 py-2 text-sm"
                   />
 
@@ -753,7 +754,7 @@ export function OwnerDashboard({
                     disabled={stockLoading}
                     className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                   >
-                    {stockLoading ? "جارٍ التحميل…" : "تحميل التغييرات"}
+                    {stockLoading ? t("جارٍ التحميل…") : t("تحميل التغييرات")}
                   </button>
                 </form>
 
@@ -768,12 +769,12 @@ export function OwnerDashboard({
 
                 {stockLoading ? (
                   <p className="mt-5 text-sm text-slate-500">
-                    جارٍ تحميل تغييرات المخزون…
+                    {t("جارٍ تحميل تغييرات المخزون…")}
                   </p>
                 ) : stock ? (
                   <>
                     <p className="mt-5 text-sm text-slate-600">
-                      {stock.increases.toLocaleString("ar-EG")} زيادة · {stock.decreases.toLocaleString("ar-EG")} نقصان
+                      {t("{increases} زيادة · {decreases} نقصان", { increases: stock.increases.toLocaleString("ar-EG"), decreases: stock.decreases.toLocaleString("ar-EG") })}
                     </p>
 
                     {stock.items.length ? (
@@ -781,11 +782,11 @@ export function OwnerDashboard({
                         <table className="w-full min-w-[700px] text-left text-sm">
                           <thead className="border-b text-xs uppercase text-slate-500">
                             <tr>
-                              <th className="py-3">المنتج</th>
-                              <th>التغيير</th>
-                              <th>الكمية السابقة</th>
-                              <th>الكمية الحالية</th>
-                              <th>تاريخ التسجيل</th>
+                              <th className="py-3">{t("المنتج")}</th>
+                              <th>{t("التغيير")}</th>
+                              <th>{t("الكمية السابقة")}</th>
+                              <th>{t("الكمية الحالية")}</th>
+                              <th>{t("تاريخ التسجيل")}</th>
                             </tr>
                           </thead>
 
@@ -797,17 +798,17 @@ export function OwnerDashboard({
                               >
                                 <td className="py-4">
                                   {String(
-                                    item.product_name || "منتج بدون اسم"
+                                    item.product_name || t("منتج بدون اسم")
                                   )}
                                 </td>
 
                                 <td>
                                   {String(
                                     item.movement_type === "increase"
-                                      ? "زيادة"
+                                      ? t("زيادة")
                                       : item.movement_type === "decrease"
-                                        ? "نقصان"
-                                        : item.movement_type || "غير معروف"
+                                        ? t("نقصان")
+                                        : item.movement_type || t("غير معروف")
                                   )} (
                                   {String(item.quantity_delta ?? "—")})
                                 </td>
@@ -840,7 +841,7 @@ export function OwnerDashboard({
                       </div>
                     ) : (
                       <p className="mt-5 text-sm text-slate-500">
-                        لم يتم تسجيل أي تغييرات في المخزون لهذه العملية ولهذه الصيدلية.
+                        {t("لم يتم تسجيل أي تغييرات في المخزون لهذه العملية ولهذه الصيدلية.")}
                       </p>
                     )}
                   </>
@@ -856,11 +857,10 @@ export function OwnerDashboard({
         {section === "notifications" && (
           <section className="mt-7 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
 
-            <h2 className="text-xl font-semibold">الإشعارات</h2>
+            <h2 className="text-xl font-semibold">{t("الإشعارات")}</h2>
 
             <p className="mt-2 text-sm text-slate-500">
-              تتحقق صفحة الطلبات من وجود طلبات جديدة من MediCheck كل 10 ثوانٍ
-              أثناء فتحها، وتعرض إشعارًا داخل الصفحة عند وصول طلب جديد.
+              {t("تتحقق صفحة الطلبات من وجود طلبات جديدة من MediCheck كل 10 ثوانٍ أثناء فتحها، وتعرض إشعارًا داخل الصفحة عند وصول طلب جديد.")}
             </p>
 
           </section>
@@ -872,12 +872,11 @@ export function OwnerDashboard({
           (preview ? (
             <section className="mt-7 rounded-2xl border bg-white p-6">
               <h2 className="text-xl font-semibold">
-                الملف الشخصي للصيدلية
+                {t("الملف الشخصي للصيدلية")}
               </h2>
 
               <p className="mt-2 text-sm text-slate-500">
-                بعد الموافقة على الحساب، ستتيح هذه الصفحة لمالك الصيدلية إدارة
-                بيانات التواصل وساعات العمل وإعدادات التوصيل.
+                {t("بعد الموافقة على الحساب، ستتيح هذه الصفحة لمالك الصيدلية إدارة بيانات التواصل وساعات العمل وإعدادات التوصيل.")}
               </p>
             </section>
           ) : (

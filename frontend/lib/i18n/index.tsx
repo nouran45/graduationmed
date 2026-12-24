@@ -1,14 +1,15 @@
 "use client"
 
-import { useCallback, useEffect, useSyncExternalStore } from "react"
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react"
 
-import { ar } from "./translations"
+import { ar, englishByArabic } from "./translations"
 import "./rtl.css"
 
 export type Language = "en" | "ar"
 
 const KEY = "language"
 const EVENT = "language-change"
+const InitialLanguageContext = createContext<Language>("en")
 
 // A cookie, so the choice survives a logout that clears localStorage.
 function readLanguage(): Language {
@@ -18,6 +19,20 @@ function readLanguage(): Language {
 export function setLanguage(language: Language) {
     document.cookie = `${KEY}=${language}; path=/; max-age=31536000; SameSite=Lax`
     window.dispatchEvent(new Event(EVENT))
+}
+
+export function LanguageProvider({
+    initialLanguage,
+    children,
+}: {
+    initialLanguage: Language
+    children: ReactNode
+}) {
+    return (
+        <InitialLanguageContext.Provider value={initialLanguage}>
+            {children}
+        </InitialLanguageContext.Provider>
+    )
 }
 
 function subscribe(onChange: () => void) {
@@ -30,7 +45,12 @@ function subscribe(onChange: () => void) {
 }
 
 export function useLanguage() {
-    const language = useSyncExternalStore(subscribe, readLanguage, (): Language => "en")
+    const initialLanguage = useContext(InitialLanguageContext)
+    const language = useSyncExternalStore(
+        subscribe,
+        readLanguage,
+        () => initialLanguage,
+    )
 
     // Used by toLocaleString / Intl in the pharmacy pages.
     // Use "ar-EG-u-nu-latn" instead if you prefer 1 2 3 over ١ ٢ ٣.
@@ -43,7 +63,10 @@ export function useLanguage() {
 
     const t = useCallback(
         (text: string, values: Record<string, string | number> = {}) => {
-            let result = language === "ar" ? ar[text] ?? text : text
+            let result =
+                language === "ar"
+                    ? ar[text] ?? text
+                    : englishByArabic[text] ?? text
             for (const [name, value] of Object.entries(values)) {
                 const formatted =
                     typeof value === "number" ? value.toLocaleString(locale) : String(value)

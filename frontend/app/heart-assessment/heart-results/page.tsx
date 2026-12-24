@@ -30,8 +30,9 @@ import { Card, CardContent } from "@/components/ui/card"
 import { SiteHeader } from "@/components/site-header"
 import { PageHero } from "@/components/page-hero"
 import { HeartPredictionResult } from "@/components/heart-disease-predictor"
+import { useLanguage } from "@/lib/i18n"
 
-function CheckList({ items }: { items: string[] }) {
+function CheckList({ items, t }: { items: string[]; t: (text: string) => string }) {
   return (
     <ul className="space-y-4">
       {items.map((item, index) => (
@@ -39,11 +40,63 @@ function CheckList({ items }: { items: string[] }) {
           <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10">
             <CheckCircle2 className="h-4 w-4 text-primary" />
           </span>
-          <span className="text-sm leading-7 text-slate-700">{item}</span>
+          <span className="text-sm leading-7 text-slate-700">{t(item)}</span>
         </li>
       ))}
     </ul>
   )
+}
+
+function translateDiagnosis(
+  diagnosis: string,
+  t: (text: string, values?: Record<string, string | number>) => string,
+) {
+  const high = diagnosis.match(
+    /^High probability \(([\d.]+)%\) of coronary heart disease detected\. Immediate medical evaluation is strongly recommended\.$/,
+  )
+  if (high) {
+    return t("High probability ({probability}%) of coronary heart disease detected. Immediate medical evaluation is strongly recommended.", {
+      probability: high[1],
+    })
+  }
+
+  const moderate = diagnosis.match(
+    /^Moderate-high probability \(([\d.]+)%\) of heart disease\. Medical consultation advised for comprehensive cardiac evaluation\.$/,
+  )
+  if (moderate) {
+    return t("Moderate-high probability ({probability}%) of heart disease. Medical consultation advised for comprehensive cardiac evaluation.", {
+      probability: moderate[1],
+    })
+  }
+
+  const possible = diagnosis.match(
+    /^Possible heart disease detected \(([\d.]+)% probability\)\. Further diagnostic testing recommended\.$/,
+  )
+  if (possible) {
+    return t("Possible heart disease detected ({probability}% probability). Further diagnostic testing recommended.", {
+      probability: possible[1],
+    })
+  }
+
+  const low = diagnosis.match(
+    /^Low probability of heart disease \(([\d.]+)% confidence negative\)\. Continue preventive cardiac care and regular monitoring\.$/,
+  )
+  if (low) {
+    return t("Low probability of heart disease ({probability}% confidence negative). Continue preventive cardiac care and regular monitoring.", {
+      probability: low[1],
+    })
+  }
+
+  const normal = diagnosis.match(
+    /^Cardiac function appears normal \(([\d.]+)% confidence\)\. Maintain heart-healthy lifestyle\.$/,
+  )
+  if (normal) {
+    return t("Cardiac function appears normal ({probability}% confidence). Maintain heart-healthy lifestyle.", {
+      probability: normal[1],
+    })
+  }
+
+  return t(diagnosis)
 }
 
 function ProbabilityBar({
@@ -109,6 +162,7 @@ function SectionTitle({
 }
 
 export default function HeartResults() {
+  const { t } = useLanguage()
   const router = useRouter()
   const [results, setResults] = useState<HeartPredictionResult | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -156,18 +210,18 @@ export default function HeartResults() {
 
   const nextSteps = highRisk
     ? [
-      "احجز موعدًا مع طبيب متخصص في أمراض القلب لمراجعة نتيجة التقييم وتقييم عوامل الخطورة لديك.",
-      "ناقش مع الطبيب ما إذا كنت بحاجة إلى فحوصات إضافية، مثل رسم القلب أو اختبار المجهود، وفقًا لتقييمه لحالتك.",
-      "تابع ضغط الدم ومستويات الكوليسترول وسكر الدم وفقًا لتوجيهات الطبيب.",
-      "اهتم بالتغذية المتوازنة والنشاط البدني المناسب لحالتك، بعد استشارة الطبيب.",
-      "لا تبدأ أو توقف أي دواء اعتمادًا على نتيجة التقييم الإلكتروني وحدها.",
+      "Schedule an appointment with a heart specialist to review the assessment and your risk factors.",
+      "Discuss with your doctor whether additional tests, such as an ECG or exercise test, are appropriate for your situation.",
+      "Monitor blood pressure, cholesterol, and blood glucose according to your doctor's guidance.",
+      "Follow a balanced diet and suitable physical activity plan after consulting your doctor.",
+      "Do not start or stop any medicine based only on this electronic assessment.",
     ]
     : [
-      "حافظ على إجراء الفحوصات الدورية ومتابعة صحتك مع الطبيب.",
-      "اهتم بالتغذية المتوازنة، والنشاط البدني المنتظم المناسب لحالتك.",
-      "تابع ضغط الدم ومستويات الكوليسترول وسكر الدم بشكل دوري.",
-      "تجنب التدخين، واحرص على الحصول على نوم كافٍ.",
-      "استشر الطبيب إذا ظهرت أعراض جديدة أو لاحظت أي تغير في حالتك الصحية.",
+      "Keep up with routine checkups and follow your doctor's advice.",
+      "Follow a balanced diet and maintain regular physical activity suitable for you.",
+      "Monitor blood pressure, cholesterol, and blood glucose regularly.",
+      "Avoid smoking and aim for adequate sleep.",
+      "Contact a doctor if new symptoms appear or your health changes.",
     ]
 
   const handlePrint = () => {
@@ -180,7 +234,7 @@ export default function HeartResults() {
         <div className="text-center">
           <div className="mx-auto mb-4 h-11 w-11 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
           <p className="text-sm font-medium text-slate-600">
-            جاري تجهيز تقريرك الصحي...
+            {t("Preparing your health report...")}
           </p>
         </div>
       </div>
@@ -192,25 +246,25 @@ export default function HeartResults() {
   const accentBg = highRisk ? "bg-red-50" : "bg-emerald-50"
   const accentBorder = highRisk ? "border-red-200" : "border-emerald-200"
 
-  const riskTitle = highRisk ? "مؤشرات خطورة مرتفعة" : "مؤشرات خطورة منخفضة"
+  const riskTitle = highRisk ? t("Elevated risk indicators") : t("Low risk indicators")
 
   const riskDescription = highRisk
-    ? "تشير نتيجة التقييم إلى وجود مؤشرات تستدعي مراجعة طبيب متخصص لتقييم عوامل الخطورة بشكل أدق."
-    : "تشير نتيجة التقييم إلى انخفاض احتمالية الإصابة وفقًا للبيانات المدخلة، مع أهمية الاستمرار في الاهتمام بصحة القلب."
+    ? t("The assessment indicates signs that warrant consulting a specialist to evaluate your risk factors more closely.")
+    : t("The assessment indicates a lower likelihood based on the information entered. Continue to take care of your heart health.")
 
   return (
-    <div className="min-h-screen bg-[#f7f9fc]" dir="rtl">
+    <div className="min-h-screen bg-[#f7f9fc]">
       <SiteHeader />
 
       <PageHero
         crumbs={[
-          { label: "الرئيسية", href: "/" },
-          { label: "تقييم صحة القلب", href: "/heart-assessment" },
-          { label: "تقرير النتائج" },
+          { label: t("Home"), href: "/" },
+          { label: t("Heart health assessment"), href: "/heart-assessment" },
+          { label: t("Results report") },
         ]}
-        badge="تقرير التقييم الصحي"
-        title="نتيجة تقييم صحة القلب"
-        description="راجع ملخص نتيجة التقييم، والاحتمالات المتوقعة، والتوصيات والخطوات المقترحة لمتابعة صحة قلبك."
+        badge={t("Health assessment report")}
+        title={t("Heart health assessment result")}
+        description={t("Review your assessment summary, estimated probabilities, recommendations, and suggested next steps for your heart health.")}
       />
 
       <main className="container mx-auto max-w-6xl px-4 py-8 sm:py-12">
@@ -222,13 +276,13 @@ export default function HeartResults() {
             </div>
             <div>
               <p className="text-xs font-semibold text-slate-400">
-                SHIFAI HEALTH REPORT
+                {t("SHIFAI HEALTH REPORT")}
               </p>
               <h2 className="mt-1 text-lg font-bold text-slate-900">
-                تقرير تقييم مخاطر أمراض القلب
+                {t("Heart disease risk assessment report")}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                تقرير إلكتروني مبني على البيانات التي أدخلتها
+                {t("Digital report based on the information you entered")}
               </p>
             </div>
           </div>
@@ -240,12 +294,12 @@ export default function HeartResults() {
               className="gap-2 border-slate-200"
             >
               <Printer className="h-4 w-4" />
-              طباعة التقرير
+              {t("Print report")}
             </Button>
             <Button asChild className="gap-2">
               <Link href="/heart-assessment">
                 <Activity className="h-4 w-4" />
-                تقييم جديد
+                {t("New assessment")}
               </Link>
             </Button>
           </div>
@@ -267,7 +321,7 @@ export default function HeartResults() {
 
                 <div>
                   <p className="mb-2 text-sm font-semibold text-slate-500">
-                    ملخص نتيجة التقييم
+                    {t("Assessment result summary")}
                   </p>
                   <h1 className={`text-2xl font-extrabold sm:text-3xl ${accentText}`}>
                     {riskTitle}
@@ -277,20 +331,20 @@ export default function HeartResults() {
                   </p>
                   <div className={`mt-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold ${accentBg} ${accentText}`}>
                     <span className={`h-2 w-2 rounded-full ${highRisk ? "bg-red-500" : "bg-emerald-500"}`} />
-                    {highRisk ? "يُنصح بمراجعة طبيب متخصص" : "استمر في متابعة صحتك"}
+                    {highRisk ? t("Consulting a specialist is recommended") : t("Continue monitoring your health")}
                   </div>
                 </div>
               </div>
 
               <div className={`min-w-[180px] rounded-2xl p-5 text-center ${accentBg}`}>
                 <p className="text-xs font-semibold text-slate-500">
-                  احتمالية الإصابة المقدّرة
+                  {t("Estimated probability of heart disease")}
                 </p>
                 <p className={`mt-2 text-4xl font-extrabold tabular-nums ${accentText}`}>
                   {probabilityDisease.toFixed(1)}%
                 </p>
                 <p className="mt-2 text-xs text-slate-500">
-                  وفقًا لنتيجة النموذج
+                  {t("Based on the model result")}
                 </p>
               </div>
             </div>
@@ -308,13 +362,13 @@ export default function HeartResults() {
                 <span className="text-xs font-medium text-slate-400">01</span>
               </div>
               <p className="mt-4 text-sm font-medium text-slate-500">
-                احتمالية الإصابة
+                {t("Probability of heart disease")}
               </p>
               <p className="mt-1 text-3xl font-extrabold text-slate-900 tabular-nums">
                 {probabilityDisease.toFixed(1)}%
               </p>
               <p className="mt-2 text-xs leading-5 text-slate-500">
-                الاحتمال الذي قدّره النموذج لوجود مؤشرات مرتبطة بأمراض القلب.
+                {t("The probability estimated by the model for indicators associated with heart disease.")}
               </p>
             </CardContent>
           </Card>
@@ -328,13 +382,13 @@ export default function HeartResults() {
                 <span className="text-xs font-medium text-slate-400">02</span>
               </div>
               <p className="mt-4 text-sm font-medium text-slate-500">
-                احتمالية عدم الإصابة
+                {t("Probability of no heart disease")}
               </p>
               <p className="mt-1 text-3xl font-extrabold text-slate-900 tabular-nums">
                 {probabilityNoDisease.toFixed(1)}%
               </p>
               <p className="mt-2 text-xs leading-5 text-slate-500">
-                الاحتمال المقابل وفقًا للبيانات التي تم تحليلها.
+                {t("The corresponding probability based on the information analyzed.")}
               </p>
             </CardContent>
           </Card>
@@ -348,15 +402,15 @@ export default function HeartResults() {
                 <span className="text-xs font-medium text-slate-400">03</span>
               </div>
               <p className="mt-4 text-sm font-medium text-slate-500">
-                ثقة النموذج
+                {t("Model confidence")}
               </p>
               <p className="mt-1 text-3xl font-extrabold text-slate-900 tabular-nums">
                 {confidence != null && Number.isFinite(confidence)
                   ? `${confidence.toFixed(1)}%`
-                  : "غير متاح"}
+                  : t("Not available")}
               </p>
               <p className="mt-2 text-xs leading-5 text-slate-500">
-                مؤشر الثقة الذي أرجعه النموذج، وليس نسبة ضمان لصحة النتيجة.
+                {t("The confidence score returned by the model; it does not guarantee that the result is correct.")}
               </p>
             </CardContent>
           </Card>
@@ -370,30 +424,30 @@ export default function HeartResults() {
               <CardContent className="p-6 sm:p-7">
                 <SectionTitle
                   icon={Activity}
-                  eyebrow="تحليل النتيجة"
-                  title="توزيع احتمالات التقييم"
-                  description="يوضح الرسم التالي الاحتمالات التي أرجعها النموذج لكل من النتيجتين."
+                  eyebrow={t("Result analysis")}
+                  title={t("Assessment probability breakdown")}
+                  description={t("The chart below shows the probabilities returned by the model for each outcome.")}
                 />
 
                 <div className="space-y-6">
                   <ProbabilityBar
-                    label="احتمالية الإصابة"
+                    label={t("Probability of heart disease")}
                     value={probabilityDisease}
                     color="red"
-                    description="الاحتمال المرتبط بالفئة التي تمثل وجود مرض بالقلب."
+                    description={t("The probability associated with the class representing heart disease.")}
                   />
                   <ProbabilityBar
-                    label="احتمالية عدم الإصابة"
+                    label={t("Probability of no heart disease")}
                     value={probabilityNoDisease}
                     color="green"
-                    description="الاحتمال المرتبط بالفئة التي تمثل عدم وجود مرض بالقلب."
+                    description={t("The probability associated with the class representing no heart disease.")}
                   />
                 </div>
 
                 <div className="mt-6 flex items-start gap-3 rounded-xl bg-blue-50 p-4">
                   <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
                   <p className="text-xs leading-6 text-blue-900">
-                    الاحتمالات دي ناتجة عن النموذج بناءً على البيانات المدخلة، ومش معناها تأكيد وجود المرض أو نفيه. التفسير الطبي النهائي بيحتاج مراجعة الطبيب والفحوصات المناسبة.
+                    {t("These probabilities are generated by the model from the information entered. They do not confirm or rule out disease. A medical interpretation requires review by a doctor and appropriate tests.")}
                   </p>
                 </div>
               </CardContent>
@@ -404,9 +458,9 @@ export default function HeartResults() {
               <CardContent className="p-6 sm:p-7">
                 <SectionTitle
                   icon={ClipboardCheck}
-                  eyebrow="تفسير النتيجة"
-                  title="ملخص التقييم الصحي"
-                  description="الملخص التالي يوضح النتيجة التي أرجعها النظام لحالتك."
+                  eyebrow={t("Result interpretation")}
+                  title={t("Health assessment summary")}
+                  description={t("This summary shows the result returned by the system for your information.")}
                 />
 
                 <div className={`rounded-xl border p-5 ${accentBorder} ${accentBg}`}>
@@ -421,21 +475,21 @@ export default function HeartResults() {
                     </h3>
                   </div>
                   <p className="text-sm leading-7 text-slate-700">
-                    {results.diagnosis ||
-                      "تم الانتهاء من تحليل البيانات المدخلة. يُرجى مراجعة ملخص الاحتمالات والتوصيات أدناه."}
+                    {translateDiagnosis(results.diagnosis, t) ||
+                      t("The information has been analyzed. Review the probability summary and recommendations below.")}
                   </p>
                 </div>
 
                 <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <p className="text-sm font-bold text-slate-800">
-                    كيف يتم تحديد نتيجة التقييم؟
+                    {t("How is the assessment result determined?")}
                   </p>
                   <p className="mt-2 text-sm leading-7 text-slate-600">
-                    يعتمد النموذج على مقارنة الاحتمالات التي يحسبها بالحد الفاصل المستخدم في التقييم. النتيجة المعروضة هي تصنيف آلي للبيانات المدخلة، ولا تمثل تشخيصًا طبيًا أو تقييمًا شاملًا لحالتك.
+                    {t("The model compares its calculated probabilities with the threshold used for this assessment. The displayed result is an automated classification of the information entered, not a medical diagnosis or comprehensive evaluation of your health.")}
                   </p>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
                     <span className="text-xs text-slate-500">
-                      الحد الفاصل المستخدم في النموذج
+                      {t("Model threshold")}
                     </span>
                     <span className="rounded-lg bg-white px-3 py-1.5 text-sm font-bold text-slate-800">
                       {Number(threshold).toFixed(3)}
@@ -451,11 +505,11 @@ export default function HeartResults() {
                 <CardContent className="p-6 sm:p-7">
                   <SectionTitle
                     icon={Stethoscope}
-                    eyebrow="توصيات التقييم"
-                    title="توصيات مرتبطة بنتيجتك"
-                    description="النقاط التالية هي التوصيات التي أرجعها النظام بناءً على نتيجة التقييم."
+                    eyebrow={t("Assessment recommendations")}
+                    title={t("Recommendations related to your result")}
+                    description={t("The following recommendations were returned by the system based on your assessment result.")}
                   />
-                  <CheckList items={recommendations} />
+                  <CheckList items={recommendations} t={t} />
                 </CardContent>
               </Card>
             )}
@@ -465,9 +519,9 @@ export default function HeartResults() {
               <CardContent className="p-6 sm:p-7">
                 <SectionTitle
                   icon={ArrowLeft}
-                  eyebrow="خطوات المتابعة"
-                  title="إيه الخطوة الجاية؟"
-                  description="خطوات عملية تساعدك تتابع صحة قلبك بطريقة مسؤولة."
+                  eyebrow={t("Follow-up steps")}
+                  title={t("What is the next step?")}
+                  description={t("Practical steps to help you follow your heart health responsibly.")}
                 />
 
                 <div className="space-y-5">
@@ -477,7 +531,7 @@ export default function HeartResults() {
                         {index + 1}
                       </div>
                       <p className="pt-1 text-sm leading-7 text-slate-700">
-                        {step}
+                        {t(step)}
                       </p>
                     </div>
                   ))}
@@ -493,8 +547,8 @@ export default function HeartResults() {
               <CardContent className="p-6">
                 <SectionTitle
                   icon={Heart}
-                  title="تصنيف النتيجة"
-                  description="التصنيف الذي أرجعه النموذج."
+                  title={t("Result classification")}
+                  description={t("The classification returned by the model.")}
                 />
 
                 <div className={`rounded-xl p-5 text-center ${accentBg}`}>
@@ -506,26 +560,26 @@ export default function HeartResults() {
                     )}
                   </div>
                   <p className={`text-lg font-extrabold ${accentText}`}>
-                    {highRisk ? "نتيجة مرتفعة الخطورة" : "نتيجة منخفضة الخطورة"}
+                    {highRisk ? t("High-risk result") : t("Low-risk result")}
                   </p>
                   <p className="mt-2 text-xs leading-6 text-slate-600">
                     {highRisk
-                      ? "يُنصح بمراجعة طبيب متخصص لتقييم عوامل الخطورة."
-                      : "النتيجة لا تلغي أهمية المتابعة الدورية أو مراجعة الطبيب عند ظهور أعراض."}
+                      ? t("A specialist review is recommended to evaluate your risk factors.")
+                      : t("The result does not replace routine follow-up or medical review if symptoms appear.")}
                   </p>
                 </div>
 
                 <div className="mt-5 space-y-3">
                   <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="text-slate-500">النتيجة المسجلة</span>
+                    <span className="text-slate-500">{t("Recorded result")}</span>
                     <span className="font-bold text-slate-800">
-                      {highRisk ? "1 - مرتفع" : "0 - منخفض"}
+                      {highRisk ? t("1 - High") : t("0 - Low")}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="text-slate-500">مستوى الخطورة</span>
+                    <span className="text-slate-500">{t("Risk level")}</span>
                     <span className="font-bold text-slate-800">
-                      {results.risk_level || (highRisk ? "مرتفع" : "منخفض")}
+                      {t(results.risk_level || (highRisk ? "High" : "Low"))}
                     </span>
                   </div>
                 </div>
@@ -539,8 +593,8 @@ export default function HeartResults() {
                   <CardContent className="p-6">
                     <SectionTitle
                       icon={Activity}
-                      title="تفاصيل الاحتمالات"
-                      description="تفاصيل الفئات التي عرضها النموذج."
+                      title={t("Probability details")}
+                      description={t("Details for the categories returned by the model.")}
                     />
 
                     <div className="space-y-3">
@@ -553,9 +607,9 @@ export default function HeartResults() {
 
                           const label =
                             key === "1"
-                              ? "وجود مرض في القلب"
+                              ? t("Heart disease present")
                               : key === "0"
-                                ? "عدم وجود مرض في القلب"
+                                ? t("No heart disease detected")
                                 : key.replace(/_/g, " ")
 
                           return (
@@ -582,7 +636,7 @@ export default function HeartResults() {
                               {isCurrent && (
                                 <p className={`mt-2 text-xs font-semibold ${accentText}`}>
                                   <CheckCircle2 className="ms-1 inline h-3.5 w-3.5" />
-                                  التصنيف الحالي
+                                  {t("Current classification")}
                                 </p>
                               )}
                             </div>
@@ -601,14 +655,14 @@ export default function HeartResults() {
                   <UserRound className="h-5 w-5 text-primary" />
                 </div>
                 <h3 className="text-lg font-bold text-slate-900">
-                  المتابعة مع طبيب متخصص
+                  {t("Follow-up with a specialist")}
                 </h3>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
-                  الطبيب هو الشخص المؤهل لتقييم عوامل الخطورة، ومراجعة تاريخك الصحي، وطلب الفحوصات المناسبة عند الحاجة.
+                  {t("A doctor is qualified to assess risk factors, review your medical history, and request appropriate tests when needed.")}
                 </p>
                 <Button asChild className="mt-5 w-full gap-2">
                   <Link href="/contact">
-                    تواصل مع متخصص
+                    {t("Contact a specialist")}
                     <ChevronLeft className="h-4 w-4" />
                   </Link>
                 </Button>
@@ -620,10 +674,10 @@ export default function HeartResults() {
               <CardContent className="p-5">
                 <div className="flex items-center gap-2 text-red-700">
                   <AlertCircle className="h-5 w-5 shrink-0" />
-                  <h3 className="font-bold">متى تحتاج مساعدة فورية؟</h3>
+                  <h3 className="font-bold">{t("When do you need immediate help?")}</h3>
                 </div>
                 <p className="mt-3 text-sm leading-7 text-red-900">
-                  لو عندك ألم أو ضغط في الصدر، أو ضيق شديد في التنفس، أو إغماء، أو أعراض مفاجئة ومقلقة، اطلب الإسعاف أو توجّه للطوارئ فورًا. متستناش نتيجة التقييم الإلكتروني.
+                  {t("If you have chest pain or pressure, severe shortness of breath, fainting, or sudden concerning symptoms, call emergency services or go to the emergency department immediately. Do not wait for this electronic assessment.")}
                 </p>
               </CardContent>
             </Card>
@@ -639,17 +693,17 @@ export default function HeartResults() {
               </div>
               <div>
                 <h2 className="text-lg font-bold text-slate-900">
-                  معلومات مهمة عن نتيجة التقييم
+                  {t("Important information about your result")}
                 </h2>
                 <div className="mt-3 space-y-2 text-sm leading-7 text-slate-600">
                   <p>
-                    النتيجة المعروضة هي تقييم مبدئي آلي مبني على البيانات التي تم إدخالها، ولا تُعد تشخيصًا طبيًا مؤكدًا.
+                    {t("The displayed result is an automated preliminary assessment based on the information entered and is not a confirmed medical diagnosis.")}
                   </p>
                   <p>
-                    انخفاض الاحتمالية لا يعني استبعاد وجود مشكلة صحية، وارتفاعها لا يعني بالضرورة تأكيد الإصابة بمرض في القلب.
+                    {t("A lower probability does not rule out a health problem, and a higher probability does not necessarily confirm heart disease.")}
                   </p>
                   <p>
-                    لا تعتمد على النتيجة وحدها لاتخاذ قرارات علاجية، ولا تبدأ أو توقف أي دواء دون الرجوع إلى طبيب مؤهل.
+                    {t("Do not make treatment decisions based only on this result, and do not start or stop medicine without consulting a qualified doctor.")}
                   </p>
                 </div>
               </div>
@@ -661,10 +715,10 @@ export default function HeartResults() {
         <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:hidden">
           <div className="text-center">
             <h2 className="text-xl font-bold text-slate-900">
-              كمّل متابعة صحتك مع شيف إيه آي
+              {t("Continue your health follow-up with ShifAI")}
             </h2>
             <p className="mt-2 text-sm leading-7 text-slate-500">
-              تقدر تعيد التقييم، أو تستكشف باقي الخدمات الصحية، أو تتواصل مع متخصص لمراجعة النتيجة.
+              {t("You can repeat the assessment, explore other health services, or contact a specialist to review your result.")}
             </p>
           </div>
 
@@ -672,13 +726,13 @@ export default function HeartResults() {
             <Button asChild className="gap-2">
               <Link href="/heart-assessment">
                 <HeartPulse className="h-4 w-4" />
-                إعادة تقييم صحة القلب
+                {t("Reassess heart health")}
               </Link>
             </Button>
 
             <Button asChild variant="outline" className="gap-2">
               <Link href="/services">
-                استكشف الخدمات الصحية
+                {t("Explore health services")}
                 <ArrowLeft className="h-4 w-4" />
               </Link>
             </Button>
@@ -689,7 +743,7 @@ export default function HeartResults() {
               className="gap-2"
             >
               <Download className="h-4 w-4" />
-              حفظ التقرير PDF
+              {t("Save report PDF")}
             </Button>
           </div>
         </div>
@@ -698,10 +752,10 @@ export default function HeartResults() {
         <div className="mx-auto mt-8 max-w-4xl rounded-xl border border-slate-200 bg-slate-100/70 p-5 text-center">
           <div className="mb-2 flex items-center justify-center gap-2 text-slate-700">
             <ShieldCheck className="h-4 w-4" />
-            <strong className="text-sm">إخلاء المسؤولية الطبية</strong>
+            <strong className="text-sm">{t("Medical disclaimer")}</strong>
           </div>
           <p className="text-xs leading-6 text-slate-500">
-            أداة تقييم صحة القلب على شيف إيه آي مخصصة لتقديم معلومات وتقييم مبدئي بمساعدة الذكاء الاصطناعي. لا تُغني عن استشارة الطبيب أو الفحص السريري أو التشخيص والعلاج الطبي المتخصص. يجب مراجعة طبيب مؤهل لتقييم حالتك وتحديد الرعاية المناسبة.
+            {t("This assessment provides health insights and does not replace professional medical advice.")}
           </p>
         </div>
 
@@ -711,7 +765,7 @@ export default function HeartResults() {
             className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-primary"
           >
             <ArrowRight className="h-4 w-4" />
-            الرجوع إلى الصفحة الرئيسية
+            {t("Back to Home")}
           </Link>
         </div>
       </main>

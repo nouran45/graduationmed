@@ -1,14 +1,17 @@
+"use client"
+
 import Link from "next/link"
 import { Phone } from "lucide-react"
 
 import { Logo } from "@/components/logo"
 import { AuthStateHandler } from "@/components/auth-state-handler"
+import { LanguageSwitcher, useLanguage } from "@/lib/i18n"
 
 const NAV_LINKS = [
-    { href: "/", label: "الرئيسية" },
-    { href: "/lab-assessments", label: "التحاليل المعملية" },
-    { href: "/x-ray", label: "تحليل الأشعة السينية" },
-    { href: "/skin-checker", label: "فحص الجلد" },
+    { href: "/", label: "Home" },
+    { href: "/lab-assessments", label: "Lab Assessments" },
+    { href: "/x-ray", label: "X-ray Analysis" },
+    { href: "/skin-checker", label: "Skin Analysis Checker" },
 ]
 
 function navLinkClass(active: boolean) {
@@ -22,12 +25,14 @@ function navLinkClass(active: boolean) {
  * Pass `activeHref` (one of the NAV_LINKS hrefs) to highlight the current section.
  */
 export function SiteHeader({ activeHref }: { activeHref?: string }) {
+    const { t } = useLanguage()
+
     return (
         <header className="sticky top-0 z-50 border-b bg-white shadow-sm">
-            <div className="container mx-auto flex items-center justify-between gap-6 px-4 py-3.5">
+            <div className="container mx-auto flex items-center justify-between gap-2 px-4 py-3.5 sm:gap-6">
                 <div className="flex items-center gap-10">
                     <Logo />
-                    <nav aria-label="التنقل الرئيسي" className="hidden items-center gap-1 xl:flex">
+                    <nav aria-label={t("Main navigation")} className="hidden items-center gap-1 xl:flex">
                         {NAV_LINKS.map((link) => (
                             <Link
                                 key={link.href}
@@ -35,18 +40,21 @@ export function SiteHeader({ activeHref }: { activeHref?: string }) {
                                 aria-current={link.href === activeHref ? "page" : undefined}
                                 className={navLinkClass(link.href === activeHref)}
                             >
-                                {link.label}
+                                {t(link.label)}
                             </Link>
                         ))}
                     </nav>
                 </div>
 
-                <AuthStateHandler />
+                <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                    <LanguageSwitcher />
+                    <AuthStateHandler compact />
+                </div>
             </div>
 
             {/* Scrollable nav for screens below xl */}
             <nav
-                aria-label="التنقل الرئيسي"
+                aria-label={t("Main navigation")}
                 className="container mx-auto flex gap-1 overflow-x-auto border-t px-4 py-2 xl:hidden"
             >
                 {NAV_LINKS.map((link) => (
@@ -56,7 +64,7 @@ export function SiteHeader({ activeHref }: { activeHref?: string }) {
                         aria-current={link.href === activeHref ? "page" : undefined}
                         className={navLinkClass(link.href === activeHref)}
                     >
-                        {link.label}
+                        {t(link.label)}
                     </Link>
                 ))}
             </nav>

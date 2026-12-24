@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError, apiJson } from "@/lib/auth-client"
+import { useLanguage } from "@/lib/i18n"
 
 type Line = {
   product_id: string
@@ -65,6 +66,7 @@ const methodText = (value: string) => methodLabels[value] ?? value
 const paymentStatusText = (value: string) => paymentStatusLabels[value] ?? value
 
 export function OwnerOrders({ preview = false, pharmacyId }: { preview?: boolean; pharmacyId: string }) {
+  const { t } = useLanguage()
   const [page, setPage] = useState<OrderPage | null>(null)
   const [status, setStatus] = useState<string>("all")
   const [query, setQuery] = useState("")
@@ -109,8 +111,8 @@ export function OwnerOrders({ preview = false, pharmacyId }: { preview?: boolean
       setPage(result)
     } catch (e) {
       setError(e instanceof ApiError && e.status === 403
-        ? "حسابك غير مصرح له بالوصول إلى صندوق طلبات صيدلية معتمدة. اطلب من المسؤول التحقق من صلاحية وصولك إلى الصيدلية."
-        : e instanceof Error ? e.message : "تعذر تحميل الطلبات.")
+        ? t("حسابك غير مصرح له بالوصول إلى صندوق طلبات صيدلية معتمدة. اطلب من المسؤول التحقق من صلاحية وصولك إلى الصيدلية.")
+        : e instanceof Error ? e.message : t("تعذر تحميل الطلبات."))
     } finally {
       if (!silent) setLoading(false)
     }
@@ -134,7 +136,7 @@ export function OwnerOrders({ preview = false, pharmacyId }: { preview?: boolean
       })
       await load(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذر حفظ إجراء الطلب.")
+      setError(e instanceof Error ? e.message : t("تعذر حفظ إجراء الطلب."))
     } finally {
       setBusyReference("")
     }
@@ -144,15 +146,15 @@ export function OwnerOrders({ preview = false, pharmacyId }: { preview?: boolean
   return <section className="mt-7 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h2 className="text-xl font-semibold">طلبات MediCheck</h2>
-        <p className="mt-1 text-sm text-slate-500">الطلبات خاصة بصيدليتك المعتمدة وتتحدث تلقائيًا كل 10 ثوانٍ.</p>
+        <h2 className="text-xl font-semibold">{t("طلبات MediCheck")}</h2>
+        <p className="mt-1 text-sm text-slate-500">{t("الطلبات خاصة بصيدليتك المعتمدة وتتحدث تلقائيًا كل 10 ثوانٍ.")}</p>
       </div>
-      <button type="button" onClick={() => void load()} disabled={preview || loading} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{loading ? "جارٍ التحميل…" : "تحديث الطلبات"}</button>
+      <button type="button" onClick={() => void load()} disabled={preview || loading} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{loading ? t("جارٍ التحميل…") : t("تحديث الطلبات")}</button>
     </div>
     {preview ? (
-      <p className="mt-5 text-sm text-slate-500">سجّل الدخول بحساب صيدلية معتمد لعرض الطلبات.</p>
+      <p className="mt-5 text-sm text-slate-500">{t("سجّل الدخول بحساب صيدلية معتمد لعرض الطلبات.")}</p>
     ) : <>
-      {newOrder && <div role="status" className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900"><span>يوجد طلب جديد على MediCheck.</span><button type="button" onClick={() => setNewOrder(false)} className="font-semibold underline">إغلاق</button></div>}
+      {newOrder && <div role="status" className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900"><span>{t("يوجد طلب جديد على MediCheck.")}</span><button type="button" onClick={() => setNewOrder(false)} className="font-semibold underline">{t("إغلاق")}</button></div>}
       {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {filters.slice(1).map(([key, label]) => <button key={key} type="button" onClick={() => { setOffset(0); setStatus(key) }} aria-pressed={status === key} className={`rounded-lg border px-3 py-2 text-left text-xs ${status === key ? "border-primary bg-green-50 text-primary" : "text-slate-600"}`}>
@@ -160,14 +162,14 @@ export function OwnerOrders({ preview = false, pharmacyId }: { preview?: boolean
         </button>)}
       </div>
       <form className="mt-5 flex flex-wrap gap-2" onSubmit={event => { event.preventDefault(); setOffset(0); setSearch(query.trim()) }}>
-        <select aria-label="تصفية الطلبات حسب الحالة" value={status} onChange={event => { setOffset(0); setStatus(event.target.value) }} className="rounded-lg border bg-white px-3 py-2 text-sm">
+        <select aria-label={t("تصفية الطلبات حسب الحالة")} value={status} onChange={event => { setOffset(0); setStatus(event.target.value) }} className="rounded-lg border bg-white px-3 py-2 text-sm">
           {filters.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
-        <input aria-label="البحث في الطلبات" value={query} onChange={event => setQuery(event.target.value)} placeholder="رقم الطلب أو العميل أو المنتج" className="min-w-56 flex-1 rounded-lg border px-3 py-2 text-sm" />
-        <button className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">بحث</button>
+        <input aria-label={t("البحث في الطلبات")} value={query} onChange={event => setQuery(event.target.value)} placeholder={t("رقم الطلب أو العميل أو المنتج")} className="min-w-56 flex-1 rounded-lg border px-3 py-2 text-sm" />
+        <button className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">{t("بحث")}</button>
       </form>
-      {loading && !page ? <p role="status" className="mt-5 text-sm text-slate-500">جارٍ تحميل الطلبات…</p>
-        : page?.orders.length === 0 ? <p className="mt-5 text-sm text-slate-500">لا توجد طلبات تطابق هذا التصفية.</p>
+      {loading && !page ? <p role="status" className="mt-5 text-sm text-slate-500">{t("جارٍ تحميل الطلبات…")}</p>
+        : page?.orders.length === 0 ? <p className="mt-5 text-sm text-slate-500">{t("لا توجد طلبات تطابق هذا التصفية.")}</p>
           : <div className="mt-5 space-y-4">
             {page?.orders.map(order => {
               const busy = busyReference === order.order_reference
@@ -182,56 +184,56 @@ export function OwnerOrders({ preview = false, pharmacyId }: { preview?: boolean
                   <span className="h-fit rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">{statusText(order.status)}</span>
                 </div>
                 <div className="mt-4 grid gap-1 text-sm text-slate-700 sm:grid-cols-2">
-                  <p>العميل: {order.customer.name}</p>
-                  <p>الهاتف: {order.customer.contact_phone || "غير متوفر"}</p>
-                  <p>البريد الإلكتروني: {order.customer.email || "غير متوفر"}</p>
-                  <p>الدفع: {order.payment_method.toUpperCase()} · {paymentStatusText(order.payment_status)}</p>
+                  <p>{t("العميل:")} {order.customer.name}</p>
+                  <p>{t("الهاتف:")} {order.customer.contact_phone || t("غير متوفر")}</p>
+                  <p>{t("البريد الإلكتروني:")} {order.customer.email || t("غير متوفر")}</p>
+                  <p>{t("الدفع:")} {order.payment_method.toUpperCase()} · {paymentStatusText(order.payment_status)}</p>
                 </div>
                 <ul className="mt-4 space-y-1 text-sm text-slate-700">
                   {order.lines.map(line => <li key={line.product_id}>{line.product_name} × {line.quantity} {line.unit_price_piastres !== null && `· ${(line.unit_price_piastres / 100).toFixed(2)} جنيه للوحدة`}</li>)}
                 </ul>
-                <p className="mt-4 text-sm font-semibold">الإجمالي: {(order.total_piastres / 100).toFixed(2)} جنيه مصري</p>
+                <p className="mt-4 text-sm font-semibold">{t("الإجمالي: {total} جنيه مصري", { total: (order.total_piastres / 100).toFixed(2) })}</p>
                 {order.status === "pending_pharmacy" &&
                   order.fulfilment_status !== "local" && (
                     <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                      هذا طلب قديم ويحتاج إلى تسوية من الإدارة.
+                      {t("هذا طلب قديم ويحتاج إلى تسوية من الإدارة.")}
                     </p>
                   )}
-                {order.rejection_message && <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">رسالة للعميل: {order.rejection_message}</p>}
-                <button type="button" aria-expanded={expanded === order.order_reference} onClick={() => setExpanded(current => current === order.order_reference ? null : order.order_reference)} className="mt-4 text-sm font-semibold text-primary underline">{expanded === order.order_reference ? "إخفاء التفاصيل" : "تفاصيل الطلب والسجل"}</button>
+                {order.rejection_message && <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{t("رسالة للعميل:")} {order.rejection_message}</p>}
+                <button type="button" aria-expanded={expanded === order.order_reference} onClick={() => setExpanded(current => current === order.order_reference ? null : order.order_reference)} className="mt-4 text-sm font-semibold text-primary underline">{expanded === order.order_reference ? t("إخفاء التفاصيل") : t("تفاصيل الطلب والسجل")}</button>
                 {expanded === order.order_reference && <ol className="mt-3 space-y-2 border-l-2 border-slate-200 pl-4 text-xs text-slate-600">{order.status_history.map((entry, index) => <li key={`${entry.status}-${entry.at}-${index}`}><strong className="capitalize">{statusText(entry.status)}</strong> · {new Date(entry.at).toLocaleString("ar-EG", { timeZone: "Africa/Cairo" })}</li>)}</ol>}
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   {canReview && <>
                     <fieldset className="basis-full space-y-2 rounded-lg bg-slate-50 p-3 text-sm">
-                      <legend className="font-semibold">مراجعة مطلوبة قبل القبول</legend>
+                      <legend className="font-semibold">{t("مراجعة مطلوبة قبل القبول")}</legend>
                       <label className="flex items-start gap-2">
                         <input type="checkbox" checked={expiryReviewed[order.order_reference] === true} onChange={event => setExpiryReviewed(current => ({ ...current, [order.order_reference]: event.target.checked }))} />
-                        <span>راجعت بيانات تاريخ الصلاحية وتأكدت من أن المنتجات غير منتهية الصلاحية.</span>
+                        <span>{t("راجعت بيانات تاريخ الصلاحية وتأكدت من أن المنتجات غير منتهية الصلاحية.")}</span>
                       </label>
                       <label className="flex items-start gap-2">
                         <input type="checkbox" checked={prescriptionReviewed[order.order_reference] === true} onChange={event => setPrescriptionReviewed(current => ({ ...current, [order.order_reference]: event.target.checked }))} />
-                        <span>تأكدت من استيفاء متطلبات الوصفة الطبية، مع استخدام إجراء المراجعة المعتمد عند اللزوم.</span>
+                        <span>{t("تأكدت من استيفاء متطلبات الوصفة الطبية، مع استخدام إجراء المراجعة المعتمد عند اللزوم.")}</span>
                       </label>
-                      <p className="text-xs text-slate-600">لا ترتبط الطلبات حاليًا بمرفقات وصفات طبية؛ تحقق من أي وصفة مطلوبة عبر إجراءات الصيدلية المعتمدة لديك.</p>
+                      <p className="text-xs text-slate-600">{t("لا ترتبط الطلبات حاليًا بمرفقات وصفات طبية؛ تحقق من أي وصفة مطلوبة عبر إجراءات الصيدلية المعتمدة لديك.")}</p>
                     </fieldset>
-                    <button type="button" disabled={busy || expiryReviewed[order.order_reference] !== true || prescriptionReviewed[order.order_reference] !== true} onClick={() => void act(order.order_reference, "decision", { decision: "accept", expiry_reviewed: true, prescription_reviewed: true })} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">قبول</button>
+                    <button type="button" disabled={busy || expiryReviewed[order.order_reference] !== true || prescriptionReviewed[order.order_reference] !== true} onClick={() => void act(order.order_reference, "decision", { decision: "accept", expiry_reviewed: true, prescription_reviewed: true })} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("قبول")}</button>
                     <select aria-label={`سبب رفض الطلب ${order.order_reference}`} value={rejectReason[order.order_reference] || rejectionReasons[1][0]} onChange={event => setRejectReason(current => ({ ...current, [order.order_reference]: event.target.value }))} className="rounded-lg border px-2 py-2 text-sm">{rejectionReasons.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-                    <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "decision", { decision: "reject", reason: rejectReason[order.order_reference] || "cannot_fulfill" })} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">رفض</button>
+                    <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "decision", { decision: "reject", reason: rejectReason[order.order_reference] || "cannot_fulfill" })} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">{t("رفض")}</button>
                   </>}
-                  {isLocal && order.status === "accepted" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "prepare")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">بدء التجهيز</button>}
-                  {isLocal && order.status === "preparing" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "ready")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">تحديد كجاهز</button>}
-                  {isLocal && order.fulfilment_method === "pickup" && order.status === "ready" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "complete")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">تأكيد اكتمال الاستلام</button>}
-                  {isLocal && order.fulfilment_method === "delivery" && order.status === "ready" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "out-for-delivery")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">خرج للتوصيل</button>}
-                  {isLocal && order.status === "out_for_delivery" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "complete")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">تأكيد التسليم</button>}
-                  {isLocal && order.status === "completed" && order.fulfilment_method === "pickup" && order.payment_method === "cod" && order.cod?.status !== "collected" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "cash-collection")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">تسجيل تحصيل الدفع عند الاستلام</button>}
-                  {order.cod?.status === "collected" && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">تم تحصيل الدفع عند الاستلام · الإيصال {order.cod.receipt_reference || "مسجل"}</p>}
+                  {isLocal && order.status === "accepted" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "prepare")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{t("بدء التجهيز")}</button>}
+                  {isLocal && order.status === "preparing" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "ready")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{t("تحديد كجاهز")}</button>}
+                  {isLocal && order.fulfilment_method === "pickup" && order.status === "ready" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "complete")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{t("تأكيد اكتمال الاستلام")}</button>}
+                  {isLocal && order.fulfilment_method === "delivery" && order.status === "ready" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "out-for-delivery")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{t("خرج للتوصيل")}</button>}
+                  {isLocal && order.status === "out_for_delivery" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "complete")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{t("تأكيد التسليم")}</button>}
+                  {isLocal && order.status === "completed" && order.fulfilment_method === "pickup" && order.payment_method === "cod" && order.cod?.status !== "collected" && <button type="button" disabled={busy} onClick={() => void act(order.order_reference, "cash-collection")} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{t("تسجيل تحصيل الدفع عند الاستلام")}</button>}
+                  {order.cod?.status === "collected" && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{t("تم تحصيل الدفع عند الاستلام · الإيصال {receipt}", { receipt: order.cod.receipt_reference || t("مسجل") })}</p>}
                 </div>
               </article>
             })}
           </div>}
       <div className="mt-5 flex items-center justify-between text-sm text-slate-600">
         <span>{page ? `${Math.min(offset + 1, page.total)}–${Math.min(offset + 50, page.total)} من ${page.total}` : ""}</span>
-        <div className="flex gap-2"><button type="button" disabled={offset === 0 || loading} onClick={() => setOffset(Math.max(0, offset - 50))} className="rounded-lg border px-3 py-2 disabled:opacity-40">السابق</button><button type="button" disabled={!page || offset + 50 >= page.total || loading} onClick={() => setOffset(offset + 50)} className="rounded-lg border px-3 py-2 disabled:opacity-40">التالي</button></div>
+        <div className="flex gap-2"><button type="button" disabled={offset === 0 || loading} onClick={() => setOffset(Math.max(0, offset - 50))} className="rounded-lg border px-3 py-2 disabled:opacity-40">{t("السابق")}</button><button type="button" disabled={!page || offset + 50 >= page.total || loading} onClick={() => setOffset(offset + 50)} className="rounded-lg border px-3 py-2 disabled:opacity-40">{t("التالي")}</button></div>
       </div>
     </>}
   </section>

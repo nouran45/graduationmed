@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Logo } from "@/components/logo"
 import { useToast } from "@/hooks/use-toast"
+import { LanguageSwitcher, useLanguage } from "@/lib/i18n"
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/$/, "")
 
@@ -51,6 +52,7 @@ return true
 
 function SignupForm() {
   const router = useRouter()
+  const { language, t } = useLanguage()
   const searchParams = useSearchParams()
   const isPharmacy = searchParams.get("role") === "pharmacy"
   const loginHref = isPharmacy ? `/login?next=${encodeURIComponent(PHARMACY_PORTAL_PATH)}` : "/login"
@@ -78,10 +80,10 @@ function SignupForm() {
     setFormError("")
 
     if (formData.password !== formData.confirmPassword) {
-      setFormError("كلمتا المرور غير متطابقتين. يُرجى إدخال كلمة المرور نفسها في كلا الحقلين.")
+      setFormError("The passwords do not match. Enter the same password in both fields.")
       toast({
-        title: "كلمتا المرور غير متطابقتين",
-        description: "يُرجى التأكد من تطابق كلمتي المرور.",
+        title: "Passwords do not match",
+        description: "Make sure both password fields match.",
         variant: "destructive",
       })
       return
@@ -101,17 +103,17 @@ function SignupForm() {
 
       const data = await response.json().catch(() => ({}))
       if (!response.ok) {
-        setFormError(typeof data.detail === "string" ? data.detail : "تعذر إنشاء حسابك. يُرجى التحقق من البيانات والمحاولة مرة أخرى.")
+        setFormError(typeof data.detail === "string" ? data.detail : "We couldn't create your account. Check your information and try again.")
       }
 
       toast({
-        title: response.ok ? "تم إنشاء الحساب بنجاح" : "فشل إنشاء الحساب",
+        title: response.ok ? "Account created successfully" : "Account creation failed",
         description:
           data.message ||
           (Array.isArray(data.detail)
-            ? data.detail.map((e: any) => e?.msg ?? "بيانات غير صالحة").join("\n")
+            ? data.detail.map((e: any) => e?.msg ?? "Invalid information").join("\n")
             : data.detail) ||
-          "استجابة غير معروفة",
+          "Unknown response",
         variant: response.ok ? "default" : "destructive",
       })
 
@@ -127,10 +129,10 @@ function SignupForm() {
         }
       }
     } catch (error: any) {
-      setFormError("تعذر الاتصال بالخادم. يُرجى التأكد من تشغيل الخادم الخلفي والمحاولة مرة أخرى.")
+      setFormError("Couldn't connect to the server. Check that the backend is running and try again.")
       toast({
-        title: "خطأ أثناء إنشاء الحساب",
-        description: error.message || "حدث خطأ غير متوقع",
+        title: "Error creating account",
+        description: error.message || "An unexpected error occurred",
         variant: "destructive",
       })
     } finally {
@@ -144,10 +146,13 @@ function SignupForm() {
         <div className="container py-4">
           <div className="flex justify-between items-center">
             <Logo />
-            <Link href="/" className="flex items-center gap-2 text-secondary hover:text-primary transition-colors">
-              <ArrowLeft className="h-4 w-4" />
-              <span>العودة إلى الرئيسية</span>
-            </Link>
+            <div className="flex items-center gap-3">
+              <LanguageSwitcher />
+              <Link href="/" className="flex items-center gap-2 text-secondary hover:text-primary transition-colors">
+                <ArrowLeft className={`h-4 w-4 ${language === "ar" ? "rotate-180" : ""}`} />
+                <span>{t("Back to Home")}</span>
+              </Link>
+            </div>
           </div>
         </div>
       </header>
@@ -156,21 +161,21 @@ function SignupForm() {
         <Card className="w-full max-w-md border-0 shadow-lg">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center text-secondary">
-              {isPharmacy ? "إنشاء حساب صيدلية" : "إنشاء حساب جديد"}
+              {isPharmacy ? t("Create a pharmacy account") : t("Create an account")}
             </CardTitle>
             <CardDescription className="text-center">
               {isPharmacy
-                ? "الخطوة الأولى: أنشئ حسابك. بعد ذلك، ستتمكن من إضافة بيانات الصيدلية."
-                : "أدخل بياناتك أدناه لإنشاء حسابك"}
+                ? t("First, create your account. Then you can add your pharmacy details.")
+                : t("Enter your details below to create your account.")}
             </CardDescription>
           </CardHeader>
 
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-4">
-              {formError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{formError}</p>}
+              {formError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{t(formError)}</p>}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">الاسم الأول</Label>
+                  <Label htmlFor="firstName">{t("First name")}</Label>
                   <Input
                     id="firstName"
                     name="firstName"
@@ -181,7 +186,7 @@ function SignupForm() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">اسم العائلة</Label>
+                  <Label htmlFor="lastName">{t("Last name")}</Label>
                   <Input
                     id="lastName"
                     name="lastName"
@@ -193,7 +198,7 @@ function SignupForm() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="email">البريد الإلكتروني</Label>
+                <Label htmlFor="email">{t("Email")}</Label>
                 <Input
                   id="email"
                   name="email"
@@ -205,7 +210,7 @@ function SignupForm() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password">كلمة المرور</Label>
+                <Label htmlFor="password">{t("Password")}</Label>
                 <div className="relative">
                   <Input
                     id="password"
@@ -214,13 +219,13 @@ function SignupForm() {
                     required
                     value={formData.password}
                     onChange={handleChange}
-                    className="pr-10"
+                    className="pe-10"
                   />
 
                   <button
                     type="button"
-                    aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                    aria-label={showPassword ? t("Hide password") : t("Show password")}
+                    className="absolute end-3 top-1/2 transform -translate-y-1/2 text-gray-500"
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -229,7 +234,7 @@ function SignupForm() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">تأكيد كلمة المرور</Label>
+                <Label htmlFor="confirmPassword">{t("Confirm password")}</Label>
                 <Input
                   id="confirmPassword"
                   name="confirmPassword"
@@ -241,16 +246,16 @@ function SignupForm() {
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                   <input type="checkbox" id="terms" className="h-4 w-4" required />
                   <label htmlFor="terms" className="text-sm text-gray-600">
-                    أوافق على{" "}
+                    {t("I agree to the")}{" "}
                     <Link href="/terms" className="text-primary hover:underline">
-                      الشروط والأحكام
+                      {t("Terms and Conditions")}
                     </Link>{" "}
-                    و{" "}
+                    {t("and")}{" "}
                     <Link href="/privacy" className="text-primary hover:underline">
-                      سياسة الخصوصية
+                      {t("Privacy Policy")}
                     </Link>
                   </label>
                 </div>
@@ -259,20 +264,20 @@ function SignupForm() {
 
             <CardFooter className="flex flex-col space-y-4">
               <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "جارٍ إنشاء الحساب..." : isPharmacy ? "إنشاء حساب صيدلية" : "إنشاء الحساب"}
+                {isLoading ? t("Creating account...") : isPharmacy ? t("Create a pharmacy account") : t("Create account")}
               </Button>
 
               <Button asChild variant="outline" className="w-full">
                 <Link href={isPharmacy ? "/signup" : "/signup?role=pharmacy"}>
-                  <Store className="mr-2 h-4 w-4" />
-                  {isPharmacy ? "التسجيل كمريض بدلًا من ذلك" : "التسجيل كصيدلية"}
+                  <Store className="me-2 h-4 w-4" />
+                  {isPharmacy ? t("Sign up as a patient instead") : t("Sign up as a pharmacy")}
                 </Link>
               </Button>
 
               <div className="text-center text-sm">
-                <span className="text-gray-600">لديك حساب بالفعل؟</span>{" "}
+                <span className="text-gray-600">{t("Already have an account?")}</span>{" "}
                 <Link href={loginHref} className="text-primary hover:underline">
-                  تسجيل الدخول
+                  {t("Sign in")}
                 </Link>
               </div>
             </CardFooter>

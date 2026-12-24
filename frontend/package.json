@@ -6,6 +6,7 @@
     "dev": "next dev",
     "typecheck": "tsc --noEmit --incremental false",
     "test:dashboard": "node --experimental-strip-types --test tests/dashboard.test.mjs tests/security-dashboard.test.mjs",
+    "test:i18n": "node --experimental-strip-types --test tests/i18n-diabetes.test.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"

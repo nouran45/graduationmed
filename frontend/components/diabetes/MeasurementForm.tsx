@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n';
 import { contexts, testNames, units, type Draft } from '@/lib/diabetes/types';
 import { field, secondary } from './ui';
 
@@ -6,105 +7,117 @@ export function MeasurementForm({
   rows,
   onChange,
   onAdd,
-  onRemove
+  onRemove,
 }: {
   rows: Draft[];
   onChange: (id: number, patch: Partial<Draft>) => void;
   onAdd: () => void;
-  onRemove: (id: number) => void
+  onRemove: (id: number) => void;
 }) {
+  const { t } = useLanguage();
+
   return (
     <div className="space-y-4">
-      {rows.map((r, i) => (
-        <fieldset key={r.id} className="grid gap-4 rounded-xl border border-slate-200 p-4 sm:grid-cols-2">
-          <legend className="px-2 text-sm font-semibold text-[#002855]">القياس رقم {i + 1}</legend>
+      {rows.map((row, index) => (
+        <fieldset
+          key={row.id}
+          className="grid gap-4 rounded-xl border border-slate-200 p-4 sm:grid-cols-2"
+        >
+          <legend className="px-2 text-sm font-semibold text-[#002855]">
+            {t('Measurement #{number}', { number: index + 1 })}
+          </legend>
 
-          {r.evidence && (
+          {row.evidence && (
             <div className="rounded-lg bg-slate-50 p-3 text-sm sm:col-span-2">
               <p className="font-medium">
-                تم استخراج البيانات من التقرير {r.page ? `· صفحة ${ r.page } ` : ''}
+                {t('Data extracted from the report')}
+                {row.page ? ` · ${t('Page')} ${row.page}` : ''}
               </p>
-              <p className="break-words">{r.evidence}</p>
-              {r.reference_range && <p>النطاق المرجعي المذكور في التقرير: {r.reference_range}</p>}
-              {r.duplicate && <p>ممكن تكون النتيجة دي مكررة. راجعها قبل الحفظ.</p>}
-              {r.ocr_quality != null && r.ocr_quality < 75 && (
-                <p>دقة قراءة البيانات منخفضة. اتأكد من كل القيم بنفسك.</p>
+              <p className="break-words">{row.evidence}</p>
+              {row.reference_range && (
+                <p>{t('Reference range in the report: {range}', { range: row.reference_range })}</p>
+              )}
+              {row.duplicate && (
+                <p>{t('This result may be a duplicate. Review it before saving.')}</p>
+              )}
+              {row.ocr_quality != null && row.ocr_quality < 75 && (
+                <p>{t('The reading confidence is low. Check all values yourself.')}</p>
               )}
             </div>
           )}
 
           <label className="text-sm font-medium">
-            نوع التحليل
+            {t('Test type')}
             <select
               className={field}
-              value={r.test}
+              value={row.test}
               required
-              onChange={e => {
-                const test = e.target.value as Draft['test'];
-                onChange(r.id, {
+              onChange={(event) => {
+                const test = event.target.value as Draft['test'];
+                onChange(row.id, {
                   test,
                   unit: units(test)[0] || '',
                   context: test === 'a1c' ? 'unknown' : '',
-                  value: ''
+                  value: '',
                 });
               }}
             >
-              <option value="">اختار التحليل</option>
-              {Object.entries(testNames).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
+              <option value="">{t('Select a test')}</option>
+              {Object.entries(testNames).map(([key, value]) => (
+                <option key={key} value={key}>{t(value)}</option>
               ))}
             </select>
           </label>
 
           <label className="text-sm font-medium">
-            النتيجة
+            {t('Result')}
             <input
               className={field}
               type="number"
               step="any"
               min="0.00001"
               required
-              value={r.value}
-              onChange={e => onChange(r.id, { value: e.target.value })}
-              placeholder="ادخل نتيجة التحليل"
+              value={row.value}
+              onChange={(event) => onChange(row.id, { value: event.target.value })}
+              placeholder={t('Enter the test result')}
             />
           </label>
 
           <label className="text-sm font-medium">
-            وحدة القياس
+            {t('Unit')}
             <select
               className={field}
               required
-              value={r.unit}
-              onChange={e => onChange(r.id, { unit: e.target.value as Draft['unit'] })}
+              value={row.unit}
+              onChange={(event) => onChange(row.id, { unit: event.target.value as Draft['unit'] })}
             >
-              <option value="">اختار وحدة القياس</option>
-              {units(r.test).map(u => <option key={u}>{u}</option>)}
+              <option value="">{t('Select a unit')}</option>
+              {units(row.test).map((unit) => <option key={unit}>{unit}</option>)}
             </select>
           </label>
 
           <label className="text-sm font-medium">
-            تاريخ التحليل (اختياري)
+            {t('Test date (optional)')}
             <input
               type="date"
               className={field}
-              value={r.date}
-              onChange={e => onChange(r.id, { date: e.target.value })}
+              value={row.date}
+              onChange={(event) => onChange(row.id, { date: event.target.value })}
             />
           </label>
 
-          {r.test === 'plasma_glucose' && (
+          {row.test === 'plasma_glucose' && (
             <label className="text-sm font-medium sm:col-span-2">
-              نوع تحليل السكر
+              {t('Glucose test type')}
               <select
                 className={field}
                 required
-                value={r.context}
-                onChange={e => onChange(r.id, { context: e.target.value as Draft['context'] })}
+                value={row.context}
+                onChange={(event) => onChange(row.id, { context: event.target.value as Draft['context'] })}
               >
-                <option value="">اختار نوع التحليل</option>
-                {Object.entries(contexts).map(([k, v]) => (
-                  <option key={k} value={k}>{v}</option>
+                <option value="">{t('Select a test type')}</option>
+                {Object.entries(contexts).map(([key, value]) => (
+                  <option key={key} value={key}>{t(value)}</option>
                 ))}
               </select>
             </label>
@@ -113,11 +126,11 @@ export function MeasurementForm({
           {rows.length > 1 && (
             <button
               type="button"
-              onClick={() => onRemove(r.id)}
+              onClick={() => onRemove(row.id)}
               className="flex items-center gap-2 text-sm text-red-700"
             >
               <Trash2 size={16} />
-              حذف القياس رقم {i + 1}
+              {t('Delete measurement #{number}', { number: index + 1 })}
             </button>
           )}
         </fieldset>
@@ -127,10 +140,10 @@ export function MeasurementForm({
         type="button"
         disabled={rows.length >= 12}
         onClick={onAdd}
-        className={secondary + ' inline-flex items-center gap-2'}
+        className={`${secondary} inline-flex items-center gap-2`}
       >
         <Plus size={16} />
-        إضافة تحليل
+        {t('Add test')}
       </button>
     </div>
   );

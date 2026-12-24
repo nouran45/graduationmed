@@ -8,8 +8,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Slider } from "@/components/ui/slider"
+import { useLanguage } from "@/lib/i18n"
 
 export function SymptomForm() {
+  const { t } = useLanguage()
   const [age, setAge] = useState("")
   const [gender, setGender] = useState("")
   const [duration, setDuration] = useState("")
@@ -20,12 +22,12 @@ export function SymptomForm() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
           <Label htmlFor="age" className="text-secondary">
-            Age
+            {t("Age")}
           </Label>
           <Input
             id="age"
             type="number"
-            placeholder="Enter your age"
+            placeholder={t("Enter your age")}
             value={age}
             onChange={(e) => setAge(e.target.value)}
             className="border-gray-300 focus:border-primary focus:ring-primary"
@@ -33,17 +35,17 @@ export function SymptomForm() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="gender" className="text-secondary">
-            Gender
+            {t("Gender")}
           </Label>
           <Select value={gender} onValueChange={setGender}>
             <SelectTrigger id="gender" className="border-gray-300 focus:border-primary focus:ring-primary">
-              <SelectValue placeholder="Select gender" />
+              <SelectValue placeholder={t("Select gender")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="male">Male</SelectItem>
-              <SelectItem value="female">Female</SelectItem>
-              <SelectItem value="other">Other</SelectItem>
-              <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
+              <SelectItem value="male">{t("Male")}</SelectItem>
+              <SelectItem value="female">{t("Female")}</SelectItem>
+              <SelectItem value="other">{t("Other")}</SelectItem>
+              <SelectItem value="prefer-not-to-say">{t("Prefer not to say")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -51,29 +53,29 @@ export function SymptomForm() {
 
       <div className="space-y-2">
         <Label htmlFor="primary-symptom" className="text-secondary">
-          Primary Symptom
+          {t("Primary Symptom")}
         </Label>
         <Input
           id="primary-symptom"
-          placeholder="e.g., Skin rash, itching, swelling"
+          placeholder={t("e.g., Skin rash, itching, swelling")}
           className="border-gray-300 focus:border-primary focus:ring-primary"
         />
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="symptom-description" className="text-secondary">
-          Detailed Description
+          {t("Detailed Description")}
         </Label>
         <Textarea
           id="symptom-description"
-          placeholder="Please describe your symptoms in detail. Include location, severity, and any factors that make it better or worse."
+          placeholder={t("Please describe your symptoms in detail. Include location, severity, and any factors that make it better or worse.")}
           rows={4}
           className="border-gray-300 focus:border-primary focus:ring-primary"
         />
       </div>
 
       <div className="space-y-4">
-        <Label className="text-secondary">Pain Level</Label>
+        <Label className="text-secondary">{t("Pain Level")}</Label>
         <div className="space-y-3">
           <Slider
             defaultValue={[3]}
@@ -84,11 +86,11 @@ export function SymptomForm() {
             className="py-4"
           />
           <div className="flex justify-between text-xs text-gray-500">
-            <span>No Pain</span>
-            <span>Mild</span>
-            <span>Moderate</span>
-            <span>Severe</span>
-            <span>Extreme</span>
+            <span>{t("No Pain")}</span>
+            <span>{t("Mild")}</span>
+            <span>{t("Moderate")}</span>
+            <span>{t("Severe")}</span>
+            <span>{t("Extreme")}</span>
           </div>
           <div className="text-center mt-2">
             <span className="inline-block px-3 py-1 rounded-full bg-accent text-primary font-medium">
@@ -100,26 +102,26 @@ export function SymptomForm() {
 
       <div className="space-y-2">
         <Label htmlFor="duration" className="text-secondary">
-          How long have you had these symptoms?
+          {t("How long have you had these symptoms?")}
         </Label>
         <Select value={duration} onValueChange={setDuration}>
           <SelectTrigger id="duration" className="border-gray-300 focus:border-primary focus:ring-primary">
-            <SelectValue placeholder="Select duration" />
+            <SelectValue placeholder={t("Select duration")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="less-than-day">Less than a day</SelectItem>
-            <SelectItem value="1-3-days">1-3 days</SelectItem>
-            <SelectItem value="4-7-days">4-7 days</SelectItem>
-            <SelectItem value="1-2-weeks">1-2 weeks</SelectItem>
-            <SelectItem value="2-4-weeks">2-4 weeks</SelectItem>
-            <SelectItem value="1-3-months">1-3 months</SelectItem>
-            <SelectItem value="more-than-3-months">More than 3 months</SelectItem>
+            <SelectItem value="less-than-day">{t("Less than a day")}</SelectItem>
+            <SelectItem value="1-3-days">{t("1-3 days")}</SelectItem>
+            <SelectItem value="4-7-days">{t("4-7 days")}</SelectItem>
+            <SelectItem value="1-2-weeks">{t("1-2 weeks")}</SelectItem>
+            <SelectItem value="2-4-weeks">{t("2-4 weeks")}</SelectItem>
+            <SelectItem value="1-3-months">{t("1-3 months")}</SelectItem>
+            <SelectItem value="more-than-3-months">{t("More than 3 months")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <div className="space-y-3">
-        <Label className="text-secondary">Are you experiencing any of the following?</Label>
+        <Label className="text-secondary">{t("Are you experiencing any of the following?")}</Label>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {["Fever", "Pain", "Swelling", "Itching", "Redness", "Rash"].map((symptom) => (
             <div
@@ -131,7 +133,7 @@ export function SymptomForm() {
                 htmlFor={symptom.toLowerCase()}
                 className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer w-full"
               >
-                {symptom}
+                {t(symptom)}
               </label>
             </div>
           ))}
@@ -139,7 +141,7 @@ export function SymptomForm() {
       </div>
 
       <div className="space-y-3">
-        <Label className="text-secondary">Have you been diagnosed with any allergies?</Label>
+        <Label className="text-secondary">{t("Have you been diagnosed with any allergies?")}</Label>
         <RadioGroup defaultValue="no">
           <div className="flex flex-col space-y-3">
             {["Yes", "No", "Not sure"].map((option) => (
@@ -153,7 +155,7 @@ export function SymptomForm() {
                   className="text-primary focus:ring-primary"
                 />
                 <Label htmlFor={`allergies-${option.toLowerCase()}`} className="w-full cursor-pointer">
-                  {option}
+                  {t(option)}
                 </Label>
               </div>
             ))}
@@ -163,11 +165,11 @@ export function SymptomForm() {
 
       <div className="space-y-2">
         <Label htmlFor="medical-history" className="text-secondary">
-          Relevant Medical History
+          {t("Relevant Medical History")}
         </Label>
         <Textarea
           id="medical-history"
-          placeholder="Please list any relevant medical conditions, medications, or previous similar symptoms."
+          placeholder={t("Please list any relevant medical conditions, medications, or previous similar symptoms.")}
           rows={3}
           className="border-gray-300 focus:border-primary focus:ring-primary"
         />

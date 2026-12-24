@@ -4,6 +4,7 @@ import React, { useState } from "react"
 import Link from "next/link"
 import { AlertTriangle, Inbox, Loader2, Search } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { useLanguage } from "@/lib/i18n"
 
 /* ────────────────────────────────────────────────────────────────────────── */
 /* Formatting helpers                                                          */
@@ -45,6 +46,7 @@ type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 
 export function Btn({ variant = "primary", size = "md", className = "", ...props }: BtnProps) {
+  const { t } = useLanguage()
   const variants: Record<string, string> = {
     primary: "bg-teal-600 text-white hover:bg-teal-700",
     success: "bg-emerald-600 text-white hover:bg-emerald-700",
@@ -57,7 +59,9 @@ export function Btn({ variant = "primary", size = "md", className = "", ...props
     <button
       {...props}
       className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${sizes[size]} ${className}`}
-    />
+    >
+      {typeof props.children === "string" ? t(props.children) : props.children}
+    </button>
   )
 }
 
@@ -70,11 +74,12 @@ export function PageHeader({
   description?: string
   actions?: React.ReactNode
 }) {
+  const { t } = useLanguage()
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-        {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t(title)}</h1>
+        {description && <p className="mt-1 text-sm text-slate-500">{t(description)}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -96,13 +101,14 @@ export function Panel({
   className?: string
   padded?: boolean
 }) {
+  const { t } = useLanguage()
   return (
     <section className={`rounded-xl border border-slate-200 bg-white shadow-sm ${className}`}>
       {(title || actions) && (
         <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
           <div>
-            {title && <h2 className="text-sm font-semibold text-slate-900">{title}</h2>}
-            {description && <p className="mt-0.5 text-xs text-slate-500">{description}</p>}
+            {title && <h2 className="text-sm font-semibold text-slate-900">{t(title)}</h2>}
+            {description && <p className="mt-0.5 text-xs text-slate-500">{t(description)}</p>}
           </div>
           {actions}
         </header>
@@ -127,6 +133,7 @@ export function StatCard({
   tone?: "teal" | "amber" | "blue" | "violet" | "rose" | "slate"
   href?: string
 }) {
+  const { t } = useLanguage()
   const tones: Record<string, string> = {
     teal: "bg-teal-50 text-teal-700",
     amber: "bg-amber-50 text-amber-700",
@@ -138,9 +145,9 @@ export function StatCard({
   const body = (
     <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
       <div className="min-w-0">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{t(label)}</p>
         <p className="mt-1.5 text-2xl font-bold text-slate-900">{value}</p>
-        {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+        {hint && <p className="mt-0.5 text-xs text-slate-500">{t(hint)}</p>}
       </div>
       {icon && <div className={`rounded-lg p-2.5 ${tones[tone]}`}>{icon}</div>}
     </div>
@@ -172,6 +179,7 @@ const BADGE_TONES: Record<string, string> = {
 }
 
 export function StatusBadge({ status, label }: { status?: string | null; label?: string }) {
+  const { t } = useLanguage()
   const key = (status || "unknown").toLowerCase()
   const tone = BADGE_TONES[key] || "slate"
   const tones: Record<string, string> = {
@@ -184,30 +192,32 @@ export function StatusBadge({ status, label }: { status?: string | null; label?:
   }
   return (
     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${tones[tone]}`}>
-      {label || humanize(key)}
+      {label ? t(label) : t(humanize(key))}
     </span>
   )
 }
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
+  const { t } = useLanguage()
   return (
     <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
-      <Loader2 className="h-4 w-4 animate-spin" /> {label}
+      <Loader2 className="h-4 w-4 animate-spin" /> {t(label)}
     </div>
   )
 }
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const { t } = useLanguage()
   return (
     <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="flex-1">
-        <p className="font-medium">Could not load this data</p>
-        <p className="mt-0.5 text-red-700">{message}</p>
+        <p className="font-medium">{t("Could not load this data")}</p>
+        <p className="mt-0.5 text-red-700">{t(message)}</p>
       </div>
       {onRetry && (
         <Btn size="sm" variant="outline" onClick={onRetry}>
-          Retry
+          {t("Retry")}
         </Btn>
       )}
     </div>
@@ -215,10 +225,11 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
 }
 
 export function Empty({ message = "Nothing to show yet." }: { message?: string }) {
+  const { t } = useLanguage()
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-10 text-sm text-slate-500">
       <Inbox className="h-6 w-6 text-slate-300" />
-      {message}
+      {t(message)}
     </div>
   )
 }
@@ -232,18 +243,19 @@ export function Tabs({
   value: string
   onChange: (v: string) => void
 }) {
+  const { t } = useLanguage()
   return (
     <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
-      {tabs.map((t) => (
+      {tabs.map((tab) => (
         <button
-          key={t.value}
-          onClick={() => onChange(t.value)}
+          key={tab.value}
+          onClick={() => onChange(tab.value)}
           className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-            value === t.value ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+            value === tab.value ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          {t.label}
-          {t.count !== undefined && <span className="ml-1.5 text-slate-400">{t.count}</span>}
+          {t(tab.label)}
+          {tab.count !== undefined && <span className="ml-1.5 text-slate-400">{tab.count}</span>}
         </button>
       ))}
     </div>
@@ -259,13 +271,14 @@ export function SearchBox({
   onChange: (v: string) => void
   placeholder?: string
 }) {
+  const { t } = useLanguage()
   return (
     <div className="relative w-full sm:w-72">
       <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
+        placeholder={t(placeholder)}
         className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
       />
     </div>
@@ -276,21 +289,23 @@ export const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
 
 export function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+  const { t } = useLanguage()
   return (
     <label className="block space-y-1">
-      <span className="text-xs font-medium text-slate-600">{label}</span>
+      <span className="text-xs font-medium text-slate-600">{t(label)}</span>
       {children}
-      {hint && <span className="block text-xs text-slate-400">{hint}</span>}
+      {hint && <span className="block text-xs text-slate-400">{t(hint)}</span>}
     </label>
   )
 }
 
 export function KeyValue({ items }: { items: { label: string; value: React.ReactNode }[] }) {
+  const { t } = useLanguage()
   return (
     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
       {items.map((i) => (
         <div key={i.label}>
-          <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">{i.label}</dt>
+          <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">{t(i.label)}</dt>
           <dd className="mt-0.5 break-words text-sm text-slate-800">{i.value || "—"}</dd>
         </div>
       ))}
@@ -319,7 +334,8 @@ export function DataTable<T extends Record<string, any>>({
   onRowClick?: (row: T) => void
   empty?: string
 }) {
-  if (!rows.length) return <Empty message={empty} />
+  const { t } = useLanguage()
+  if (!rows.length) return <Empty message={t(empty)} />
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -327,7 +343,7 @@ export function DataTable<T extends Record<string, any>>({
           <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500">
             {columns.map((c) => (
               <th key={c.key} className={`whitespace-nowrap px-4 py-3 font-medium ${c.className || ""}`}>
-                {c.header}
+                {t(c.header)}
               </th>
             ))}
           </tr>
@@ -376,20 +392,21 @@ export function ReasonDialog({
   onConfirm: (reason: string) => void
   onCancel: () => void
 }) {
+  const { t } = useLanguage()
   const [reason, setReason] = useState("")
   if (!open) return null
   const disabled = busy || (requireReason && !reason.trim())
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
       <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
-        <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-        {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+        <h3 className="text-base font-semibold text-slate-900">{t(title)}</h3>
+        {description && <p className="mt-1 text-sm text-slate-500">{t(description)}</p>}
         <textarea
           autoFocus
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           rows={4}
-          placeholder={requireReason ? "Reason (required)" : "Reason (optional)"}
+          placeholder={t(requireReason ? "Reason (required)" : "Reason (optional)")}
           className={`${inputClass} mt-4`}
         />
         <div className="mt-4 flex justify-end gap-2">
@@ -400,7 +417,7 @@ export function ReasonDialog({
               onCancel()
             }}
           >
-            Cancel
+            {t("Cancel")}
           </Btn>
           <Btn
             variant={danger ? "danger" : "primary"}
@@ -412,7 +429,7 @@ export function ReasonDialog({
             }}
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            {confirmLabel}
+            {t(confirmLabel)}
           </Btn>
         </div>
       </div>
@@ -433,13 +450,14 @@ function niceMax(raw: number): number {
 }
 
 function Legend({ series }: { series: Series[] }) {
+  const { t } = useLanguage()
   if (series.length < 2) return null
   return (
     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
       {series.map((s, i) => (
         <span key={s.name} className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.color || PALETTE[i % PALETTE.length] }} />
-          {s.name}
+          {t(s.name)}
         </span>
       ))}
     </div>
@@ -450,6 +468,7 @@ const W = 640
 const PAD = { l: 38, r: 12, t: 12, b: 28 }
 
 function Axes({ labels, max, height }: { labels: string[]; max: number; height: number }) {
+  const { t } = useLanguage()
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max)
   const y = (v: number) => PAD.t + (1 - v / max) * (height - PAD.t - PAD.b)
   const every = Math.ceil(labels.length / 8)
@@ -473,7 +492,7 @@ function Axes({ labels, max, height }: { labels: string[]; max: number; height: 
             fontSize="10"
             fill="#94a3b8"
           >
-            {l}
+            {t(l)}
           </text>
         ) : null
       )}
@@ -482,12 +501,13 @@ function Axes({ labels, max, height }: { labels: string[]; max: number; height: 
 }
 
 export function LineChart({ labels, series, height = 240 }: { labels: string[]; series: Series[]; height?: number }) {
+  const { t } = useLanguage()
   const max = niceMax(Math.max(1, ...series.flatMap((s) => s.values)))
   const x = (i: number) => PAD.l + ((i + 0.5) / Math.max(labels.length, 1)) * (W - PAD.l - PAD.r)
   const y = (v: number) => PAD.t + (1 - v / max) * (height - PAD.t - PAD.b)
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${height}`} className="w-full" role="img" aria-label="Line chart">
+      <svg viewBox={`0 0 ${W} ${height}`} className="w-full" role="img" aria-label={t("Line chart")}>
         <Axes labels={labels} max={max} height={height} />
         {series.map((s, si) => {
           const color = s.color || PALETTE[si % PALETTE.length]
@@ -510,13 +530,14 @@ export function LineChart({ labels, series, height = 240 }: { labels: string[]; 
 }
 
 export function BarChart({ labels, series, height = 240 }: { labels: string[]; series: Series[]; height?: number }) {
+  const { t } = useLanguage()
   const max = niceMax(Math.max(1, ...series.flatMap((s) => s.values)))
   const y = (v: number) => PAD.t + (1 - v / max) * (height - PAD.t - PAD.b)
   const slot = (W - PAD.l - PAD.r) / Math.max(labels.length, 1)
   const barW = Math.min(36, (slot * 0.7) / Math.max(series.length, 1))
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${height}`} className="w-full" role="img" aria-label="Bar chart">
+      <svg viewBox={`0 0 ${W} ${height}`} className="w-full" role="img" aria-label={t("Bar chart")}>
         <Axes labels={labels} max={max} height={height} />
         {labels.map((l, i) =>
           series.map((s, si) => {
@@ -546,13 +567,14 @@ export function BarChart({ labels, series, height = 240 }: { labels: string[]; s
 }
 
 export function DonutChart({ items, size = 168 }: { items: { label: string; value: number; color?: string }[]; size?: number }) {
+  const { t } = useLanguage()
   const total = items.reduce((a, b) => a + b.value, 0)
   const r = 58
   const C = 2 * Math.PI * r
   let offset = 0
   return (
     <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-      <svg width={size} height={size} viewBox="0 0 160 160" role="img" aria-label="Donut chart" className="shrink-0">
+      <svg width={size} height={size} viewBox="0 0 160 160" role="img" aria-label={t("Donut chart")} className="shrink-0">
         <circle cx="80" cy="80" r={r} fill="none" stroke="#f1f5f9" strokeWidth="18" />
         {total > 0 &&
           items.map((it, i) => {
@@ -588,7 +610,7 @@ export function DonutChart({ items, size = 168 }: { items: { label: string; valu
           <li key={it.label} className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-2 text-slate-600">
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: it.color || PALETTE[i % PALETTE.length] }} />
-              {it.label}
+              {t(it.label)}
             </span>
             <span className="font-medium text-slate-900">{it.value.toLocaleString()}</span>
           </li>
@@ -599,14 +621,15 @@ export function DonutChart({ items, size = 168 }: { items: { label: string; valu
 }
 
 export function HBarList({ items, color = "#0d9488" }: { items: { label: string; value: number }[]; color?: string }) {
+  const { t } = useLanguage()
   const max = Math.max(1, ...items.map((i) => i.value))
-  if (!items.length) return <Empty message="No data yet." />
+  if (!items.length) return <Empty message={t("No data yet.")} />
   return (
     <ul className="space-y-3">
       {items.map((it) => (
         <li key={it.label}>
           <div className="mb-1 flex justify-between text-xs">
-            <span className="truncate pr-3 text-slate-600">{it.label}</span>
+            <span className="truncate pr-3 text-slate-600">{t(it.label)}</span>
             <span className="font-medium text-slate-900">{it.value.toLocaleString()}</span>
           </div>
           <div className="h-2 rounded-full bg-slate-100">

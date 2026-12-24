@@ -27,20 +27,20 @@ import { TransferNAMIResearch } from './TransferNAMIResearch';
 
 function message(e: unknown) {
   if (e instanceof ApiError) {
-    if (e.status === 401) return 'انتهت صلاحية جلسة تسجيل الدخول. من فضلك سجّل دخولك مرة تانية.';
-    if (e.status === 429) return 'فيه طلبات كتير في نفس الوقت. من فضلك استنى شوية وحاول تاني.';
+    if (e.status === 401) return 'Your sign-in session has expired. Please sign in again.';
+    if (e.status === 429) return 'Too many requests. Wait a moment and try again.';
     return e.message;
   }
 
   return e instanceof TypeError
-    ? 'مش قادرين نتصل بخدمة التقييم. اتأكد من اتصالك بالإنترنت وإن الخدمة شغالة.'
+    ? 'Unable to reach the assessment service. Check your internet connection and try again.'
     : e instanceof Error
       ? e.message
-      : 'حصلت مشكلة أثناء التقييم. من فضلك حاول تاني.';
+      : 'An error occurred while completing the assessment. Please try again.';
 }
 
 export function DiabetesAssessment() {
-  const { t } = useLanguage();
+  const { language, locale, t } = useLanguage();
 
   const nextId = useRef(2);
 
@@ -125,7 +125,7 @@ export function DiabetesAssessment() {
     if (
       (rows.some(r => r.value.trim()) || file) &&
       !window.confirm(
-        'لو غيّرت طريقة إدخال النتائج، البيانات اللي دخلتها لحد دلوقتي هتتمسح. هل أنت متأكد إنك عايز تكمل؟'
+        t('If you change how results are entered, your current entries will be cleared. Continue?')
       )
     ) return;
 
@@ -144,7 +144,7 @@ export function DiabetesAssessment() {
       !['application/pdf', 'image/png', 'image/jpeg'].includes(f.type)
     ) {
       setError(
-        'من فضلك اختار ملف PDF أو صورة PNG أو JPEG، ويكون حجم الملف 6 ميجابايت أو أقل.'
+        'Choose a PDF or PNG/JPEG image no larger than 6 MB.'
       );
       return;
     }
@@ -166,7 +166,7 @@ export function DiabetesAssessment() {
 
       if (!data.measurements.length) {
         throw Error(
-          'ملقيناش نتائج تحاليل مدعومة في الملف. من فضلك أدخل نتائج التحاليل يدويًا.'
+          'No supported test results were found in the file. Enter the results manually.'
         );
       }
 
@@ -207,7 +207,7 @@ export function DiabetesAssessment() {
 
     if (!getToken()) {
       setAuthenticated(false);
-      setError('من فضلك سجّل دخولك الأول علشان تقدر تحفظ التقييم.');
+      setError('Please sign in first to save the assessment.');
       return;
     }
 
@@ -223,7 +223,7 @@ export function DiabetesAssessment() {
       ['adult', 'pregnant', 'diagnosed'].some(k => answer(k) === 'unknown')
     ) {
       setError(
-        'من فضلك جاوب على كل الأسئلة المطلوبة وأكّد إن المعلومات اللي أدخلتها صحيحة قبل ما تكمل.'
+        'Answer all required questions and confirm your information before continuing.'
       );
       return;
     }
@@ -267,13 +267,13 @@ export function DiabetesAssessment() {
   }
 
   return (
-    <div className="space-y-6 text-[#002855]" dir="auto">
+    <div className="space-y-6 text-[#002855]" dir={language === 'ar' ? 'rtl' : 'ltr'}>
 
       {/* اختيار نوع التقييم */}
       <div
         className="grid gap-3 sm:grid-cols-2"
         role="group"
-        aria-label="نوع التقييم"
+        aria-label={t('Assessment type')}
       >
         <button
           type="button"
@@ -281,7 +281,7 @@ export function DiabetesAssessment() {
           onClick={() => setPathway('laboratory')}
           className={`${secondary} ${pathway === 'laboratory' ? 'border-[#00843D] bg-green-50' : ''}`}
         >
-          التقييم بالتحاليل المعملية
+          {t('Laboratory assessment')}
         </button>
 
         <button
@@ -290,7 +290,7 @@ export function DiabetesAssessment() {
           onClick={() => setPathway('transfer_nami')}
           className={`${secondary} ${pathway === 'transfer_nami' ? 'border-[#00843D] bg-green-50' : ''}`}
         >
-          توقّع احتمالية إصابتك بالسكري
+          {t('Estimate your risk of diabetes')}
         </button>
       </div>
 
@@ -299,8 +299,8 @@ export function DiabetesAssessment() {
       ) : (
         <>
           {/* مراحل التقييم */}
-          <ol aria-label="مراحل التقييم" className="grid grid-cols-3 gap-3">
-            {['نتائج التحاليل', 'المعلومات الطبية', 'النتيجة'].map((label, i) => (
+          <ol aria-label={t('Assessment steps')} className="grid grid-cols-3 gap-3">
+            {['Test results', 'Medical information', 'Result'].map((label, i) => (
               <li
                 key={label}
                 aria-current={step === i + 1 ? 'step' : undefined}
@@ -310,21 +310,21 @@ export function DiabetesAssessment() {
                   className={`mb-2 h-1.5 rounded-full ${step >= i + 1 ? 'bg-[#00843D]' : 'bg-slate-200'
                     }`}
                 />
-                {i + 1}. {label}
+                {i + 1}. {t(label)}
               </li>
             ))}
           </ol>
 
           {/* حالة تسجيل الدخول */}
           {!ready ? (
-            <p role="status">جاري التحقق من تسجيل الدخول...</p>
+            <p role="status">{t('Checking your sign-in...')}</p>
           ) : !authenticated && (
             <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
-              تقدر تدخل نتائج التحاليل، لكن لازم{' '}
+              {t('You can enter test results, but you need to')}{' '}
               <Link href="/login" className="font-semibold underline">
-                تسجّل دخولك
+                {t('Sign in')}
               </Link>
-              {' '}علشان تقدر تحفظ التقييم أو تستخرج النتائج من التقارير.
+              {' '}{t('to save the assessment or extract results from reports.')}
             </p>
           )}
 
@@ -351,14 +351,14 @@ export function DiabetesAssessment() {
 
                       <strong className="block">
                         {m === 'manual'
-                          ? 'إدخال نتائج التحاليل يدويًا'
-                          : 'رفع تقرير التحاليل'}
+                          ? t('Enter test results manually')
+                          : t('Upload a test report')}
                       </strong>
 
                       <span className="mt-1 block text-sm text-slate-600">
                         {m === 'manual'
-                          ? 'اكتب نتائج التحاليل بنفسك في الخانات المخصصة.'
-                          : 'ارفع ملف PDF أو صورة علشان نستخرج نتائج التحاليل تلقائيًا.'}
+                          ? t('Enter your test results in the fields below.')
+                          : t('Upload a PDF or image to extract test results automatically.')}
                       </span>
                     </button>
                   );
@@ -381,12 +381,12 @@ export function DiabetesAssessment() {
                 <Panel>
                   <h2 className="text-xl font-semibold">
                     {mode === 'manual'
-                      ? 'نتائج تحاليل الدم'
-                      : 'مراجعة نتائج التحاليل المستخرجة'}
+                      ? t('Blood test results')
+                      : t('Review extracted test results')}
                   </h2>
 
                   <p className="text-sm text-slate-600">
-                    أدخل نتيجة تحليل واحدة على الأقل، واستخدم نفس وحدات القياس المكتوبة في تقرير التحاليل.
+                    {t('Enter at least one test result and use the same units shown on your report.')}
                   </p>
 
                   <form onSubmit={advance} className="space-y-5">
@@ -409,7 +409,7 @@ export function DiabetesAssessment() {
                       />
 
                       <button type="submit" className={primary}>
-                        متابعة للمعلومات الطبية
+                        {t('Continue to medical information')}
                       </button>
                     </fieldset>
                   </form>
@@ -421,12 +421,12 @@ export function DiabetesAssessment() {
           {/* الخطوة الثانية: المعلومات الطبية */}
           {step === 2 && (
             <Panel>
-              <h2 className="text-xl font-semibold">المعلومات الطبية</h2>
+              <h2 className="text-xl font-semibold">{t('Medical information')}</h2>
 
               <div className="rounded-lg bg-slate-50 p-4 text-sm">
                 {measurements.map((m, i) => (
                   <p key={i}>
-                    {testNames[m.test]}: <strong>{m.value} {m.unit}</strong>
+                    {t(testNames[m.test])}: <strong>{m.value} {m.unit}</strong>
                   </p>
                 ))}
               </div>
@@ -446,7 +446,7 @@ export function DiabetesAssessment() {
                       setError('');
                     }}
                   >
-                    رجوع
+                    {t('Back')}
                   </button>
 
                   <button
@@ -455,8 +455,8 @@ export function DiabetesAssessment() {
                     className={primary}
                   >
                     {busy
-                      ? 'جاري تحليل النتائج وحفظها...'
-                      : 'تحليل النتائج وحفظ التقييم'}
+                      ? t('Analyzing and saving results...')
+                      : t('Analyze results and save assessment')}
                   </button>
                 </div>
               </form>
@@ -469,14 +469,14 @@ export function DiabetesAssessment() {
               role="alert"
               className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
             >
-              {error}
+              {t(error)}
             </p>
           )}
 
           {/* الخطوة الثالثة: النتيجة */}
           {step === 3 && result && (
             <div className="space-y-4" aria-live="polite">
-              <p>تم حفظ التقييم بنجاح.</p>
+              <p>{t('Assessment saved successfully.')}</p>
 
               <MediPet pose={pose} size={120} />
 
@@ -488,11 +488,11 @@ export function DiabetesAssessment() {
                   className={primary}
                   onClick={restart}
                 >
-                  ابدأ تقييم جديد
+                  {t('Start a new assessment')}
                 </button>
 
                 <Link className={secondary} href="/dashboard">
-                  الرجوع للوحة التحكم
+                  {t('Return to dashboard')}
                 </Link>
               </div>
             </div>
@@ -500,23 +500,23 @@ export function DiabetesAssessment() {
 
           {/* التقييمات السابقة */}
           <section className="space-y-3 border-t border-slate-200 pt-6">
-            <h2 className="text-lg font-semibold">التقييمات السابقة</h2>
+            <h2 className="text-lg font-semibold">{t('Previous assessments')}</h2>
 
             {historyLoading ? (
               <p role="status" className="text-sm">
-                جاري تحميل التقييمات السابقة...
+                {t('Loading previous assessments...')}
               </p>
             ) : historyError ? (
               <p role="alert" className="text-sm text-red-700">
-                {historyError}
+                {t(historyError)}
               </p>
             ) : !authenticated ? (
               <p className="text-sm text-slate-600">
-                سجّل دخولك علشان تقدر تشوف تقييماتك السابقة.
+                {t('Sign in to view your previous assessments.')}
               </p>
             ) : !history.length ? (
               <p className="text-sm text-slate-600">
-                لسه مفيش تقييمات سابقة.
+                {t('You have no previous assessments yet.')}
               </p>
             ) : (
               history.map(r => (
@@ -526,10 +526,10 @@ export function DiabetesAssessment() {
                 >
                   <summary className="cursor-pointer font-medium">
                     {r.date
-                      ? new Date(r.date).toLocaleDateString('ar-EG')
-                      : 'التاريخ غير متاح'}
+                      ? new Date(r.date).toLocaleDateString(locale)
+                      : t('Date unavailable')}
                     {' · '}
-                    {r.result.status}
+                    {t(r.result.status)}
                   </summary>
 
                   <div className="mt-3">

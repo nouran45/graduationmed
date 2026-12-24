@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { SiteHeader } from "@/components/site-header"
 import { PageHero } from "@/components/page-hero"
+import { useLanguage } from "@/lib/i18n"
 import {
   predictHeartDisease,
   HeartPredictionInput,
@@ -20,10 +21,10 @@ const inputClass =
   "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-secondary shadow-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
 
 const BEFORE_YOU_BEGIN = [
-  "جهّز أحدث نتائج قياس ضغط الدم والكوليسترول قبل ما تبدأ.",
-  "استخدم أعلى معدل لضربات القلب من اختبار المجهود أو اختبار التمارين الأخير، لو متاح.",
-  "أدخل القيم زي ما هي مكتوبة بالضبط في التقرير الطبي.",
-  "كل الحقول اللي جنبها علامة * لازم تتملأ.",
+  "Prepare your latest blood pressure and cholesterol measurements before you begin.",
+  "Use the highest heart rate from your most recent stress test or exercise test, if available.",
+  "Enter values exactly as they appear on your medical report.",
+  "All fields marked with * are required.",
 ]
 
 function Field({
@@ -57,6 +58,7 @@ function FormSection({ title, children }: { title: string; children: ReactNode }
 }
 
 export default function HeartAssessment() {
+  const { t } = useLanguage()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -90,7 +92,7 @@ export default function HeartAssessment() {
       setResults(result)
       sessionStorage.setItem("heartResults", JSON.stringify(result))
     } catch (err) {
-      setError(err instanceof Error ? err.message : "فشل تحليل البيانات")
+      setError(t(err instanceof Error ? err.message : "Unable to analyze the data. Please try again."))
     } finally {
       setLoading(false)
     }
@@ -109,14 +111,14 @@ export default function HeartAssessment() {
         <SiteHeader />
         <PageHero
           crumbs={[
-            { label: "الرئيسية", href: "/" },
-            { label: "التقييمات المعملية", href: "/lab-assessments" },
-            { label: "تقييم صحة القلب", href: "/heart-assessment" },
-            { label: "ملخص النتائج" },
+            { label: t("Home"), href: "/" },
+            { label: t("Laboratory assessments"), href: "/lab-assessments" },
+            { label: t("Heart health assessment"), href: "/heart-assessment" },
+            { label: t("Results summary") },
           ]}
-          badge="اكتمل التقييم"
-          title="ملخص تقييم مخاطر الإصابة بأمراض القلب"
-          description="ده ملخص سريع لنتيجة التقييم. افتح التقرير التفصيلي علشان تشوف الاحتمالات والتوصيات المناسبة لحالتك."
+          badge={t("Assessment complete")}
+          title={t("Heart disease risk assessment summary")}
+          description={t("This is a brief summary of your assessment result. Open the detailed report to review the probabilities and recommendations for you.")}
         />
 
         <main className="container mx-auto max-w-3xl px-4 py-10">
@@ -134,26 +136,26 @@ export default function HeartAssessment() {
               </div>
 
               <h2 className={`text-2xl font-bold ${highRisk ? "text-red-600" : "text-green-600"}`}>
-                {highRisk ? "احتمالية مرتفعة للإصابة بمرض في القلب" : "احتمالية منخفضة للإصابة بمرض في القلب"}
+                {highRisk ? t("High probability of heart disease") : t("Low probability of heart disease")}
               </h2>
 
               <div className="my-5 text-5xl font-bold tracking-tight text-secondary">
                 {(results.probability_disease * 100).toFixed(1)}%
               </div>
-              <p className="text-sm text-gray-600">احتمالية الإصابة بمرض في القلب</p>
+              <p className="text-sm text-gray-600">{t("Probability of heart disease")}</p>
               <p className="mt-2 text-sm text-gray-500">
-                مستوى الخطورة: <strong className="text-secondary">{results.risk_level}</strong>
+                {t("Risk level")}: <strong className="text-secondary">{t(results.risk_level)}</strong>
               </p>
 
               <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                 <Button onClick={handleViewResults} className="bg-primary text-white hover:bg-primary/90">
-                  عرض النتائج بالتفصيل
+                  {t("View detailed results")}
                 </Button>
                 <Button variant="outline" onClick={() => setResults(null)}>
-                  إجراء تقييم جديد
+                  {t("Start a new assessment")}
                 </Button>
                 <Button asChild variant="outline">
-                  <Link href="/services">الرجوع للخدمات</Link>
+                  <Link href="/services">{t("Back to services")}</Link>
                 </Button>
               </div>
             </CardContent>
@@ -170,17 +172,17 @@ export default function HeartAssessment() {
 
       <PageHero
         crumbs={[
-          { label: "الرئيسية", href: "/" },
-          { label: "التقييمات المعملية", href: "/lab-assessments" },
-          { label: "تقييم صحة القلب" },
+          { label: t("Home"), href: "/" },
+          { label: t("Laboratory assessments"), href: "/lab-assessments" },
+          { label: t("Heart health assessment") },
         ]}
-        badge="فحص مخاطر أمراض القلب"
-        title="تقييم احتمالية الإصابة بأمراض القلب"
-        description="قيّم احتمالية الإصابة بأمراض القلب من خلال تحليل مؤشرات صحة القلب والأوعية الدموية باستخدام تقنيات التعلم الآلي. أدخل قياساتك علشان تحصل على تحليل شامل لمستوى الخطورة."
+        badge={t("Heart disease risk screening")}
+        title={t("Assess your likelihood of heart disease")}
+        description={t("Assess your likelihood of heart disease by analyzing cardiovascular health indicators with machine learning. Enter your measurements for a comprehensive risk analysis.")}
         highlights={[
-          "تحليل 11 مؤشر طبي",
-          "عرض نسبة الاحتمالية ومستوى الخطورة مع كل نتيجة",
-          "توصيات تقدر تناقشها مع دكتورك",
+          t("Analysis of 11 health indicators"),
+          t("View probability and risk level with each result"),
+          t("Recommendations to discuss with your doctor"),
         ]}
       />
 
@@ -188,8 +190,8 @@ export default function HeartAssessment() {
         <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
           <Card className="overflow-hidden rounded-2xl border shadow-sm">
             <CardHeader className="border-b bg-muted/30">
-              <CardTitle className="text-lg text-secondary">المؤشرات الصحية</CardTitle>
-              <CardDescription>كمّل كل البيانات المطلوبة علشان تحصل على نتيجة التقييم.</CardDescription>
+              <CardTitle className="text-lg text-secondary">{t("Health indicators")}</CardTitle>
+              <CardDescription>{t("Complete all required information to receive your assessment result.")}</CardDescription>
             </CardHeader>
             <CardContent className="p-6">
               <form onSubmit={handleSubmit} className="space-y-8">
@@ -199,8 +201,8 @@ export default function HeartAssessment() {
                   </div>
                 )}
 
-                <FormSection title="البيانات الشخصية">
-                  <Field id="age" label="العمر (بالسنوات)">
+                <FormSection title={t("Personal information")}>
+                  <Field id="age" label={t("Age (years)")}>
                     <input
                       id="age"
                       type="number"
@@ -213,7 +215,7 @@ export default function HeartAssessment() {
                     />
                   </Field>
 
-                  <Field id="sex" label="النوع">
+                  <Field id="sex" label={t("Sex")}>
                     <select
                       id="sex"
                       value={formData.sex}
@@ -221,14 +223,14 @@ export default function HeartAssessment() {
                       className={inputClass}
                       required
                     >
-                      <option value={0}>أنثى</option>
-                      <option value={1}>ذكر</option>
+                      <option value={0}>{t("Female")}</option>
+                      <option value={1}>{t("Male")}</option>
                     </select>
                   </Field>
                 </FormSection>
 
-                <FormSection title="العلامات الحيوية وتحاليل الدم">
-                  <Field id="trestbps" label="ضغط الدم أثناء الراحة (mmHg)">
+                <FormSection title={t("Vital signs and blood tests")}>
+                  <Field id="trestbps" label={t("Resting blood pressure (mmHg)")}>
                     <input
                       id="trestbps"
                       type="number"
@@ -241,7 +243,7 @@ export default function HeartAssessment() {
                     />
                   </Field>
 
-                  <Field id="chol" label="الكوليسترول (mg/dL)">
+                  <Field id="chol" label={t("Cholesterol (mg/dL)")}>
                     <input
                       id="chol"
                       type="number"
@@ -254,7 +256,7 @@ export default function HeartAssessment() {
                     />
                   </Field>
 
-                  <Field id="fbs" label="هل سكر الدم أثناء الصيام أعلى من 120 mg/dL؟">
+                  <Field id="fbs" label={t("Is fasting blood sugar above 120 mg/dL?")}>
                     <select
                       id="fbs"
                       value={formData.fbs}
@@ -262,12 +264,12 @@ export default function HeartAssessment() {
                       className={inputClass}
                       required
                     >
-                      <option value={0}>لا</option>
-                      <option value={1}>نعم</option>
+                      <option value={0}>{t("No")}</option>
+                      <option value={1}>{t("Yes")}</option>
                     </select>
                   </Field>
 
-                  <Field id="thalach" label="أعلى معدل لضربات القلب تم تسجيله (نبضة/دقيقة)">
+                  <Field id="thalach" label={t("Maximum recorded heart rate (beats/minute)")}>
                     <input
                       id="thalach"
                       type="number"
@@ -281,8 +283,8 @@ export default function HeartAssessment() {
                   </Field>
                 </FormSection>
 
-                <FormSection title="الأعراض وفحوصات القلب">
-                  <Field id="cp" label="نوع ألم الصدر">
+                <FormSection title={t("Symptoms and heart tests")}>
+                  <Field id="cp" label={t("Type of chest pain")}>
                     <select
                       id="cp"
                       value={formData.cp}
@@ -290,14 +292,14 @@ export default function HeartAssessment() {
                       className={inputClass}
                       required
                     >
-                      <option value={0}>ذبحة صدرية نموذجية</option>
-                      <option value={1}>ذبحة صدرية غير نمطية</option>
-                      <option value={2}>ألم غير ناتج عن الذبحة الصدرية</option>
-                      <option value={3}>من غير أعراض</option>
+                      <option value={0}>{t("Typical angina")}</option>
+                      <option value={1}>{t("Atypical angina")}</option>
+                      <option value={2}>{t("Non-anginal chest pain")}</option>
+                      <option value={3}>{t("Asymptomatic")}</option>
                     </select>
                   </Field>
 
-                  <Field id="exang" label="هل بيحصل ألم بالصدر مع المجهود البدني؟">
+                  <Field id="exang" label={t("Do you experience chest pain during physical exertion?")}>
                     <select
                       id="exang"
                       value={formData.exang}
@@ -305,12 +307,12 @@ export default function HeartAssessment() {
                       className={inputClass}
                       required
                     >
-                      <option value={0}>لا</option>
-                      <option value={1}>نعم</option>
+                      <option value={0}>{t("No")}</option>
+                      <option value={1}>{t("Yes")}</option>
                     </select>
                   </Field>
 
-                  <Field id="restecg" label="نتائج رسم القلب أثناء الراحة (ECG)">
+                  <Field id="restecg" label={t("Resting electrocardiogram (ECG) results")}>
                     <select
                       id="restecg"
                       value={formData.restecg}
@@ -318,13 +320,13 @@ export default function HeartAssessment() {
                       className={inputClass}
                       required
                     >
-                      <option value={0}>طبيعي</option>
-                      <option value={1}>اضطراب في موجة ST-T</option>
-                      <option value={2}>تضخم البطين الأيسر</option>
+                      <option value={0}>{t("Normal")}</option>
+                      <option value={1}>{t("ST-T wave abnormality")}</option>
+                      <option value={2}>{t("Left ventricular hypertrophy")}</option>
                     </select>
                   </Field>
 
-                  <Field id="oldpeak" label="مقدار انخفاض مقطع ST (Oldpeak)">
+                  <Field id="oldpeak" label={t("ST segment depression (Oldpeak)")}>
                     <input
                       id="oldpeak"
                       type="number"
@@ -338,7 +340,7 @@ export default function HeartAssessment() {
                     />
                   </Field>
 
-                  <Field id="slope" label="اتجاه ميل مقطع ST">
+                  <Field id="slope" label={t("ST segment slope")}>
                     <select
                       id="slope"
                       value={formData.slope}
@@ -346,16 +348,16 @@ export default function HeartAssessment() {
                       className={inputClass}
                       required
                     >
-                      <option value={0}>صاعد</option>
-                      <option value={1}>مستوي</option>
-                      <option value={2}>هابط</option>
+                      <option value={0}>{t("Upsloping")}</option>
+                      <option value={1}>{t("Flat")}</option>
+                      <option value={2}>{t("Downsloping")}</option>
                     </select>
                   </Field>
                 </FormSection>
 
                 <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:justify-end">
                   <Button asChild variant="outline">
-                    <Link href="/services">الرجوع للخدمات</Link>
+                    <Link href="/services">{t("Back to services")}</Link>
                   </Button>
                   <Button
                     type="submit"
@@ -365,10 +367,10 @@ export default function HeartAssessment() {
                     {loading ? (
                       <>
                         <div className="mr-2 h-4 w-4 animate-spin rounded-full border-b-2 border-white" />
-                        جاري تحليل البيانات...
+                        {t("Analyzing your information...")}
                       </>
                     ) : (
-                      "تقييم احتمالية الإصابة بأمراض القلب"
+                      t("Assess your likelihood of heart disease")
                     )}
                   </Button>
                 </div>
@@ -383,13 +385,13 @@ export default function HeartAssessment() {
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
                     <ClipboardList className="h-5 w-5 text-primary" />
                   </div>
-                  <h2 className="font-semibold text-secondary">قبل ما تبدأ</h2>
+                  <h2 className="font-semibold text-secondary">{t("Before you begin")}</h2>
                 </div>
                 <ul className="mt-4 space-y-2.5">
                   {BEFORE_YOU_BEGIN.map((tip) => (
                     <li key={tip} className="flex gap-2.5 text-sm leading-5 text-gray-600">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                      {tip}
+                      {t(tip)}
                     </li>
                   ))}
                 </ul>
@@ -402,10 +404,10 @@ export default function HeartAssessment() {
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
                     <Lock className="h-5 w-5 text-primary" />
                   </div>
-                  <h2 className="font-semibold text-secondary">خصوصية بياناتك</h2>
+                  <h2 className="font-semibold text-secondary">{t("Your data privacy")}</h2>
                 </div>
                 <p className="mt-3 text-sm leading-6 text-gray-600">
-                  بياناتك الصحية بتتنقل بشكل آمن، ومش بيتم مشاركتها بشكل علني.
+                  {t("Your health information is transmitted securely and is not shared publicly.")}
                 </p>
               </CardContent>
             </Card>
@@ -414,9 +416,9 @@ export default function HeartAssessment() {
               <div className="flex gap-3">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
                 <div>
-                  <p className="text-sm font-semibold text-amber-900">إمتى لازم تطلب رعاية طبية عاجلة؟</p>
+                  <p className="text-sm font-semibold text-amber-900">{t("When should you seek urgent medical care?")}</p>
                   <p className="mt-1 text-sm leading-5 text-amber-800">
-                    ألم الصدر، أو الإحساس بضغط في الصدر، أو ضيق التنفس، أو الإغماء، أو امتداد الألم للذراع أو الفك، ممكن تكون علامات على حالة طارئة بالقلب. اتصل بالطوارئ فورًا، ومتستخدمش الأداة دي بدل طلب المساعدة الطبية.
+                    {t("Chest pain or pressure, shortness of breath, fainting, or pain spreading to your arm or jaw may be signs of a heart emergency. Call emergency services immediately; do not use this tool instead of seeking medical help.")}
                   </p>
                 </div>
               </div>
@@ -425,8 +427,8 @@ export default function HeartAssessment() {
         </div>
 
         <p className="mx-auto mt-10 max-w-3xl text-center text-xs leading-5 text-gray-500">
-          <strong className="font-semibold text-gray-600">إخلاء المسؤولية الطبية:</strong>{" "}
-          الأداة دي مخصصة لتقديم معلومات عامة فقط، ومش بديل عن استشارة الطبيب المختص. لازم ترجع لمتخصص في الرعاية الصحية علشان تحصل على التشخيص والعلاج المناسب لأي حالة متعلقة بالقلب.
+          <strong className="font-semibold text-gray-600">{t("Medical disclaimer:")}</strong>{" "}
+          {t("This assessment is for informational purposes only and is not a medical diagnosis or a substitute for professional medical advice. Always consult a qualified healthcare professional about your health.")}
         </p>
       </main>
     </div>

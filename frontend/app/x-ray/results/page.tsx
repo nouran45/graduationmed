@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { SiteHeader } from "@/components/site-header"
 import { PageHero } from "@/components/page-hero"
+import { useLanguage } from "@/lib/i18n"
 
 type ProbabilityMap = Record<string, number>
 
@@ -72,9 +73,9 @@ function isFractureDetected(diagnosis?: string) {
   return text.includes("fracture")
 }
 
-function toPercent(value?: number, digits = 1) {
+function toPercent(value?: number, digits = 1, t?: (text: string) => string) {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    return "غير متاح"
+    return t ? t("N/A") : "N/A"
   }
 
   const percentValue = value <= 1 ? value * 100 : value
@@ -133,11 +134,15 @@ function getProbabilityEntries(results: XRayResult) {
   return Object.entries(fallback)
 }
 
-function translateDiagnosis(diagnosis?: string, disease?: string) {
+function translateDiagnosis(
+  diagnosis?: string,
+  disease?: string,
+  t?: (text: string) => string,
+) {
   const value = (diagnosis || disease || "").trim()
   const normalized = value.toLowerCase()
 
-  if (!value) return "النتيجة غير متاحة"
+  if (!value) return t ? t("Result unavailable") : "Result unavailable"
 
   if (
     normalized.includes("no fracture") ||
@@ -146,27 +151,30 @@ function translateDiagnosis(diagnosis?: string, disease?: string) {
     normalized.includes("no evidence of fracture") ||
     normalized.includes("no_fracture")
   ) {
-    return "لم تظهر مؤشرات واضحة على وجود كسر"
+    return t ? t("No clear evidence of fracture") : "No clear evidence of fracture"
   }
 
   if (
     normalized.includes("fracture suspected") ||
     normalized.includes("suspected fracture")
   ) {
-    return "اشتباه في وجود كسر"
+    return t ? t("Fracture suspected") : "Fracture suspected"
   }
 
   if (
     normalized.includes("fracture detected") ||
     normalized === "fracture"
   ) {
-    return "مؤشرات محتملة على وجود كسر"
+    return t ? t("Possible fracture indicators") : "Possible fracture indicators"
   }
 
   return value
 }
 
-function translateProbabilityLabel(label: string) {
+function translateProbabilityLabel(
+  label: string,
+  t?: (text: string) => string,
+) {
   const normalized = label.toLowerCase()
 
   if (
@@ -174,117 +182,144 @@ function translateProbabilityLabel(label: string) {
     normalized.includes("not fractured") ||
     normalized.includes("no_fracture")
   ) {
-    return "عدم وجود كسر"
+    return t ? t("No fracture") : "No fracture"
   }
 
   if (normalized.includes("fracture")) {
-    return "وجود كسر"
+    return t ? t("Fracture") : "Fracture"
   }
 
   return label
 }
 
-function translateInjuryLocation(value?: string) {
+function translateInjuryLocation(
+  value?: string,
+  t?: (text: string) => string,
+) {
   const options: Record<string, string> = {
-    wrist: "الرسغ",
-    hand: "اليد",
-    arm: "الذراع",
-    elbow: "الكوع",
-    shoulder: "الكتف",
-    rib: "الأضلاع",
-    hip: "الحوض",
-    leg: "الساق",
-    ankle: "الكاحل",
-    foot: "القدم",
-    other: "مكان آخر",
+    wrist: "Wrist",
+    hand: "Hand",
+    arm: "Arm",
+    elbow: "Elbow",
+    shoulder: "Shoulder",
+    rib: "Ribs",
+    hip: "Hip",
+    leg: "Leg",
+    ankle: "Ankle",
+    foot: "Foot",
+    other: "Other location",
   }
 
-  return value ? options[value.toLowerCase()] || value : "غير محدد"
+  const result = value ? options[value.toLowerCase()] || value : "Not specified"
+  return t ? t(result) : result
 }
 
-function translatePainLevel(value?: string) {
+function translatePainLevel(
+  value?: string,
+  t?: (text: string) => string,
+) {
   const options: Record<string, string> = {
-    mild: "خفيف",
-    moderate: "متوسط",
-    severe: "شديد",
+    mild: "Mild",
+    moderate: "Moderate",
+    severe: "Severe",
   }
 
-  return value ? options[value.toLowerCase()] || value : "غير محدد"
+  const result = value ? options[value.toLowerCase()] || value : "Not specified"
+  return t ? t(result) : result
 }
 
-function translateSwelling(value?: string) {
+function translateSwelling(
+  value?: string,
+  t?: (text: string) => string,
+) {
   const options: Record<string, string> = {
-    yes: "نعم",
-    no: "لا",
-    unknown: "مش متأكد",
+    yes: "Yes",
+    no: "No",
+    unknown: "Not sure",
   }
 
-  return value ? options[value.toLowerCase()] || value : "غير محدد"
+  const result = value ? options[value.toLowerCase()] || value : "Not specified"
+  return t ? t(result) : result
 }
 
-function translateMechanism(value?: string) {
+function translateMechanism(
+  value?: string,
+  t?: (text: string) => string,
+) {
   const options: Record<string, string> = {
-    fall: "وقعة أو سقوط",
-    sports: "إصابة أثناء ممارسة الرياضة",
-    accident: "حادث",
-    direct_impact: "خبطة مباشرة",
-    unknown: "سبب غير معروف",
+    fall: "Fall",
+    sports: "Sports injury",
+    accident: "Accident",
+    direct_impact: "Direct impact",
+    unknown: "Unknown cause",
   }
 
-  return value ? options[value.toLowerCase()] || value : "غير محدد"
+  const result = value ? options[value.toLowerCase()] || value : "Not specified"
+  return t ? t(result) : result
 }
 
-function translateSeverity(value?: string) {
-  if (!value) return "غير محددة"
+function translateSeverity(
+  value?: string,
+  t?: (text: string) => string,
+) {
+  if (!value) return t ? t("Not specified") : "Not specified"
 
   const normalized = value.toLowerCase().trim()
 
   const options: Record<string, string> = {
-    mild: "بسيطة",
-    low: "منخفضة",
-    moderate: "متوسطة",
-    medium: "متوسطة",
-    severe: "شديدة",
-    high: "مرتفعة",
-    critical: "حرجة",
-    normal: "طبيعية",
+    mild: "Mild",
+    low: "Low",
+    moderate: "Moderate",
+    medium: "Moderate",
+    severe: "Severe",
+    high: "High",
+    critical: "Critical",
+    normal: "Normal",
   }
 
-  return options[normalized] || value
+  const result = options[normalized] || value
+  return t ? t(result) : result
 }
 
-function translateClinicalTier(value?: string) {
-  if (!value) return "غير محدد"
+function translateClinicalTier(
+  value?: string,
+  t?: (text: string) => string,
+) {
+  if (!value) return t ? t("Not specified") : "Not specified"
 
   const normalized = value.toLowerCase().trim()
 
   const options: Record<string, string> = {
-    low: "مستوى خطورة منخفض",
-    moderate: "مستوى خطورة متوسط",
-    high: "مستوى خطورة مرتفع",
-    critical: "حالة تستدعي اهتمامًا عاجلًا",
-    routine: "متابعة اعتيادية",
-    urgent: "تحتاج إلى تقييم طبي عاجل",
-    emergency: "حالة طارئة",
+    low: "Low risk level",
+    moderate: "Moderate risk level",
+    high: "High risk level",
+    critical: "Urgent attention required",
+    routine: "Routine follow-up",
+    urgent: "Urgent medical evaluation needed",
+    emergency: "Emergency condition",
   }
 
-  return options[normalized] || value
+  const result = options[normalized] || value
+  return t ? t(result) : result
 }
 
-function formatDate(value?: string) {
+function formatDate(value?: string, locale = "en-US") {
   if (!value) return null
 
   const date = new Date(value)
 
   if (Number.isNaN(date.getTime())) return null
 
-  return new Intl.DateTimeFormat("ar-EG", {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date)
 }
 
-function generateRecommendations(results: XRayResult) {
+function generateRecommendations(
+  results: XRayResult,
+  t: (text: string) => string,
+) {
   const recommendations: string[] = []
 
   if (results.clinical_action) {
@@ -293,15 +328,15 @@ function generateRecommendations(results: XRayResult) {
 
   if (isFractureDetected(results.diagnosis)) {
     recommendations.push(
-      "يُفضل مراجعة طبيب عظام أو أخصائي أشعة لقراءة الصورة وتأكيد النتيجة.",
-      "حاول تتجنب الضغط على المنطقة المصابة أو تحريكها بشكل ممكن يزود الألم لحين تقييمها طبيًا.",
-      "لو عندك ألم شديد أو تشوه واضح أو تنميل أو جرح مفتوح، اطلب رعاية طبية عاجلة."
+      t("Arrange radiology or orthopedic review as soon as possible."),
+      t("Avoid moving or loading the affected area until assessed by a qualified clinician."),
+      t("Seek urgent care if there is severe pain, deformity, numbness, open wound, or reduced circulation.")
     )
   } else {
     recommendations.push(
-      "تحليل الصورة لم يُظهر مؤشرات واضحة على وجود كسر.",
-      "عدم ظهور مؤشرات للكسر لا يستبعد الإصابة بشكل قاطع.",
-      "لو الألم أو التورم أو صعوبة الحركة مستمرة، يُفضل مراجعة طبيب مختص."
+      t("No fracture was detected by the AI model."),
+      t("No fracture evidence does not completely rule out injury."),
+      t("Use routine follow-up if symptoms persist or worsen.")
     )
   }
 
@@ -400,6 +435,7 @@ function ResultMetric({
 }
 
 export default function XRayResults() {
+  const { t, locale } = useLanguage()
   const router = useRouter()
 
   const [results, setResults] = useState<XRayResult | null>(null)
@@ -432,14 +468,11 @@ export default function XRayResults() {
 
   if (isLoading || !results) {
     return (
-      <div
-        dir="rtl"
-        className="flex min-h-screen items-center justify-center bg-muted/40 px-4"
-      >
+      <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
         <div className="text-center">
           <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-gray-200 border-t-primary" />
           <p className="text-sm text-gray-600">
-            جاري تجهيز تقرير نتيجة الأشعة...
+            {t("Preparing your X-ray report...")}
           </p>
         </div>
       </div>
@@ -450,27 +483,27 @@ export default function XRayResults() {
   const fractureProbability = getProbability(results, "fracture")
   const noFractureProbability = getProbability(results, "no_fracture")
   const probabilityEntries = getProbabilityEntries(results)
-  const recommendations = generateRecommendations(results)
+  const recommendations = generateRecommendations(results, t)
   const injury = results.injuryInformation
-  const completedDate = formatDate(results.completedAt)
+  const completedDate = formatDate(results.completedAt, locale)
 
   return (
-    <div dir="rtl" className="min-h-screen bg-muted/40">
+    <div className="min-h-screen bg-muted/40">
       <SiteHeader activeHref="/x-ray" />
 
       <PageHero
         crumbs={[
-          { label: "الرئيسية", href: "/" },
-          { label: "تقييم الأشعة", href: "/x-ray" },
-          { label: "نتيجة التقييم" },
+          { label: "Home", href: "/" },
+          { label: "X-ray Assessment", href: "/x-ray" },
+          { label: "Results" },
         ]}
-        badge="تقرير التقييم المبدئي"
-        title="نتيجة تقييم صورة الأشعة"
-        description="هتلاقي هنا ملخص تحليل صورة الأشعة، ومؤشرات الاحتمالات، والتوصيات، والمعلومات اللي سجلتها عن الإصابة."
+        badge="AI-assisted fracture screening"
+        title="X-ray Fracture Detection Results"
+        description="Review the X-ray analysis summary, probability indicators, recommendations, and injury information you recorded."
         highlights={[
-          "ملخص نتيجة التحليل",
-          "مؤشرات الاحتمالات",
-          "التوصيات والخطوات التالية",
+          "Analysis summary",
+          "Probability indicators",
+          "Recommendations and next steps",
         ]}
       />
 
@@ -478,13 +511,13 @@ export default function XRayResults() {
         <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-xl font-bold text-secondary">
-              تقرير تقييم الأشعة
+              {t("X-ray assessment report")}
             </h2>
 
             {completedDate && (
               <p className="mt-1 flex items-center gap-2 text-xs text-gray-500">
                 <CalendarCheck className="h-4 w-4" />
-                تاريخ إجراء التقييم: {completedDate}
+                {t("X-ray assessment date")}: {completedDate}
               </p>
             )}
           </div>
@@ -495,7 +528,7 @@ export default function XRayResults() {
             className="w-full sm:w-auto"
           >
             <RefreshCw className="ml-2 h-4 w-4" />
-            تقييم صورة جديدة
+            {t("Assess a new image")}
           </Button>
         </div>
 
@@ -524,7 +557,7 @@ export default function XRayResults() {
 
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold text-gray-500">
-                        ملخص نتيجة التحليل
+                        {t("Analysis summary")}
                       </p>
 
                       <h1
@@ -533,7 +566,8 @@ export default function XRayResults() {
                       >
                         {translateDiagnosis(
                           results.diagnosis,
-                          results.disease
+                          results.disease,
+                          t,
                         )}
                       </h1>
 
@@ -542,8 +576,8 @@ export default function XRayResults() {
                           }`}
                       >
                         {fractureDetected
-                          ? "الصورة فيها مؤشرات محتملة على وجود كسر. مهم إن طبيب مختص يراجع الأشعة والأعراض علشان يتأكد من النتيجة ويحدد الخطوة المناسبة."
-                          : "التحليل لم يرصد مؤشرات واضحة على وجود كسر في الصورة. لكن ده مش معناه استبعاد الإصابة بشكل نهائي، خصوصًا لو الألم أو الأعراض لسه مستمرة."}
+                          ? t("The image contains possible fracture indicators. A qualified clinician should review the X-ray and symptoms to confirm the result and determine the next step.")
+                          : t("The analysis did not detect clear fracture indicators. This does not completely rule out injury, especially if pain or symptoms persist.")}
                       </p>
                     </div>
                   </div>
@@ -551,32 +585,30 @@ export default function XRayResults() {
 
                 <div className="mt-5 grid gap-3 sm:grid-cols-3">
                   <ResultMetric
-                    label="ثقة النموذج في النتيجة"
-                    value={toPercent(results.confidence)}
-                    description="مؤشر على مدى ثقة النموذج في تحليله"
+                    label={t("Model confidence")}
+                    value={toPercent(results.confidence, 1, t)}
+                    description={t("An indicator of the model's confidence in its output")}
                   />
 
                   <ResultMetric
-                    label="احتمالية وجود كسر"
-                    value={toPercent(fractureProbability)}
+                    label={t("Probability of fracture")}
+                    value={toPercent(fractureProbability, 1, t)}
                     tone="danger"
-                    description="حسب تحليل صورة الأشعة"
+                    description={t("Based on X-ray analysis")}
                   />
 
                   <ResultMetric
-                    label="احتمالية عدم وجود كسر"
-                    value={toPercent(noFractureProbability)}
+                    label={t("Probability of no fracture")}
+                    value={toPercent(noFractureProbability, 1, t)}
                     tone="success"
-                    description="حسب تحليل صورة الأشعة"
+                    description={t("Based on X-ray analysis")}
                   />
                 </div>
 
                 <div className="mt-4 flex items-start gap-2 rounded-xl bg-blue-50 p-4">
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
                   <p className="text-xs leading-6 text-blue-900">
-                    النسب دي مؤشرات ناتجة عن تحليل الذكاء الاصطناعي، ومش
-                    تشخيصًا مؤكدًا. كمان نسبة ثقة النموذج مش بالضرورة تعبر
-                    عن الاحتمال الحقيقي للإصابة.
+                    {t("These percentages are indicators from AI analysis and are not a confirmed diagnosis. Model confidence does not necessarily represent the true probability of injury.")}
                   </p>
                 </div>
               </CardContent>
@@ -587,26 +619,26 @@ export default function XRayResults() {
               <CardContent className="p-5 sm:p-6">
                 <SectionHeading
                   icon={<ShieldCheck className="h-5 w-5" />}
-                  title="التقييم والمتابعة الطبية"
-                  description="معلومات إضافية تساعدك تعرف الخطوة المناسبة بعد ظهور النتيجة."
+                  title={t("Clinical interpretation and follow-up")}
+                  description={t("Additional information to help you understand the next step after the result.")}
                 />
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   {results.clinical_tier && (
-                    <InfoBlock label="مستوى التقييم" tone="info">
-                      {translateClinicalTier(results.clinical_tier)}
+                    <InfoBlock label={t("Assessment level")} tone="info">
+                      {translateClinicalTier(results.clinical_tier, t)}
                     </InfoBlock>
                   )}
 
                   {results.severity && (
-                    <InfoBlock label="درجة الإصابة حسب التحليل">
-                      {translateSeverity(results.severity)}
+                    <InfoBlock label={t("Severity according to analysis")}>
+                      {translateSeverity(results.severity, t)}
                     </InfoBlock>
                   )}
 
                   {results.clinical_action && (
                     <div className="sm:col-span-2">
-                      <InfoBlock label="الإجراء المقترح" tone="info">
+                      <InfoBlock label={t("Suggested action")} tone="info">
                         {results.clinical_action}
                       </InfoBlock>
                     </div>
@@ -615,14 +647,14 @@ export default function XRayResults() {
                   {typeof results.needs_radiologist_review === "boolean" && (
                     <div className="sm:col-span-2">
                       <InfoBlock
-                        label="مراجعة أخصائي الأشعة"
+                        label={t("Radiologist review")}
                         tone={
                           results.needs_radiologist_review ? "warn" : "ok"
                         }
                       >
                         {results.needs_radiologist_review
-                          ? "النظام بيوصي بمراجعة أخصائي أشعة لتقييم الصورة وتأكيد النتيجة."
-                          : "النظام لم يحدد حاجة إضافية للمراجعة، لكن ده لا يغني عن استشارة الطبيب لو عندك أعراض."}
+                          ? t("The system recommends radiologist review to assess the image and confirm the result.")
+                          : t("The system did not require additional review, but clinical judgment still applies.")}
                       </InfoBlock>
                     </div>
                   )}
@@ -636,31 +668,31 @@ export default function XRayResults() {
                 <CardContent className="p-5 sm:p-6">
                   <SectionHeading
                     icon={<ClipboardList className="h-5 w-5" />}
-                    title="تفاصيل الإصابة"
-                    description="المعلومات اللي سجلتها قبل إجراء تقييم الأشعة."
+                    title={t("Injury details")}
+                    description={t("Information you recorded before the X-ray assessment.")}
                   />
 
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <InfoBlock label="مكان الإصابة">
-                      {translateInjuryLocation(injury.location)}
+                    <InfoBlock label={t("Injury location")}>
+                      {translateInjuryLocation(injury.location, t)}
                     </InfoBlock>
 
-                    <InfoBlock label="شدة الألم">
-                      {translatePainLevel(injury.painLevel)}
+                    <InfoBlock label={t("Pain level")}>
+                      {translatePainLevel(injury.painLevel, t)}
                     </InfoBlock>
 
-                    <InfoBlock label="هل فيه تورم؟">
-                      {translateSwelling(injury.swelling)}
+                    <InfoBlock label={t("Is there swelling?")}>
+                      {translateSwelling(injury.swelling, t)}
                     </InfoBlock>
 
-                    <InfoBlock label="سبب الإصابة">
-                      {translateMechanism(injury.mechanism)}
+                    <InfoBlock label={t("Mechanism of injury")}>
+                      {translateMechanism(injury.mechanism, t)}
                     </InfoBlock>
                   </div>
 
                   {injury.symptoms?.trim() && (
                     <div className="mt-3">
-                      <InfoBlock label="أعراض أو تفاصيل إضافية">
+                      <InfoBlock label={t("Additional symptoms or details")}>
                         {injury.symptoms}
                       </InfoBlock>
                     </div>
@@ -675,8 +707,8 @@ export default function XRayResults() {
                 <CardContent className="p-5 sm:p-6">
                   <SectionHeading
                     icon={<BarChart3 className="h-5 w-5" />}
-                    title="تفاصيل نتيجة التحليل"
-                    description="توزيع المؤشرات اللي ظهرت من تحليل صورة الأشعة."
+                    title={t("Analysis result details")}
+                    description={t("Distribution of indicators returned by the X-ray analysis.")}
                   />
 
                   <div className="space-y-5">
@@ -693,11 +725,11 @@ export default function XRayResults() {
                         <div key={label}>
                           <div className="mb-2 flex items-center justify-between gap-3">
                             <span className="text-sm font-medium text-gray-700">
-                              {translateProbabilityLabel(label)}
+                              {translateProbabilityLabel(label, t)}
                             </span>
 
                             <span className="text-sm font-bold text-secondary">
-                              {toPercent(value)}
+                              {toPercent(value, 1, t)}
                             </span>
                           </div>
 
@@ -714,8 +746,7 @@ export default function XRayResults() {
                   </div>
 
                   <p className="mt-5 rounded-xl bg-gray-50 p-3 text-xs leading-6 text-gray-500">
-                    الأرقام دي بتوضح مخرجات النموذج، لكنها مش بديل عن تقرير
-                    أخصائي الأشعة أو التقييم الطبي.
+                    {t("These numbers show model outputs and do not replace a radiologist's report or clinical assessment.")}
                   </p>
                 </CardContent>
               </Card>
@@ -726,8 +757,8 @@ export default function XRayResults() {
               <CardContent className="p-5 sm:p-6">
                 <SectionHeading
                   icon={<Stethoscope className="h-5 w-5" />}
-                  title="إيه الخطوة التالية؟"
-                  description="إرشادات عامة تساعدك تتعامل مع النتيجة بشكل آمن."
+                  title={t("What is the next step?")}
+                  description={t("General guidance to help you handle the result safely.")}
                 />
 
                 <ul className="space-y-4">
@@ -738,7 +769,7 @@ export default function XRayResults() {
                       </span>
 
                       <p className="text-sm leading-7 text-gray-700">
-                        {recommendation}
+                        {t(recommendation)}
                       </p>
                     </li>
                   ))}
@@ -755,11 +786,11 @@ export default function XRayResults() {
 
                     <div>
                       <h2 className="font-bold text-secondary">
-                        ملاحظات إضافية
+                        {t("Additional notes")}
                       </h2>
 
                       <p className="mt-2 whitespace-pre-line text-sm leading-7 text-gray-700">
-                        {results.notes}
+                        {t(results.notes)}
                       </p>
                     </div>
                   </div>
@@ -774,14 +805,11 @@ export default function XRayResults() {
 
                 <div>
                   <h2 className="font-bold text-amber-900">
-                    إمتى لازم تطلب مساعدة طبية عاجلة؟
+                    {t("When should you seek urgent medical care?")}
                   </h2>
 
                   <p className="mt-2 text-sm leading-7 text-amber-800">
-                    لو عندك ألم شديد، أو تشوه واضح في الطرف المصاب، أو جرح
-                    مفتوح، أو تنميل، أو برودة وتغير في لون الطرف، اطلب
-                    رعاية طبية عاجلة. متعتمدش على نتيجة التحليل وحدها في
-                    الحالات دي.
+                    {t("If you have severe pain, visible deformity, an open wound, numbness, coldness, or a change in limb color, seek urgent medical care. Do not rely only on the analysis result in these situations.")}
                   </p>
                 </div>
               </div>
@@ -795,15 +823,15 @@ export default function XRayResults() {
               <CardContent className="p-5">
                 <SectionHeading
                   icon={<Bone className="h-5 w-5" />}
-                  title="صورة الأشعة"
-                  description="الصورة اللي تم استخدامها في التقييم."
+                  title={t("X-ray image")}
+                  description={t("The image used for the assessment.")}
                 />
 
                 <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border bg-gray-950">
                   {results.uploadedImage ? (
                     <img
                       src={results.uploadedImage}
-                      alt="صورة الأشعة التي تم تحليلها"
+                      alt={t("Analyzed X-ray image")}
                       className="h-full w-full object-contain"
                     />
                   ) : (
@@ -811,7 +839,7 @@ export default function XRayResults() {
                       <ImageIcon className="mx-auto mb-3 h-10 w-10" />
 
                       <p className="text-sm leading-6">
-                        معاينة صورة الأشعة مش متاحة في التقرير.
+                        {t("The X-ray preview is not available in this report.")}
                       </p>
                     </div>
                   )}
@@ -824,20 +852,20 @@ export default function XRayResults() {
               <CardContent className="p-5">
                 <SectionHeading
                   icon={<Activity className="h-5 w-5" />}
-                  title="ملخص سريع"
+                  title={t("Quick summary")}
                 />
 
                 <div className="space-y-3">
-                  <InfoBlock label="نتيجة التقييم">
-                    {translateDiagnosis(results.diagnosis, results.disease)}
+                  <InfoBlock label={t("Assessment result")}>
+                    {translateDiagnosis(results.diagnosis, results.disease, t)}
                   </InfoBlock>
 
-                  <InfoBlock label="ثقة النموذج">
-                    {toPercent(results.confidence)}
+                  <InfoBlock label={t("Model confidence")}>
+                    {toPercent(results.confidence, 1, t)}
                   </InfoBlock>
 
                   <InfoBlock
-                    label="مراجعة أخصائي الأشعة"
+                    label={t("Radiologist review")}
                     tone={
                       results.needs_radiologist_review
                         ? "warn"
@@ -846,9 +874,9 @@ export default function XRayResults() {
                   >
                     {typeof results.needs_radiologist_review === "boolean"
                       ? results.needs_radiologist_review
-                        ? "موصى بها"
-                        : "لم يحددها النظام"
-                      : "غير محدد"}
+                        ? t("Recommended")
+                        : t("Not required")
+                      : t("Not specified")}
                   </InfoBlock>
                 </div>
               </CardContent>
@@ -859,18 +887,16 @@ export default function XRayResults() {
               <CardContent className="p-5">
                 <SectionHeading
                   icon={<ShieldCheck className="h-5 w-5" />}
-                  title="عن تقييم الأشعة"
+                  title={t("About X-ray assessment")}
                 />
 
                 <div className="space-y-3 text-sm leading-7 text-gray-600">
                   <p>
-                    المنصة بتستخدم الذكاء الاصطناعي لتحليل صورة الأشعة
-                    ورصد مؤشرات ممكن تكون مرتبطة بوجود كسر.
+                    {t("The platform uses AI to analyze the X-ray and identify indicators that may be associated with a fracture.")}
                   </p>
 
                   <p>
-                    التقييم بيوفر قراءة أولية مساعدة، لكنه مش بديل عن
-                    مراجعة أخصائي الأشعة أو الفحص السريري عند الطبيب.
+                    {t("The assessment provides an initial supportive reading, but it does not replace a radiologist's review or clinical examination.")}
                   </p>
                 </div>
               </CardContent>
@@ -884,14 +910,12 @@ export default function XRayResults() {
                 </div>
 
                 <h3 className="font-bold text-secondary">
-                  معلومات جلستك
+                  {t("Session information")}
                 </h3>
               </div>
 
               <p className="mt-3 text-sm leading-7 text-gray-600">
-                التقرير ده محفوظ مؤقتًا داخل جلستك الحالية. لو خرجت من
-                الجلسة أو بدأت جلسة جديدة، ممكن تحتاج تعيد التقييم علشان
-                تعرض النتيجة مرة تانية.
+                {t("This report is temporarily stored in your current session. If you leave or start a new session, you may need to repeat the assessment to view the result again.")}
               </p>
             </div>
           </aside>
@@ -904,7 +928,7 @@ export default function XRayResults() {
             className="min-h-11"
           >
             <RefreshCw className="ml-2 h-4 w-4" />
-            تقييم صورة أشعة جديدة
+            {t("Assess a new X-ray image")}
           </Button>
 
           <Button
@@ -913,20 +937,14 @@ export default function XRayResults() {
             className="min-h-11"
           >
             <ArrowRight className="ml-2 h-4 w-4" />
-            الرجوع للوحة التحكم
+            {t("Back to dashboard")}
           </Button>
         </div>
 
         {/* Medical disclaimer */}
         <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-gray-200 bg-white p-5 text-center">
           <p className="text-xs leading-7 text-gray-500">
-            <strong className="text-gray-700">تنويه طبي مهم:</strong>{" "}
-            نتيجة التقييم دي مبنية على تحليل آلي لصورة الأشعة، وهدفها
-            تقديم معلومات أولية للمساعدة فقط. النتيجة مش تشخيصًا طبيًا
-            نهائيًا، ومش بديل عن تقرير أخصائي الأشعة أو استشارة الطبيب.
-            ممكن النموذج ما يكتشفش بعض الإصابات أو يحدد وجود كسر بشكل
-            غير دقيق. لازم طبيب مختص يراجع صورة الأشعة والأعراض والفحص
-            السريري علشان يحدد التشخيص والعلاج المناسب لحالتك.
+            {t("This assessment provides health insights and does not replace professional medical advice.")}
           </p>
         </div>
       </main>

@@ -205,7 +205,7 @@ export default function LoginPage() {
       })
 
       if (!response.ok) {
-        let errorMessage = "Login failed"
+        let errorMessage = t("Login failed")
 
         try {
           const errorData = await response.json()
@@ -215,9 +215,9 @@ export default function LoginPage() {
               .map((err: any) => {
                 const location = Array.isArray(err.loc)
                   ? err.loc.join(".")
-                  : "Error"
+                  : t("Error")
 
-                return `${location}: ${err.msg || "Invalid value"}`
+                return `${location}: ${err.msg || t("Invalid value")}`
               })
               .join("\n")
           } else if (typeof errorData.detail === "string") {
@@ -225,10 +225,10 @@ export default function LoginPage() {
           } else if (errorData.message) {
             errorMessage = errorData.message
           } else {
-            errorMessage = response.statusText || "Login failed"
+            errorMessage = response.statusText || t("Login failed")
           }
         } catch {
-          errorMessage = response.statusText || "Login failed"
+          errorMessage = response.statusText || t("Login failed")
         }
 
         throw new Error(errorMessage)
@@ -237,7 +237,7 @@ export default function LoginPage() {
       const data = await response.json()
 
       if (!data.access_token) {
-        throw new Error("No access token received from the server.")
+        throw new Error(t("No access token received from the server."))
       }
 
       // Preserve the existing local authentication storage contract.
@@ -276,11 +276,11 @@ export default function LoginPage() {
           : await resolveDestination({ email, ...data.user }, data.access_token),
       )
     } catch (error) {
-      let errorMessage = "Invalid email or password. Please try again."
+      let errorMessage = t("Invalid email or password. Please try again.")
 
       if (error instanceof TypeError) {
         errorMessage =
-          "Cannot connect to the server. Please check that the backend is running and try again."
+          t("Cannot connect to the server. Please check that the backend is running and try again.")
       } else if (error instanceof Error) {
         errorMessage = error.message
       }

@@ -1,4 +1,4 @@
-
+"use client"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -19,119 +19,121 @@ import {
 import { Button } from "@/components/ui/button"
 import { Logo } from "@/components/logo"
 import { AuthStateHandler } from "@/components/auth-state-handler"
-
-const values = [
-  {
-    icon: Brain,
-    title: "ذكاء اصطناعي له هدف",
-    description:
-      "بنستخدم الذكاء الاصطناعي علشان نبسّط المعلومات الصحية المعقدة ونساعدك تفهمها، وتكون مشاركتك في رحلتك الصحية مبنية على معرفة ووعي أكبر.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "الثقة والمسؤولية",
-    description:
-      "الرعاية الصحية محتاجة وضوح وشفافية. علشان كده بنحرص على تقديم المعلومات بشكل واضح، واحترام خصوصيتك، وتوضيح إمكانيات الذكاء الاصطناعي وحدوده.",
-  },
-  {
-    icon: Heart,
-    title: "الإنسان أولًا",
-    description:
-      "دور التكنولوجيا إنها تخلّي الرعاية الصحية أسهل وفي متناول الناس، وتربط خدماتها ببعض، مش تزودها تعقيد.",
-  },
-]
-
-const capabilities = [
-  {
-    icon: Activity,
-    title: "افهم الأعراض اللي بتواجهك",
-    description:
-      "اكتشف مخاوفك الصحية من خلال تجربة فحص أعراض مدعومة بالذكاء الاصطناعي، صُممت لمساعدتك على فهم الخطوات التالية المحتملة.",
-    href: "/symptom-checker",
-    label: "اكتشف فحص الأعراض",
-  },
-  {
-    icon: Microscope,
-    title: "اكتشف التقييمات الصحية",
-    description:
-      "استخدم أدوات بالذكاء الاصطناعي لتحليل بعض الصور الطبية ومعلومات التحاليل، بهدف دعم الفحص الأولي وزيادة الوعي الصحي.",
-    href: "/lab-assessments",
-    label: "اكتشف التقييمات",
-  },
-  {
-    icon: ShoppingBag,
-    title: "اكتشف خدمات الصيدليات",
-    description:
-      "تصفح منتجات الصيدليات، وقارن العروض المتاحة، واستفد من الخدمات الصيدلانية من خلال تجربة متكاملة متكاملة.",
-    href: "/pharmacy",
-    label: "تصفّح الصيدليات",
-  },
-]
-
-const team = [
-  {
-    name: "Farida Elselmy",
-    role: "تطوير البرمجيات",
-    initials: "FE",
-  },
-  {
-    name: "Nouran Yasser",
-    role: "هندسة التعلم العميق",
-    initials: "NY",
-  },
-  {
-    name: "Sara Aiman",
-    role: "هندسة البرمجيات",
-    initials: "SA",
-  },
-  {
-    name: "Nour Elhadidy",
-    role: "هندسة التعلم العميق",
-    initials: "NE",
-  },
-]
-
-const journey = [
-  {
-    number: "01",
-    title: "فهم التحدي",
-    description:
-      "المعلومات الصحية موجودة في كل مكان، لكن مش دايمًا سهل تلاقي معلومة واضحة وموثوقة ومناسبة لاحتياجك.",
-    icon: Lightbulb,
-  },
-  {
-    number: "02",
-    title: "التطوير باستخدام الذكاء الاصطناعي",
-    description:
-      "بنجمع بين الذكاء الاصطناعي وهندسة البرمجيات وفهم احتياجات الرعاية الصحية، علشان نخلي المعلومات أسهل في الاستكشاف والفهم.",
-    icon: Brain,
-  },
-  {
-    number: "03",
-    title: "ربط الخدمات الصحية",
-    description:
-      "ShifAI بيجمع أدوات الفحص المدعومة بالذكاء الاصطناعي مع خدمات الصيدليات، علشان يساعدك تنتقل من مجرد التساؤل لخطوات صحية أوعى.",
-    icon: HeartPulse,
-  },
-]
+import { useLanguage } from "@/lib/i18n"
 
 export default function AboutPage() {
+  const { t } = useLanguage()
+  const values = [
+    {
+      icon: Brain,
+      title: t("ذكاء اصطناعي له هدف"),
+      description:
+        t("بنستخدم الذكاء الاصطناعي علشان نبسّط المعلومات الصحية المعقدة ونساعدك تفهمها، وتكون مشاركتك في رحلتك الصحية مبنية على معرفة ووعي أكبر."),
+    },
+    {
+      icon: ShieldCheck,
+      title: t("الثقة والمسؤولية"),
+      description:
+        t("الرعاية الصحية محتاجة وضوح وشفافية. علشان كده بنحرص على تقديم المعلومات بشكل واضح، واحترام خصوصيتك، وتوضيح إمكانيات الذكاء الاصطناعي وحدوده."),
+    },
+    {
+      icon: Heart,
+      title: t("الإنسان أولًا"),
+      description:
+        t("دور التكنولوجيا إنها تخلّي الرعاية الصحية أسهل وفي متناول الناس، وتربط خدماتها ببعض، مش تزودها تعقيد."),
+    },
+  ]
+
+  const capabilities = [
+    {
+      icon: Activity,
+      title: t("افهم الأعراض اللي بتواجهك"),
+      description:
+        t("اكتشف مخاوفك الصحية من خلال تجربة فحص أعراض مدعومة بالذكاء الاصطناعي، صُممت لمساعدتك على فهم الخطوات التالية المحتملة."),
+      href: "/symptom-checker",
+      label: t("اكتشف فحص الأعراض"),
+    },
+    {
+      icon: Microscope,
+      title: t("اكتشف التقييمات الصحية"),
+      description:
+        t("استخدم أدوات بالذكاء الاصطناعي لتحليل بعض الصور الطبية ومعلومات التحاليل، بهدف دعم الفحص الأولي وزيادة الوعي الصحي."),
+      href: "/lab-assessments",
+      label: t("اكتشف التقييمات"),
+    },
+    {
+      icon: ShoppingBag,
+      title: t("اكتشف خدمات الصيدليات"),
+      description:
+        t("تصفح منتجات الصيدليات، وقارن العروض المتاحة، واستفد من الخدمات الصيدلانية من خلال تجربة متكاملة متكاملة."),
+      href: "/pharmacy",
+      label: t("تصفّح الصيدليات"),
+    },
+  ]
+
+  const team = [
+    {
+      name: "Farida Elselmy",
+      role: t("تطوير البرمجيات"),
+      initials: "FE",
+    },
+    {
+      name: "Nouran Yasser",
+      role: t("هندسة التعلم العميق"),
+      initials: "NY",
+    },
+    {
+      name: "Sara Aiman",
+      role: t("هندسة البرمجيات"),
+      initials: "SA",
+    },
+    {
+      name: "Nour Elhadidy",
+      role: t("هندسة التعلم العميق"),
+      initials: "NE",
+    },
+  ]
+
+  const journey = [
+    {
+      number: "01",
+      title: t("فهم التحدي"),
+      description:
+        t("المعلومات الصحية موجودة في كل مكان، لكن مش دايمًا سهل تلاقي معلومة واضحة وموثوقة ومناسبة لاحتياجك."),
+      icon: Lightbulb,
+    },
+    {
+      number: "02",
+      title: t("التطوير باستخدام الذكاء الاصطناعي"),
+      description:
+        t("بنجمع بين الذكاء الاصطناعي وهندسة البرمجيات وفهم احتياجات الرعاية الصحية، علشان نخلي المعلومات أسهل في الاستكشاف والفهم."),
+      icon: Brain,
+    },
+    {
+      number: "03",
+      title: t("ربط الخدمات الصحية"),
+      description:
+        t("ShifAI بيجمع أدوات الفحص المدعومة بالذكاء الاصطناعي مع خدمات الصيدليات، علشان يساعدك تنتقل من مجرد التساؤل لخطوات صحية أوعى."),
+      icon: HeartPulse,
+    },
+  ]
+
   return (
-    <div dir="rtl" lang="ar" className="flex min-h-screen flex-col bg-white text-secondary">
+    <div className="flex min-h-screen flex-col bg-white text-secondary">
       {/* Top bar */}
       <div className="bg-primary py-2">
         <div className="container mx-auto flex flex-col items-center justify-between gap-2 px-4 text-sm text-white sm:flex-row">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4" />
-            <span>ShifAI — بنقرّب خدمات الرعاية الصحية ليك بالتكنولوجيا الذكية</span>
+            <span>{t("ShifAI — بنقرّب خدمات الرعاية الصحية ليك بالتكنولوجيا الذكية")}</span>
           </div>
 
           <div className="flex items-center gap-5">
             <Link href="/about" className="transition hover:underline">
-              عن ShifAI
+              {t("عن ShifAI")}
             </Link>
             <Link href="/contact" className="transition hover:underline">
-              كلمنا
+              {t("كلمنا")}
             </Link>
           </div>
         </div>
@@ -140,7 +142,7 @@ export default function AboutPage() {
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-gray-200 bg-white">
         <div className="container mx-auto flex items-center justify-between px-4 py-4">
-          <Link href="/" aria-label="الصفحة الرئيسية لـ ShifAI">
+          <Link href="/" aria-label={t("الصفحة الرئيسية لـ ShifAI")}>
             <Logo />
           </Link>
 
@@ -149,31 +151,31 @@ export default function AboutPage() {
               href="/"
               className="font-medium text-secondary transition-colors hover:text-primary"
             >
-              الرئيسية
+              {t("الرئيسية")}
             </Link>
             <Link
               href="/symptom-checker"
               className="font-medium text-secondary transition-colors hover:text-primary"
             >
-              التقييمات الصحية
+              {t("التقييمات الصحية")}
             </Link>
             <Link
               href="/pharmacy"
               className="font-medium text-secondary transition-colors hover:text-primary"
             >
-              الصيدليات
+              {t("الصيدليات")}
             </Link>
             <Link
               href="/services"
               className="font-medium text-secondary transition-colors hover:text-primary"
             >
-              خدماتنا
+              {t("خدماتنا")}
             </Link>
             <Link
               href="/about"
               className="font-semibold text-primary"
             >
-              عن ShifAI
+              {t("عن ShifAI")}
             </Link>
           </nav>
 
@@ -181,7 +183,7 @@ export default function AboutPage() {
             <AuthStateHandler />
             <Link href="/symptom-checker">
               <Button size="sm" className="hidden sm:inline-flex">
-                ابدأ دلوقتي
+                {t("ابدأ دلوقتي")}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
@@ -199,24 +201,24 @@ export default function AboutPage() {
             <div className="max-w-2xl">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm text-white">
                 <Sparkles className="h-4 w-4 text-primary" />
-                حكايتنا مع ShifAI
+                {t("حكايتنا مع ShifAI")}
               </div>
 
               <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-                الرعاية الصحية ممكن تكون معقدة.
+                {t("الرعاية الصحية ممكن تكون معقدة.")}
                 <span className="mt-2 block text-primary">
-                  بس فهمها مش لازم يكون صعب.
+                  {t("بس فهمها مش لازم يكون صعب.")}
                 </span>
               </h1>
 
               <p className="mt-6 max-w-xl text-base leading-8 text-gray-200 sm:text-lg">
-                بدأنا ShifAI بفكرة بسيطة: نخلي المعلومات الصحية أسهل في الفهم، والوصول للخدمات الصحية أبسط. ومن خلال الجمع بين الأدوات المدعومة بالذكاء الاصطناعي وخدمات الصيدليات، بنسعى نقدّم تجربة صحية مترابطة وأسهل في الاستخدام.
+                {t("بدأنا ShifAI بفكرة بسيطة: نخلي المعلومات الصحية أسهل في الفهم، والوصول للخدمات الصحية أبسط. ومن خلال الجمع بين الأدوات المدعومة بالذكاء الاصطناعي وخدمات الصيدليات، بنسعى نقدّم تجربة صحية مترابطة وأسهل في الاستخدام.")}
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link href="/symptom-checker">
                   <Button size="lg" className="w-full sm:w-auto">
-                    اكتشف ShifAI
+                    {t("اكتشف ShifAI")}
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
@@ -227,7 +229,7 @@ export default function AboutPage() {
                     variant="outline"
                     className="w-full border-white/30 bg-white/5 text-white hover:bg-white/10 hover:text-white sm:w-auto"
                   >
-                    اكتشف خدمات الصيدليات
+                    {t("اكتشف خدمات الصيدليات")}
                     <ShoppingBag className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
@@ -236,15 +238,15 @@ export default function AboutPage() {
               <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/15 pt-6 text-sm text-gray-200">
                 <span className="flex items-center gap-2">
                   <Brain className="h-4 w-4 text-primary" />
-                  أدوات بالذكاء الاصطناعي
+                  {t("أدوات بالذكاء الاصطناعي")}
                 </span>
                 <span className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-primary" />
-                  تكنولوجيا بمسؤولية
+                  {t("تكنولوجيا بمسؤولية")}
                 </span>
                 <span className="flex items-center gap-2">
                   <ShoppingBag className="h-4 w-4 text-primary" />
-                  خدمات الصيدليات
+                  {t("خدمات الصيدليات")}
                 </span>
               </div>
             </div>
@@ -255,10 +257,10 @@ export default function AboutPage() {
                 <div className="flex items-center justify-between border-b border-white/15 pb-5">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-widest text-gray-300">
-                      تجربة ShifAI
+                      {t("تجربة ShifAI")}
                     </p>
                     <h2 className="mt-2 text-xl font-bold">
-                      رحلة صحية متكاملة
+                      {t("رحلة صحية متكاملة")}
                     </h2>
                   </div>
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20 text-primary">
@@ -270,18 +272,18 @@ export default function AboutPage() {
                   {[
                     {
                       icon: Activity,
-                      title: "افهم",
-                      description: "اكتشف الأعراض والمخاوف الصحية",
+                      title: t("افهم"),
+                      description: t("اكتشف الأعراض والمخاوف الصحية"),
                     },
                     {
                       icon: Brain,
-                      title: "اكتشف",
-                      description: "استفيد من أدوات الفحص بالذكاء الاصطناعي",
+                      title: t("اكتشف"),
+                      description: t("استفيد من أدوات الفحص بالذكاء الاصطناعي"),
                     },
                     {
                       icon: ShoppingBag,
-                      title: "وصّل للخدمات",
-                      description: "اكتشف منتجات وخدمات الصيدليات",
+                      title: t("وصّل للخدمات"),
+                      description: t("اكتشف منتجات وخدمات الصيدليات"),
                     },
                   ].map((item, index) => {
                     const Icon = item.icon
@@ -315,7 +317,7 @@ export default function AboutPage() {
                   <div className="flex items-start gap-3">
                     <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                     <p className="text-xs leading-6 text-gray-200">
-                      المنصة بتساعدك تفهم معلوماتك الصحية وتاخد قرارات أوعى، لكنها مش بديل عن استشارة الطبيب أو المتخصص.
+                      {t("المنصة بتساعدك تفهم معلوماتك الصحية وتاخد قرارات أوعى، لكنها مش بديل عن استشارة الطبيب أو المتخصص.")}
                     </p>
                   </div>
                 </div>
@@ -329,18 +331,18 @@ export default function AboutPage() {
           <div className="container mx-auto px-4">
             <div className="mx-auto mb-14 max-w-3xl text-center">
               <span className="text-sm font-bold uppercase tracking-widest text-primary">
-                إيه اللي خلانا نبدأ؟
+                {t("إيه اللي خلانا نبدأ؟")}
               </span>
 
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">
-                رحلتنا بدأت بسؤال بسيط:
+                {t("رحلتنا بدأت بسؤال بسيط:")}
                 <span className="block text-primary">
-                  ماذا لو خلّينا الرعاية الصحية أبسط وأسهل؟
+                  {t("ماذا لو خلّينا الرعاية الصحية أبسط وأسهل؟")}
                 </span>
               </h2>
 
               <p className="mt-5 leading-8 text-gray-600">
-                لما تقلق على صحتك، ممكن تلاقي نفسك بتدور في مواقع كتير، وبتقابل مصطلحات طبية مش واضحة ومعلومات متضاربة، ومش عارف تبدأ منين أو إيه الخطوة الجاية. وحتى اختيار المنتج الصيدلي المناسب ممكن يكون تحدي لوحده.
+                {t("لما تقلق على صحتك، ممكن تلاقي نفسك بتدور في مواقع كتير، وبتقابل مصطلحات طبية مش واضحة ومعلومات متضاربة، ومش عارف تبدأ منين أو إيه الخطوة الجاية. وحتى اختيار المنتج الصيدلي المناسب ممكن يكون تحدي لوحده.")}
               </p>
             </div>
 
@@ -350,23 +352,23 @@ export default function AboutPage() {
                   {[
                     {
                       icon: Activity,
-                      title: "أسئلتك الصحية",
-                      description: "معلومات أوضح وأسهل في الوصول والفهم",
+                      title: t("أسئلتك الصحية"),
+                      description: t("معلومات أوضح وأسهل في الوصول والفهم"),
                     },
                     {
                       icon: Brain,
-                      title: "الذكاء الاصطناعي",
-                      description: "تبسيط البيانات وتحويلها لمعلومات مفيدة",
+                      title: t("الذكاء الاصطناعي"),
+                      description: t("تبسيط البيانات وتحويلها لمعلومات مفيدة"),
                     },
                     {
                       icon: ShoppingBag,
-                      title: "خدمات الصيدليات",
-                      description: "تسهيل الوصول للخدمات الصيدلانية",
+                      title: t("خدمات الصيدليات"),
+                      description: t("تسهيل الوصول للخدمات الصيدلانية"),
                     },
                     {
                       icon: Sparkles,
-                      title: "تجربة متكاملة",
-                      description: "رحلة صحية أسهل وأكثر ترابطًا",
+                      title: t("تجربة متكاملة"),
+                      description: t("رحلة صحية أسهل وأكثر ترابطًا"),
                     },
                   ].map((item) => {
                     const Icon = item.icon
@@ -394,25 +396,25 @@ export default function AboutPage() {
               <div>
                 <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-accent px-3 py-2 text-xs font-bold uppercase tracking-wider text-primary">
                   <Target className="h-4 w-4" />
-                  حكايتنا
+                  {t("حكايتنا")}
                 </div>
 
                 <h3 className="text-3xl font-bold leading-tight tracking-tight text-secondary">
-                  ShifAI مش مجرد منصة صحية.
+                  {t("ShifAI مش مجرد منصة صحية.")}
                   <span className="block text-primary">
-                    إحنا بنقدّم طريقة أبسط للتعامل مع احتياجاتك الصحية.
+                    {t("إحنا بنقدّم طريقة أبسط للتعامل مع احتياجاتك الصحية.")}
                   </span>
                 </h3>
 
                 <div className="mt-6 space-y-4 leading-8 text-gray-600">
                   <p>
-                    بدأ ShifAI من إيماننا إن التكنولوجيا تقدر تقرّب المعلومات الصحية من الناس اللي محتاجينها. وبدل ما تضطر تتنقل بين خدمات ومنصات مختلفة، هدفنا نجمع الأدوات والخدمات المفيدة في مكان واحد.
+                    {t("بدأ ShifAI من إيماننا إن التكنولوجيا تقدر تقرّب المعلومات الصحية من الناس اللي محتاجينها. وبدل ما تضطر تتنقل بين خدمات ومنصات مختلفة، هدفنا نجمع الأدوات والخدمات المفيدة في مكان واحد.")}
                   </p>
                   <p>
-                    بنجمع في ShifAI بين الذكاء الاصطناعي وهندسة البرمجيات، مع التركيز على احتياجات الرعاية الصحية الفعلية. من استكشاف الأعراض والتقييمات المدعومة بالذكاء الاصطناعي، لحد الوصول لخدمات الصيدليات، صممنا كل جزء علشان تكون تجربتك أوضح وأسهل.
+                    {t("بنجمع في ShifAI بين الذكاء الاصطناعي وهندسة البرمجيات، مع التركيز على احتياجات الرعاية الصحية الفعلية. من استكشاف الأعراض والتقييمات المدعومة بالذكاء الاصطناعي، لحد الوصول لخدمات الصيدليات، صممنا كل جزء علشان تكون تجربتك أوضح وأسهل.")}
                   </p>
                   <p>
-                    وبنطوّر المنصة باستمرار بهدف واحد: إن التكنولوجيا تكون جزء مفيد من رحلتك الصحية، مع التأكيد دايمًا إن الإنسان والرعاية الطبية المتخصصة هم الأساس.
+                    {t("وبنطوّر المنصة باستمرار بهدف واحد: إن التكنولوجيا تكون جزء مفيد من رحلتك الصحية، مع التأكيد دايمًا إن الإنسان والرعاية الطبية المتخصصة هم الأساس.")}
                   </p>
                 </div>
 
@@ -420,7 +422,7 @@ export default function AboutPage() {
                   href="/services"
                   className="mt-7 inline-flex items-center gap-2 font-semibold text-primary transition hover:gap-3"
                 >
-                  اعرف أكتر عن خدمات ShifAI
+                  {t("اعرف أكتر عن خدمات ShifAI")}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -433,16 +435,16 @@ export default function AboutPage() {
           <div className="container mx-auto px-4">
             <div className="mx-auto mb-12 max-w-2xl text-center">
               <span className="text-sm font-bold uppercase tracking-widest text-primary">
-                رحلتنا
+                {t("رحلتنا")}
               </span>
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">
-                من تحدي في الرعاية الصحية
+                {t("من تحدي في الرعاية الصحية")}
                 <span className="block text-primary">
-                  لحل متكامل.
+                  {t("لحل متكامل.")}
                 </span>
               </h2>
               <p className="mt-5 leading-7 text-gray-600">
-                بنبدأ بتحديد مشكلة حقيقية، ونستخدم التكنولوجيا بشكل مسؤول، ونطوّر حلول تساعد في إحداث فرق فعلي.
+                {t("بنبدأ بتحديد مشكلة حقيقية، ونستخدم التكنولوجيا بشكل مسؤول، ونطوّر حلول تساعد في إحداث فرق فعلي.")}
               </p>
             </div>
 
@@ -482,14 +484,14 @@ export default function AboutPage() {
           <div className="container mx-auto px-4">
             <div className="mx-auto mb-12 max-w-3xl text-center">
               <span className="text-sm font-bold uppercase tracking-widest text-primary">
-                إيه الخدمات اللي بنقدّمها؟
+                {t("إيه الخدمات اللي بنقدّمها؟")}
               </span>
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">
-                تلات طرق ShifAI بيقرّب بيها خدمات الرعاية الصحية ليك.
+                {t("تلات طرق ShifAI بيقرّب بيها خدمات الرعاية الصحية ليك.")}
               </h2>
               <p className="mt-5 leading-7 text-gray-600">
-                أدوات متنوعة وتجربة متكاملة متكاملة، صُممت لتسهيل استكشاف
-                خدمات الرعاية الصحية والوصول إليها.
+                {t("أدوات متنوعة وتجربة متكاملة متكاملة، صُممت لتسهيل استكشاف")}
+                {t("خدمات الرعاية الصحية والوصول إليها.")}
               </p>
             </div>
 
@@ -534,24 +536,24 @@ export default function AboutPage() {
             <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
               <div>
                 <span className="text-sm font-bold uppercase tracking-widest text-primary">
-                  إيه اللي بيحرّكنا؟
+                  {t("إيه اللي بيحرّكنا؟")}
                 </span>
 
                 <h2 className="mt-4 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">
-                  رسالتنا أكبر من مجرد تكنولوجيا.
+                  {t("رسالتنا أكبر من مجرد تكنولوجيا.")}
                 </h2>
 
                 <p className="mt-6 leading-8 text-gray-600">
-                  هدفنا نخلي الوصول للمعلومات الصحية وفهمها أسهل، ونوفّر خدمات صحية رقمية تكون متاحة لعدد أكبر من الناس. كل ميزة بنطوّرها لازم يكون ليها هدف واضح، وتقدّم المعلومة ببساطة، وتساعدك تاخد قرارات أوعى من غير لخبطة.
+                  {t("هدفنا نخلي الوصول للمعلومات الصحية وفهمها أسهل، ونوفّر خدمات صحية رقمية تكون متاحة لعدد أكبر من الناس. كل ميزة بنطوّرها لازم يكون ليها هدف واضح، وتقدّم المعلومة ببساطة، وتساعدك تاخد قرارات أوعى من غير لخبطة.")}
                 </p>
 
                 <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                   <div className="flex items-start gap-3">
                     <Eye className="mt-1 h-5 w-5 shrink-0 text-primary" />
                     <div>
-                      <p className="font-bold text-secondary">رؤيتنا</p>
+                      <p className="font-bold text-secondary">{t("رؤيتنا")}</p>
                       <p className="mt-1 text-sm leading-6 text-gray-600">
-                        تجربة صحية بتجمع بين المعلومات المفيدة، والتكنولوجيا الذكية، والخدمات اللي تقدر توصل لها بسهولة.
+                        {t("تجربة صحية بتجمع بين المعلومات المفيدة، والتكنولوجيا الذكية، والخدمات اللي تقدر توصل لها بسهولة.")}
                       </p>
                     </div>
                   </div>
@@ -595,13 +597,13 @@ export default function AboutPage() {
           <div className="container mx-auto px-4">
             <div className="mx-auto mb-12 max-w-2xl text-center">
               <span className="text-sm font-bold uppercase tracking-widest text-primary">
-                الفريق اللي ورا ShifAI
+                {t("الفريق اللي ورا ShifAI")}
               </span>
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-secondary sm:text-4xl">
-                فريق مؤمن إن التكنولوجيا تقدر تعمل فرق حقيقي.
+                {t("فريق مؤمن إن التكنولوجيا تقدر تعمل فرق حقيقي.")}
               </h2>
               <p className="mt-5 leading-7 text-gray-600">
-                فريقنا بيجمع خبرات تطوير البرمجيات وهندسة الذكاء الاصطناعي علشان نحوّل فكرة طموحة لمنصة عملية تخدم الرعاية الصحية.
+                {t("فريقنا بيجمع خبرات تطوير البرمجيات وهندسة الذكاء الاصطناعي علشان نحوّل فكرة طموحة لمنصة عملية تخدم الرعاية الصحية.")}
               </p>
             </div>
 
@@ -625,7 +627,7 @@ export default function AboutPage() {
             </div>
 
             <p className="mt-8 text-center text-sm text-gray-500">
-              خبرات مختلفة، وهدف واحد: نخلي تكنولوجيا الرعاية الصحية أكثر فائدة.
+              {t("خبرات مختلفة، وهدف واحد: نخلي تكنولوجيا الرعاية الصحية أكثر فائدة.")}
             </p>
           </div>
         </section>
@@ -640,18 +642,18 @@ export default function AboutPage() {
 
               <div>
                 <h2 className="text-2xl font-bold text-secondary">
-                  الابتكار لازم يكون مسؤول.
+                  {t("الابتكار لازم يكون مسؤول.")}
                 </h2>
 
                 <p className="mt-3 text-sm leading-7 text-gray-600 sm:text-base">
-                  أدوات ShifAI المدعومة بالذكاء الاصطناعي هدفها المساعدة في الفحص الأولي وتوفير معلومات صحية. لكنها لا تغني عن استشارة طبيب أو متخصص مؤهل، ونتائجها لا تُعتبر تشخيصًا طبيًا أو توصية بالعلاج. لازم ترجع دائمًا لمتخصص رعاية صحية مرخّص بخصوص أي مخاوف صحية أو قرارات طبية.
+                  {t("أدوات ShifAI المدعومة بالذكاء الاصطناعي هدفها المساعدة في الفحص الأولي وتوفير معلومات صحية. لكنها لا تغني عن استشارة طبيب أو متخصص مؤهل، ونتائجها لا تُعتبر تشخيصًا طبيًا أو توصية بالعلاج. لازم ترجع دائمًا لمتخصص رعاية صحية مرخّص بخصوص أي مخاوف صحية أو قرارات طبية.")}
                 </p>
 
                 <Link
                   href="/disclaimer"
                   className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline"
                 >
-                  اقرأ إخلاء المسؤولية الطبية
+                  {t("اقرأ إخلاء المسؤولية الطبية")}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -667,22 +669,22 @@ export default function AboutPage() {
             </div>
 
             <h2 className="mx-auto mt-7 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">
-              رحلتك الصحية تستاهل
+              {t("رحلتك الصحية تستاهل")}
               <span className="block text-primary">
-                بداية أذكى.
+                {t("بداية أذكى.")}
               </span>
             </h2>
 
             <p className="mx-auto mt-6 max-w-2xl leading-8 text-gray-200">
-              اكتشف الأدوات الصحية المدعومة بالذكاء الاصطناعي، واكتشف
-              خدمات الصيدليات، واستمتع بتجربة رعاية صحية أكثر ترابطًا
-              وتكاملًا مع ShifAI.
+              {t("اكتشف الأدوات الصحية المدعومة بالذكاء الاصطناعي، واكتشف")}
+              {t("خدمات الصيدليات، واستمتع بتجربة رعاية صحية أكثر ترابطًا")}
+              {t("وتكاملًا مع ShifAI.")}
             </p>
 
             <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
               <Link href="/symptom-checker">
                 <Button size="lg" className="h-12 rounded-full px-8">
-                  ابدأ رحلتك
+                  {t("ابدأ رحلتك")}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
@@ -693,7 +695,7 @@ export default function AboutPage() {
                   variant="outline"
                   className="h-12 rounded-full border-white/30 bg-white/5 px-8 text-white hover:bg-white/10 hover:text-white"
                 >
-                  اكتشف الصيدليات
+                  {t("اكتشف الصيدليات")}
                   <ShoppingBag className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
@@ -712,54 +714,54 @@ export default function AboutPage() {
               </Link>
 
               <p className="max-w-xs text-sm leading-7 text-gray-300">
-                بنجمع بين الأدوات الصحية المدعومة بالذكاء الاصطناعي وخدمات الصيدليات، علشان نقدّم تجربة رعاية صحية أكثر ترابطًا.
+                {t("بنجمع بين الأدوات الصحية المدعومة بالذكاء الاصطناعي وخدمات الصيدليات، علشان نقدّم تجربة رعاية صحية أكثر ترابطًا.")}
               </p>
 
               <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs text-gray-300">
                 <Heart className="h-3.5 w-3.5 text-primary" />
-                تكنولوجيا في خدمة الإنسان
+                {t("تكنولوجيا في خدمة الإنسان")}
               </div>
             </div>
 
             <div>
-              <h3 className="mb-4 font-bold">اكتشف</h3>
+              <h3 className="mb-4 font-bold">{t("اكتشف")}</h3>
               <ul className="space-y-3 text-sm text-gray-300">
-                <li><Link href="/" className="transition hover:text-white">الرئيسية</Link></li>
-                <li><Link href="/symptom-checker" className="transition hover:text-white">فحص الأعراض</Link></li>
-                <li><Link href="/x-ray" className="transition hover:text-white">تحليل الأشعة</Link></li>
-                <li><Link href="/lab-assessments" className="transition hover:text-white">تقييمات التحاليل</Link></li>
-                <li><Link href="/pharmacy" className="transition hover:text-white">الصيدليات</Link></li>
+                <li><Link href="/" className="transition hover:text-white">{t("الرئيسية")}</Link></li>
+                <li><Link href="/symptom-checker" className="transition hover:text-white">{t("فحص الأعراض")}</Link></li>
+                <li><Link href="/x-ray" className="transition hover:text-white">{t("تحليل الأشعة")}</Link></li>
+                <li><Link href="/lab-assessments" className="transition hover:text-white">{t("تقييمات التحاليل")}</Link></li>
+                <li><Link href="/pharmacy" className="transition hover:text-white">{t("الصيدليات")}</Link></li>
               </ul>
             </div>
 
             <div>
-              <h3 className="mb-4 font-bold">عن الشركة</h3>
+              <h3 className="mb-4 font-bold">{t("عن الشركة")}</h3>
               <ul className="space-y-3 text-sm text-gray-300">
-                <li><Link href="/about" className="transition hover:text-white">عن ShifAI</Link></li>
-                <li><Link href="/services" className="transition hover:text-white">خدماتنا</Link></li>
-                <li><Link href="/contact" className="transition hover:text-white">كلمنا</Link></li>
-                <li><Link href="/login" className="transition hover:text-white">حساب المريض</Link></li>
+                <li><Link href="/about" className="transition hover:text-white">{t("عن ShifAI")}</Link></li>
+                <li><Link href="/services" className="transition hover:text-white">{t("خدماتنا")}</Link></li>
+                <li><Link href="/contact" className="transition hover:text-white">{t("كلمنا")}</Link></li>
+                <li><Link href="/login" className="transition hover:text-white">{t("حساب المريض")}</Link></li>
               </ul>
             </div>
 
             <div>
-              <h3 className="mb-4 font-bold">معلومات تهمك</h3>
+              <h3 className="mb-4 font-bold">{t("معلومات تهمك")}</h3>
               <ul className="space-y-3 text-sm text-gray-300">
-                <li><Link href="/privacy" className="transition hover:text-white">سياسة الخصوصية</Link></li>
-                <li><Link href="/terms" className="transition hover:text-white">شروط الاستخدام</Link></li>
-                <li><Link href="/disclaimer" className="transition hover:text-white">إخلاء المسؤولية الطبية</Link></li>
-                <li><Link href="/accessibility" className="transition hover:text-white">إمكانية الوصول</Link></li>
+                <li><Link href="/privacy" className="transition hover:text-white">{t("سياسة الخصوصية")}</Link></li>
+                <li><Link href="/terms" className="transition hover:text-white">{t("شروط الاستخدام")}</Link></li>
+                <li><Link href="/disclaimer" className="transition hover:text-white">{t("إخلاء المسؤولية الطبية")}</Link></li>
+                <li><Link href="/accessibility" className="transition hover:text-white">{t("إمكانية الوصول")}</Link></li>
               </ul>
             </div>
           </div>
 
           <div className="mt-10 flex flex-col gap-5 border-t border-white/15 pt-7 md:flex-row md:items-center md:justify-between">
             <p className="text-xs text-gray-400">
-              © {new Date().getFullYear()} ShifAI. جميع الحقوق محفوظة.
+              © {new Date().getFullYear()} ShifAI. {t("جميع الحقوق محفوظة.")}
             </p>
 
             <p className="max-w-2xl text-xs leading-6 text-gray-400 md:text-right">
-              ShifAI بيقدّم أدوات للفحص الأولي ومعلومات صحية مدعومة بالذكاء الاصطناعي. الخدمات دي مش بديل عن استشارة الطبيب أو التشخيص أو العلاج. احرص دايمًا على الرجوع لمتخصص رعاية صحية مؤهل.
+              {t("ShifAI بيقدّم أدوات للفحص الأولي ومعلومات صحية مدعومة بالذكاء الاصطناعي. الخدمات دي مش بديل عن استشارة الطبيب أو التشخيص أو العلاج. احرص دايمًا على الرجوع لمتخصص رعاية صحية مؤهل.")}
             </p>
           </div>
         </div>

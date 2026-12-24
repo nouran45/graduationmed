@@ -28,6 +28,7 @@ import {
 import "./globals.css"
 import { Logo } from "@/components/logo"
 import { ADMIN_ROLES, adminFetch, clearSession } from "@/lib/lib/admin-api"
+import { useLanguage } from "@/lib/i18n"
 
 type NavItem = {
   href: string
@@ -141,6 +142,7 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode
 }) {
+  const { language, t } = useLanguage()
   const router = useRouter()
   const pathname = usePathname()
 
@@ -243,7 +245,7 @@ export default function AdminLayout({
       <div className="admin-shell flex min-h-screen items-center justify-center text-sm text-slate-500">
         <div className="flex items-center gap-3">
           <div className="h-5 w-5 animate-spin rounded-full border-2 border-teal-600 border-t-transparent" />
-          Verifying administrator access…
+          {t("Verifying administrator access…")}
         </div>
       </div>
     )
@@ -257,7 +259,7 @@ export default function AdminLayout({
         : pathname.startsWith(href)
 
   const roleLabel =
-    me.role === "super_admin" ? "Super Admin" : "Administrator"
+    me.role === "super_admin" ? t("Super Admin") : t("Administrator")
 
   const displayName =
     `${me.firstName || ""} ${me.lastName || ""}`.trim() || me.email
@@ -272,10 +274,10 @@ export default function AdminLayout({
 
         <div>
           <p className="text-base font-bold leading-tight text-white">
-            MediCheck
+            ShifAI
           </p>
           <p className="text-[10px] font-medium uppercase tracking-widest text-slate-400">
-            Administration Portal
+            {t("Administration Portal")}
           </p>
         </div>
       </div>
@@ -286,7 +288,7 @@ export default function AdminLayout({
           <div key={groupIndex}>
             {group.title && (
               <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                {group.title}
+                {t(group.title)}
               </p>
             )}
 
@@ -308,7 +310,7 @@ export default function AdminLayout({
                       <Icon className="h-4 w-4 shrink-0" />
 
                       <span className="flex-1 truncate">
-                        {item.label}
+                        {t(item.label)}
                       </span>
 
                       {item.badge === "approvals" && pending !== null && pending > 0 && (
@@ -320,7 +322,7 @@ export default function AdminLayout({
                       {item.badge === "alerts" && openAlerts !== null && openAlerts > 0 && (
                         <span
                           className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white"
-                          title="Open security alerts"
+                          title={t("Open security alerts")}
                         >
                           {openAlerts}
                         </span>
@@ -355,7 +357,7 @@ export default function AdminLayout({
           className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800 hover:text-white"
         >
           <LogOut className="h-4 w-4" />
-          Logout
+          {t("Logout")}
         </button>
       </div>
     </div>
@@ -364,7 +366,7 @@ export default function AdminLayout({
   return (
     <div className="admin-shell min-h-screen">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[var(--admin-sidebar-width)] lg:block">
+      <aside className={`fixed inset-y-0 z-30 hidden w-[var(--admin-sidebar-width)] lg:block ${language === "ar" ? "right-0" : "left-0"}`}>
         {sidebar}
       </aside>
 
@@ -376,21 +378,21 @@ export default function AdminLayout({
             onClick={() => setOpen(false)}
           />
 
-          <aside className="absolute inset-y-0 left-0 w-72">
+          <aside className={`absolute inset-y-0 w-72 ${language === "ar" ? "right-0" : "left-0"}`}>
             {sidebar}
           </aside>
         </div>
       )}
 
       {/* Main application */}
-      <div className="lg:pl-[var(--admin-sidebar-width)]">
+      <div className={language === "ar" ? "lg:pr-[var(--admin-sidebar-width)]" : "lg:pl-[var(--admin-sidebar-width)]"}>
         {/* Header */}
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:px-8">
           <div className="flex items-center gap-3">
             <button
               className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
               onClick={() => setOpen(!open)}
-              aria-label="Toggle navigation"
+              aria-label={t("Toggle navigation")}
               aria-expanded={open}
             >
               {open ? (
@@ -405,7 +407,7 @@ export default function AdminLayout({
             </div>
 
             <span className="text-sm font-medium text-slate-500">
-              Administration Portal
+              {t("Administration Portal")}
             </span>
           </div>
 
@@ -414,8 +416,8 @@ export default function AdminLayout({
             <button
               type="button"
               onClick={() => router.push("/admin/notifications")}
-              aria-label="Notifications"
-              title="Notifications"
+              aria-label={t("Notifications")}
+              title={t("Notifications")}
               className="relative rounded-lg border border-slate-200 p-2 text-slate-600 transition-colors hover:bg-slate-100"
             >
               <AlertTriangle className="h-4 w-4" />

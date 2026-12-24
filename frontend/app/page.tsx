@@ -75,198 +75,7 @@ import {
 import type { ApiCategory, MarketProduct } from "@/lib/pharmacy/types"
 import { getRecentlyViewed } from "@/lib/pharmacy/recently-viewed"
 
-const HOME_AR_EG: Record<string, string> = {
-  "A connected digital experience.": "تجربة صحية متكاملة في مكان واحد.",
-  "A simple flow from your information to an understandable result.": "في خطوات بسيطة، حوّل معلوماتك الصحية لنتيجة سهلة الفهم.",
-  "AI Assessment": "تقييم بالذكاء الاصطناعي",
-  "AI-assisted health tools": "أدوات صحية بالذكاء الاصطناعي",
-  "AI-assisted insights": "معلومات بمساعدة الذكاء الاصطناعي",
-  "AI-assisted tools": "أدوات مدعومة بالذكاء الاصطناعي",
-  "About": "عن شِفاي",
-  "About Us": "اعرف عن شِفاي",
-  "Access": "اختار اللي تحتاجه",
-  "Access personal dashboard information by signing in to your account. Never share your password.": "سجّل دخولك عشان تشوف بياناتك الشخصية، ومتشاركش كلمة السر مع أي حد.",
-  "Account access": "حسابك الشخصي",
-  "All rights reserved.": "جميع الحقوق محفوظة.",
-  "Are pharmacy prices updated in real time?": "أسعار الصيدليات بتتحدّث لحظة بلحظة؟",
-  "Assess": "قيّم صحتك",
-  "Assess selected clinical measurements.": "قيّم بعض نتائج تحاليلك ومؤشراتك الصحية.",
-  "At {n} pharmacies": "في {n} صيدلية",
-  "Available at {n} pharmacies": "متوفر في {n} صيدلية",
-  "Browse all categories": "شوف كل الأقسام",
-  "Browse available products": "شوف المنتجات المتاحة",
-  "Browse healthcare products and compare prices across participating pharmacies.": "اتصفح المنتجات الصحية وقارن أسعارها بين الصيدليات المشاركة.",
-  "Browse products": "اتصفح المنتجات",
-  "Browse the pharmacy": "اتصفح الصيدلية",
-  "CONNECTED CARE": "رعاية صحية متكاملة",
-  "Can I compare pharmacy prices?": "أقدر أقارن الأسعار بين الصيدليات؟",
-  "Can ShifAI diagnose a medical condition?": "هل شِفاي يقدر يشخّص حالتي؟",
-  "Careers": "فرص العمل",
-  "Choosing the lowest price saves up to": "لو اخترت أقل سعر، ممكن توفر لحد",
-  "Clinical Data": "بيانات وتحاليل طبية",
-  "Company": "عن المنصة",
-  "Compare": "قارن الأسعار",
-  "Compare all {n} pharmacies": "قارن الأسعار في {n} صيدلية",
-  "Compare before you choose": "قارن قبل ما تختار",
-  "Compare prices and availability across pharmacies.": "قارن الأسعار وتوفّر المنتجات في الصيدليات.",
-  "Connect your digital healthcare experience with real pharmacy products and price comparisons.": "كمّل رحلتك الصحية، وشوف المنتجات المتاحة وقارن أسعارها بين الصيدليات.",
-  "Contact Us": "تواصل معانا",
-  "Deals & Offers": "العروض والخصومات",
-  "Describe your symptoms and receive an AI-assisted assessment to help you understand possible health concerns.": "احكيلنا عن أعراضك، وخد تقييم مبدئي بمساعدة الذكاء الاصطناعي عشان تفهم المشاكل الصحية المحتملة بشكل أحسن.",
-  "Designed as one platform": "كل خدماتك في مكان واحد",
-  "Diabetes Risk": "تقييم خطر الإصابة بالسكري",
-  "Different prices.": "بس بأسعار مختلفة.",
-  "EGP": "ج.م",
-  "Enter symptoms, laboratory values, or upload an X-ray depending on the assessment you choose.": "اكتب أعراضك أو نتائج تحاليلك، أو ارفع صورة الأشعة، على حسب التقييم اللي اخترته.",
-  "Enter your laboratory results and explore AI-assisted risk assessments across several health conditions.": "دخّل نتائج تحاليلك واستكشف مؤشرات الخطورة لحالات صحية مختلفة بمساعدة الذكاء الاصطناعي.",
-  "Explore": "استكشف",
-  "Explore AI-assisted medical image screening.": "استكشف الفحص المبدئي للأشعة بمساعدة الذكاء الاصطناعي.",
-  "Explore Pharmacy": "اتصفح الصيدلية",
-  "Explore ShifAI": "اكتشف شِفاي",
-  "Explore ShifAI's digital health services and choose the assessment that matches what you need.": "اتعرّف على أدوات شِفاي الصحية واختار التقييم المناسب لاحتياجك.",
-  "Explore an assessment, compare prices in the online pharmacy, or start discovering what ShifAI can offer.": "ابدأ تقييم صحي، قارن أسعار المنتجات في الصيدلية، أو اكتشف باقي خدمات شِفاي.",
-  "Explore assessment": "شوف التقييم",
-  "Explore pharmacy": "اكتشف الصيدلية",
-  "Explore specialized tools for symptoms, laboratory data and medical images.": "جرّب أدوات متخصصة لتقييم الأعراض ونتائج التحاليل والأشعة.",
-  "Explore symptoms and health information.": "افهم أعراضك ومعلوماتك الصحية بشكل أحسن.",
-  "Explore symptoms, laboratory information and medical images with AI-assisted tools.": "استكشف أعراضك ونتائج تحاليلك والأشعة بمساعدة الذكاء الاصطناعي.",
-  "Explore the full range of ShifAI health assessments.": "شوف كل التقييمات الصحية اللي شِفاي بيقدّمها.",
-  "Find what you need": "كل اللي بتدور عليه",
-  "Frequently asked questions": "أسئلة بتتكرر كتير",
-  "HEALTH ASSESSMENTS": "التقييمات الصحية",
-  "HOW IT WORKS": "إزاي شِفاي بيشتغل؟",
-  "Health": "صحتك",
-  "Health Assessment": "تقييم صحي",
-  "Health Assessments": "التقييمات الصحية",
-  "Healthcare": "الرعاية الصحية",
-  "Healthcare made easier to navigate": "افهم صحتك في ٣ خطوات بسيطة",
-  "Healthcare that": "رعاية صحية",
-  "Healthcare tools in one place": "أدوات تساعدك تفهم صحتك",
-  "Heart Assessment": "تقييم صحة القلب",
-  "Home": "الرئيسية",
-  "Image Analysis": "تحليل الصور",
-  "Important medical information": "معلومة طبية مهمة",
-  "Integrated online pharmacy": "صيدلية أونلاين متكاملة",
-  "Intelligent healthcare": "رعاية صحية ذكية",
-  "Is ShifAI an emergency medical service?": "ينفع أعتمد على شِفاي في الطوارئ؟",
-  "Lab Assessments": "تقييم نتائج التحاليل",
-  "Laboratory Results": "نتائج التحاليل",
-  "Learn more about ShifAI, its health assessment tools and pharmacy services.": "اعرف أكتر عن شِفاي والتقييمات الصحية وخدمات الصيدلية.",
-  "Let ShifAI analyze": "سيب شِفاي يساعدك في التحليل",
-  "Looking for more health tools?": "بتدور على تقييمات صحية تانية؟",
-  "Lowest": "أقل سعر",
-  "Main navigation": "القائمة الرئيسية",
-  "Medical Disclaimer:": "تنبيه طبي:",
-  "Medical Image Analysis": "تحليل الصور الطبية",
-  "More than individual tools.": "مش مجرد أدوات منفصلة.",
-  "Move between health tools and pharmacy services without leaving the ShifAI experience.": "تنقّل بسهولة بين التقييمات الصحية وخدمات الصيدلية من غير ما تخرج من شِفاي.",
-  "NEED TO KNOW": "اللي محتاج تعرفه",
-  "No. ShifAI is not an emergency service. If you experience severe or urgent symptoms, seek immediate medical attention instead of relying on an online assessment.": "لأ، شِفاي مش خدمة طوارئ. لو عندك أعراض شديدة أو طارئة، اطلب رعاية طبية فورًا ومتستناش نتيجة تقييم أونلاين.",
-  "No. ShifAI provides informational, AI-assisted screening and assessment results. These results are not a medical diagnosis and should not replace advice from a qualified healthcare professional.": "لأ، شِفاي بيقدّم تقييمات وفحوصات مبدئية بمساعدة الذكاء الاصطناعي للتوعية الصحية. النتائج دي مش تشخيص طبي ومش بديل عن استشارة طبيب أو مختص مؤهل.",
-  "ONLINE PHARMACY": "الصيدلية الأونلاين",
-  "One connected experience": "خدمات صحية متكاملة",
-  "Online Pharmacy": "الصيدلية الأونلاين",
-  "Open the pharmacy": "ادخل الصيدلية",
-  "Open the pharmacy to browse products": "ادخل الصيدلية وشوف المنتجات",
-  "Our AI-powered tools process the information and provide an easy-to-understand assessment.": "أدواتنا بتحلل المعلومات بالذكاء الاصطناعي وبتقدّم لك تقييم مبدئي سهل تفهمه.",
-  "PHARMACY CATEGORIES": "أقسام الصيدلية",
-  "Participating pharmacies may offer different prices for the same product. ShifAI brings the available offers together so you can compare them before choosing.": "ممكن تلاقي نفس المنتج بسعر مختلف من صيدلية للتانية. شِفاي بيجمع لك الأسعار المتاحة عشان تقارن بينها قبل ما تختار.",
-  "Partner pharmacies": "الصيدليات المشاركة",
-  "Pharmacy": "الصيدلية",
-  "Pharmacy Home": "الصفحة الرئيسية للصيدلية",
-  "Pharmacy catalogue data": "بيانات منتجات الصيدليات",
-  "Pharmacy categories": "أقسام الصيدلية",
-  "Pharmacy hot deals": "أحدث عروض الصيدليات",
-  "Pharmacy price comparison": "مقارنة أسعار الصيدليات",
-  "Pharmacy product information is supplied through the platform's synchronization services. The displayed information reflects the latest data received from participating pharmacies and may not represent their current shelf availability.": "بيانات المنتجات بتتحدّث من خلال المزامنة مع الصيدليات المشاركة. اللي بتشوفه هو آخر بيانات وصلتنا، ومش بالضرورة يعكس التوفّر الفعلي للمنتج دلوقتي.",
-  "Price at {n} pharmacies": "الأسعار في {n} صيدلية",
-  "Prices differ between pharmacies": "الأسعار بتختلف من صيدلية للتانية",
-  "Prices reflect the latest information received from each pharmacy. Confirm current price and availability with the pharmacy.": "الأسعار المعروضة حسب آخر تحديث وصلنا من كل صيدلية. اتأكد من السعر الحالي والتوفّر قبل الشراء.",
-  "Privacy Policy": "سياسة الخصوصية",
-  "Receive accessible assessment results that help you better understand your health information.": "شوف نتائج واضحة وسهلة الفهم تساعدك تعرف أكتر عن صحتك.",
-  "Reduced prices reported by our partner pharmacies.": "شوف آخر الخصومات اللي وصلتنا من الصيدليات المشاركة.",
-  "Reduced prices reported by pharmacies": "آخر الخصومات اللي وصلتنا",
-  "Responsible AI": "ذكاء اصطناعي مسؤول",
-  "Responsible health information": "معلومات صحية بمسؤولية",
-  "Responsible healthcare": "رعاية صحية بمسؤولية",
-  "Review your results and use the information to have a more informed conversation with a healthcare professional.": "راجع نتائجك واستخدم المعلومات دي عشان تناقش حالتك مع طبيب أو مختص بوعي أكتر.",
-  "SEE THE DIFFERENCE": "شوف الفرق بنفسك",
-  "SHIFAI ECOSYSTEM": "منظومة شِفاي",
-  "START WITH SHIFAI": "ابدأ مع شِفاي",
-  "Same product.": "نفس المنتج،",
-  "Screening support, not diagnosis.": "تقييم مبدئي، مش تشخيص.",
-  "Scroll left": "المنتجات السابقة",
-  "Scroll right": "المنتجات التالية",
-  "Search healthcare products and medicines, compare prices reported by participating pharmacies, and explore available options in one convenient place.": "دوّر على الأدوية والمنتجات الصحية، وقارن الأسعار اللي وصلتنا من الصيدليات المشاركة، وشوف اختياراتك كلها في مكان واحد.",
-  "Search medicines or scan a barcode number…": "دوّر باسم الدوا أو امسح الباركود…",
-  "Secure platform": "منصة آمنة",
-  "See price": "شوف السعر",
-  "Services": "الخدمات",
-  "ShifAI brings AI-assisted health assessments and online pharmacy access together in one digital healthcare experience.": "شِفاي بيجمع لك التقييمات الصحية بمساعدة الذكاء الاصطناعي وخدمات الصيدلية الأونلاين في تجربة واحدة.",
-  "ShifAI brings AI-assisted health assessments, medical image analysis, laboratory insights, and pharmacy price comparison together in one connected healthcare experience.": "مع شِفاي، تقدر تفهم صحتك بشكل أحسن، من التقييمات بمساعدة الذكاء الاصطناعي وتحليل الأشعة ونتائج التحاليل، لحد مقارنة أسعار الصيدليات — كل ده في مكان واحد.",
-  "ShifAI brings health assessments and pharmacy access into one organized platform, making it easier to find relevant digital health services and compare prices for the products you need.": "شِفاي بيجمع التقييمات الصحية وخدمات الصيدلية في منصة واحدة، عشان توصل بسهولة للخدمة اللي محتاجها وتقارن أسعار المنتجات المناسبة ليك.",
-  "ShifAI is a digital healthcare platform that brings AI-assisted health assessment tools and online pharmacy services together in one place.": "شِفاي منصة رعاية صحية رقمية بتجمع أدوات التقييم الصحي بمساعدة الذكاء الاصطناعي وخدمات الصيدلية الأونلاين، كلها في مكان واحد.",
-  "ShifAI is designed to make health information and digital healthcare services easier to access. AI-generated screening outputs can support awareness, but they should never be used alone to make decisions about diagnosis or treatment.": "شِفاي معمول عشان يسهّل عليك الوصول للمعلومات والخدمات الصحية. نتائج الفحص بالذكاء الاصطناعي ممكن تساعدك تفهم حالتك بشكل مبدئي، لكن متعتمدش عليها لوحدها في قرارات التشخيص أو العلاج.",
-  "ShifAI is not an emergency service and does not replace professional medical advice, diagnosis, or treatment. Do not delay seeking medical attention because of an AI result. For severe or urgent symptoms, seek immediate medical care.": "شِفاي مش خدمة طوارئ، ومش بديل عن الاستشارة الطبية أو التشخيص أو العلاج. متأجلش طلب المساعدة الطبية بسبب نتيجة الذكاء الاصطناعي. لو عندك أعراض شديدة أو طارئة، اطلب رعاية طبية فورًا.",
-  "ShifAI's digital health tools are intended to provide informational and AI-assisted assessments and are not a substitute for professional medical advice, diagnosis, or treatment.": "أدوات شِفاي الصحية هدفها التوعية وتقديم تقييمات مبدئية بمساعدة الذكاء الاصطناعي، ومش بديل عن الاستشارة الطبية أو التشخيص أو العلاج.",
-  "Sign in to access your account.": "سجّل دخولك عشان توصل لحسابك.",
-  "Skin Analysis Checker": "تقييم صحة البشرة والجلد",
-  "Start Assessment": "ابدأ التقييم",
-  "Start with a category and explore products available through our participating pharmacies.": "اختار القسم اللي يناسبك وشوف المنتجات المتاحة عند الصيدليات المشاركة.",
-  "Symptom Checker": "تقييم الأعراض",
-  "TRUST AND TRANSPARENCY": "الثقة والشفافية",
-  "Take the next step toward understanding your health.": "خد أول خطوة عشان تفهم صحتك أكتر.",
-  "Technology to inform. Professionals to guide care.": "التكنولوجيا تساعدك تفهم، والمتخصصين يرشدّوك للرعاية المناسبة.",
-  "Tell us about your health": "احكيلنا عن صحتك",
-  "Understand": "افهم النتيجة",
-  "Understand the role and limitations of AI-assisted screening tools.": "اعرف إزاي أدوات الذكاء الاصطناعي ممكن تساعدك، وإيه حدودها.",
-  "Understand your next step": "اعرف خطوتك الجاية",
-  "Upload an X-ray and use AI-powered image analysis to screen for possible fractures.": "ارفع صورة الأشعة، واستخدم الذكاء الاصطناعي للفحص المبدئي للكسور المحتملة.",
-  "View Offers": "شوف العروض",
-  "View all assessments": "شوف كل التقييمات",
-  "View all offers": "شوف كل العروض",
-  "View deals": "شوف العروض",
-  "Visit Pharmacy": "ادخل الصيدلية",
-  "What are you looking for?": "بتدور على إيه؟",
-  "What health assessments are available?": "إيه التقييمات الصحية المتاحة؟",
-  "What is ShifAI?": "يعني إيه شِفاي؟",
-  "X-ray Analysis": "تحليل الأشعة",
-  "Yes. The online pharmacy lets you browse available products and compare prices reported by participating pharmacies. Product availability and prices may change, so confirm details with the pharmacy before purchasing.": "أيوه، تقدر تشوف المنتجات وتقارن الأسعار اللي وصلتنا من الصيدليات المشاركة. السعر والتوفّر ممكن يتغيروا، فالأفضل تتأكد من الصيدلية قبل الشراء.",
-  "You can explore symptom checking, X-ray analysis, and laboratory assessments. Additional specialized health assessment tools may also be available through the platform.": "تقدر تستكشف تقييم الأعراض وتحليل الأشعة وتقييم نتائج التحاليل. وممكن كمان تلاقي تقييمات صحية متخصصة تانية على المنصة.",
-  "Your healthcare journey,": "رحلتك مع صحتك،",
-  "now connected to your pharmacy.": "دلوقتي مرتبطة بصيدليتك.",
-  "partner pharmacies": "صيدلية مشاركة",
-  "product categories": "قسم منتجات",
-  "understands you.": "بتفهمك.",
-  "{n} pharmacies connected": "عدد الصيدليات المتصلة: {n}",
-  "{n} products on offer": "فيه {n} منتج عليه عرض",
-  "Recently checked": "منتجات شوفتها مؤخرًا",
-  "Products you have viewed recently.": "ارجع بسهولة للمنتجات اللي فتحتها قبل كده.",
-  "Categories are not available right now.": "أقسام الصيدلية مش متاحة دلوقتي.",
-  "Account": "حسابي",
-  "Your ShifAI account": "حسابك في شِفاي",
-  "Sign in or manage your account.": "سجّل دخولك أو تابع حسابك.",
-  "Checkups": "التقييمات",
-  "pharmacy": "صيدلية",
-  "pharmacies": "صيدلية"
-}
 
-
-// Egyptian Arabic is scoped to this page; other pages retain their own translations.
-function useHomeLanguage() {
-  const context = useLanguage()
-  const t: typeof context.t = (key, params) => {
-    const localized = context.language === "ar" ? HOME_AR_EG[key] : undefined
-    if (typeof localized !== "string") return context.t(key, params)
-
-    return localized.replace(/\{(\w+)\}/g, (match, name: string) => {
-      const values = params as Record<string, unknown> | undefined
-      const value = values?.[name]
-      return value == null ? match : String(value)
-    })
-  }
-  return { ...context, t }
-}
 
 /* =========================================================
    STATIC CONTENT
@@ -373,7 +182,7 @@ const NAV_LINKS = [
 ]
 
 function HomeHeader() {
-  const { t } = useHomeLanguage()
+  const { t } = useLanguage()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const header = useRef<HTMLElement>(null)
@@ -506,7 +315,7 @@ function HomeHeader() {
 ========================================================= */
 
 export default function Home() {
-  const { language, t } = useHomeLanguage()
+  const { language, t } = useLanguage()
 
   const assessmentServices = assessmentServicesEn.map((item) => ({
     ...item,
@@ -1780,7 +1589,7 @@ function HomeProductRow({
   products: MarketProduct[]
   loading: boolean
 }) {
-  const { language, t } = useHomeLanguage()
+  const { language, t } = useLanguage()
   const track = useRef<HTMLDivElement>(null)
 
   const scroll = (direction: number) =>
@@ -1847,7 +1656,7 @@ function HomeProductRow({
 }
 
 function HomeProductCard({ product }: { product: MarketProduct }) {
-  const { t } = useHomeLanguage()
+  const { t } = useLanguage()
   const price = product.bestOffer?.price ?? product.minPrice
 
   return (
@@ -1908,7 +1717,7 @@ function HomeProductCard({ product }: { product: MarketProduct }) {
 ========================================================= */
 
 function PriceShowcase({ product }: { product: MarketProduct }) {
-  const { t } = useHomeLanguage()
+  const { t } = useLanguage()
   const [ref, seen] = useInView<HTMLDivElement>("0px")
 
   const offers = useMemo(

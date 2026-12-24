@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { Activity, BarChart3, CircleDollarSign, PackageCheck, TrendingUp } from "lucide-react"
 import { ApiError, apiJson } from "@/lib/auth-client"
+import { useLanguage } from "@/lib/i18n"
 
 type Order = {
   status: string
@@ -15,6 +16,7 @@ type Order = {
 type OrderPage = { orders: Order[]; total: number }
 
 export function OwnerAnalytics({ preview, pharmacyId }: { preview: boolean; pharmacyId: string }) {
+  const { t } = useLanguage()
   const [orders, setOrders] = useState<Order[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(!preview)
@@ -37,8 +39,8 @@ export function OwnerAnalytics({ preview, pharmacyId }: { preview: boolean; phar
       .catch(error => {
         if (!active) return
         setError(error instanceof ApiError && error.status === 403
-          ? "لا يملك حسابك صلاحية الوصول إلى تحليلات طلبات الصيدلية."
-          : "تحليلات الطلبات غير متاحة مؤقتًا.")
+          ? t("لا يملك حسابك صلاحية الوصول إلى تحليلات طلبات الصيدلية.")
+          : t("تحليلات الطلبات غير متاحة مؤقتًا."))
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -115,21 +117,21 @@ export function OwnerAnalytics({ preview, pharmacyId }: { preview: boolean; phar
   const ready = !preview && !loading && !error
 
   const cards = [
-    { label: "طلبات الصيدلية", value: ready ? String(total) : "—", note: "إجمالي الطلبات المسندة إلى هذه الصيدلية", icon: PackageCheck },
-    { label: "أحدث سجلات الطلبات", value: ready ? String(orders.length) : "—", note: "حتى 100 سجل من أحدث الطلبات", icon: BarChart3 },
-    { label: "المدفوعات المسجلة", value: ready ? `EGP ${ (paidTotal / 100).toFixed(2) } ` : "—", note: "المدفوعات المحصلة ضمن أحدث السجلات", icon: CircleDollarSign },
-    { label: "الأرباح", value: "—", note: "تتطلب التحقق من تكاليف المنتجات", icon: TrendingUp },
+    { label: t("طلبات الصيدلية"), value: ready ? String(total) : "—", note: t("إجمالي الطلبات المسندة إلى هذه الصيدلية"), icon: PackageCheck },
+    { label: t("أحدث سجلات الطلبات"), value: ready ? String(orders.length) : "—", note: t("حتى 100 سجل من أحدث الطلبات"), icon: BarChart3 },
+    { label: t("المدفوعات المسجلة"), value: ready ? `EGP ${ (paidTotal / 100).toFixed(2) } ` : "—", note: t("المدفوعات المحصلة ضمن أحدث السجلات"), icon: CircleDollarSign },
+    { label: t("الأرباح"), value: "—", note: t("تتطلب التحقق من تكاليف المنتجات"), icon: TrendingUp },
   ]
 
-  return <section className="mt-7 space-y-6" aria-label="تحليلات الصيدلية">
+  return <section className="mt-7 space-y-6" aria-label={t("تحليلات الصيدلية")}>
     <div>
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">نظرة عامة على صيدليتك</p>
-      <h2 className="mt-2 text-2xl font-bold tracking-tight">الأداء والتحليلات</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-500">عرض واضح لطلبات MediCheck والمدفوعات المسجلة.</p>
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{t("نظرة عامة على صيدليتك")}</p>
+      <h2 className="mt-2 text-2xl font-bold tracking-tight">{t("الأداء والتحليلات")}</h2>
+      <p className="mt-2 text-sm leading-6 text-slate-500">{t("عرض واضح لطلبات MediCheck والمدفوعات المسجلة.")}</p>
     </div>
 
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-    {loading && <p role="status" className="text-sm text-slate-500">جارٍ تحميل تحليلات الطلبات...</p>}
+    {loading && <p role="status" className="text-sm text-slate-500">{t("جارٍ تحميل تحليلات الطلبات...")}</p>}
 
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map(({ label, value, note, icon: Icon }) => (
@@ -150,10 +152,10 @@ export function OwnerAnalytics({ preview, pharmacyId }: { preview: boolean; phar
       <article className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold">نشاط الطلبات</h3>
-            <p className="mt-1 text-sm text-slate-500">عدد الطلبات اليومية · توقيت القاهرة · أحدث 100 سجل</p>
+            <h3 className="text-lg font-bold">{t("نشاط الطلبات")}</h3>
+            <p className="mt-1 text-sm text-slate-500">{t("عدد الطلبات اليومية · توقيت القاهرة · أحدث 100 سجل")}</p>
           </div>
-          <div className="flex rounded-xl bg-slate-100 p-1" aria-label="الفترة الزمنية للرسم البياني">
+          <div className="flex rounded-xl bg-slate-100 p-1" aria-label={t("الفترة الزمنية للرسم البياني")}>
             {([7, 30] as const).map(n => (
               <button
                 key={n}
@@ -162,7 +164,7 @@ export function OwnerAnalytics({ preview, pharmacyId }: { preview: boolean; phar
                 onClick={() => setDays(n)}
                 className={`rounded - lg px - 3 py - 1.5 text - xs font - semibold ${ days === n ? "bg-white text-secondary shadow-sm" : "text-slate-500" } `}
               >
-                {n} أيام
+                {n} {t("أيام")}
               </button>
             ))}
           </div>
@@ -173,15 +175,15 @@ export function OwnerAnalytics({ preview, pharmacyId }: { preview: boolean; phar
               <Activity className="mb-3 text-emerald-600" size={28} />
               <p className="font-semibold text-slate-700">
                 {loading
-                  ? "جارٍ تحميل النشاط..."
+                  ? t("جارٍ تحميل النشاط...")
                   : error
-                    ? "النشاط غير متاح مؤقتًا"
+                    ? t("النشاط غير متاح مؤقتًا")
                     : preview
-                      ? "سجّل الدخول باستخدام حساب صيدلية معتمد لعرض البيانات الفعلية."
-                      : "لا توجد طلبات على MediCheck حتى الآن"}
+                      ? t("سجّل الدخول باستخدام حساب صيدلية معتمد لعرض البيانات الفعلية.")
+                      : t("لا توجد طلبات على MediCheck حتى الآن")}
               </p>
             </div>
-          : <div className="mt-6 h-64 w-full" role="img" aria-label={`نشاط الطلبات اليومي خلال ${ days } يومًا`}>
+          : <div className="mt-6 h-64 w-full" role="img" aria-label={t("نشاط الطلبات اليومي خلال {days} يومًا", { days })}>
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={points} margin={{ top: 8, right: 10, left: -22, bottom: 0 }}>
                   <defs>
@@ -194,19 +196,19 @@ export function OwnerAnalytics({ preview, pharmacyId }: { preview: boolean; phar
                   <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#64748b" }} minTickGap={25} />
                   <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#64748b" }} />
                   <Tooltip />
-                  <Area type="monotone" dataKey="orders" name="الطلبات" stroke="#008b4a" strokeWidth={3} fill="url(#orderFill)" />
+                  <Area type="monotone" dataKey="orders" name={t("الطلبات")} stroke="#008b4a" strokeWidth={3} fill="url(#orderFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>}
 
         <p className="mt-4 text-xs leading-5 text-slate-500">
-          {Math.max(total - orders.length, 0)} طلبًا أقدم غير مشمولة في هذا الرسم البياني.
+          {t("{count} طلبًا أقدم غير مشمولة في هذا الرسم البياني.", { count: Math.max(total - orders.length, 0) })}
         </p>
       </article>
 
       <article className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-        <h3 className="text-lg font-bold">حالات الطلبات</h3>
-        <p className="mt-1 text-sm text-slate-500">توزيع أحدث السجلات المتاحة حسب الحالة.</p>
+        <h3 className="text-lg font-bold">{t("حالات الطلبات")}</h3>
+        <p className="mt-1 text-sm text-slate-500">{t("توزيع أحدث السجلات المتاحة حسب الحالة.")}</p>
 
         {ready && statuses.length > 0
           ? <ul className="mt-7 space-y-5">
@@ -214,15 +216,15 @@ export function OwnerAnalytics({ preview, pharmacyId }: { preview: boolean; phar
                 <li key={status}>
                   <div className="flex justify-between gap-3 text-sm">
                     <span className="capitalize text-slate-600">
-                      {status === "pending" ? "قيد الانتظار"
-                        : status === "confirmed" ? "تم التأكيد"
-                        : status === "processing" ? "قيد التجهيز"
-                        : status === "ready" ? "جاهز"
-                        : status === "shipped" ? "تم الشحن"
-                        : status === "delivered" ? "تم التسليم"
-                        : status === "cancelled" ? "ملغي"
-                        : status === "rejected" ? "مرفوض"
-                        : status === "completed" ? "مكتمل"
+                      {status === "pending" ? t("قيد الانتظار")
+                        : status === "confirmed" ? t("تم التأكيد")
+                        : status === "processing" ? t("قيد التجهيز")
+                        : status === "ready" ? t("جاهز")
+                        : status === "shipped" ? t("تم الشحن")
+                        : status === "delivered" ? t("تم التسليم")
+                        : status === "cancelled" ? t("ملغي")
+                        : status === "rejected" ? t("مرفوض")
+                        : status === "completed" ? t("مكتمل")
                         : status}
                     </span>
                     <span className="font-bold">{count}</span>
@@ -234,7 +236,7 @@ export function OwnerAnalytics({ preview, pharmacyId }: { preview: boolean; phar
               ))}
             </ul>
           : <p className="mt-8 text-sm leading-6 text-slate-500">
-              {loading ? "جارٍ التحميل..." : "لا يوجد توزيع لحالات الطلبات حتى الآن."}
+              {loading ? t("جارٍ التحميل...") : t("لا يوجد توزيع لحالات الطلبات حتى الآن.")}
             </p>}
       </article>
     </div>

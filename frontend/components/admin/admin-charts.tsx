@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useLanguage } from "@/lib/i18n"
 
 const userActivityData = [
   { name: "Jan", logins: 120, signups: 40 },
@@ -53,23 +54,24 @@ const symptomChecksData = [
 ]
 
 export default function AdminCharts() {
+  const { t } = useLanguage()
   return (
     <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>User Activity</CardTitle>
-              <CardDescription>User logins and sign-ups over time</CardDescription>
+              <CardTitle>{t("User Activity")}</CardTitle>
+              <CardDescription>{t("User logins and sign-ups over time")}</CardDescription>
             </div>
             <Select defaultValue="7d">
               <SelectTrigger className="w-[120px]">
-                <SelectValue placeholder="Select Period" />
+                <SelectValue placeholder={t("Select Period")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1d">Last 24 hours</SelectItem>
-                <SelectItem value="7d">Last 7 days</SelectItem>
-                <SelectItem value="30d">Last 30 days</SelectItem>
+                <SelectItem value="1d">{t("Last 24 hours")}</SelectItem>
+                <SelectItem value="7d">{t("Last 7 days")}</SelectItem>
+                <SelectItem value="30d">{t("Last 30 days")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -77,8 +79,8 @@ export default function AdminCharts() {
         <CardContent>
           <ChartContainer
             config={{
-              logins: { label: "Logins", color: "hsl(var(--chart-1))" },
-              signups: { label: "Sign-ups", color: "hsl(var(--chart-2))" },
+              logins: { label: t("Logins"), color: "hsl(var(--chart-1))" },
+              signups: { label: t("Sign-ups"), color: "hsl(var(--chart-2))" },
             }}
             className="h-[300px]"
           >
@@ -89,8 +91,8 @@ export default function AdminCharts() {
                 <YAxis />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Legend />
-                <Line type="monotone" dataKey="logins" stroke="var(--color-logins)" name="Logins" strokeWidth={2} />
-                <Line type="monotone" dataKey="signups" stroke="var(--color-signups)" name="Sign-ups" strokeWidth={2} />
+                <Line type="monotone" dataKey="logins" stroke="var(--color-logins)" name={t("Logins")} strokeWidth={2} />
+                <Line type="monotone" dataKey="signups" stroke="var(--color-signups)" name={t("Sign-ups")} strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           </ChartContainer>
@@ -101,17 +103,17 @@ export default function AdminCharts() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Symptom Checks</CardTitle>
-              <CardDescription>Number of symptom checks per day</CardDescription>
+              <CardTitle>{t("Symptom Checks")}</CardTitle>
+              <CardDescription>{t("Number of symptom checks per day")}</CardDescription>
             </div>
             <Select defaultValue="7d">
               <SelectTrigger className="w-[120px]">
-                <SelectValue placeholder="Select Period" />
+                <SelectValue placeholder={t("Select Period")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1d">Last 24 hours</SelectItem>
-                <SelectItem value="7d">Last 7 days</SelectItem>
-                <SelectItem value="30d">Last 30 days</SelectItem>
+                <SelectItem value="1d">{t("Last 24 hours")}</SelectItem>
+                <SelectItem value="7d">{t("Last 7 days")}</SelectItem>
+                <SelectItem value="30d">{t("Last 30 days")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -119,7 +121,7 @@ export default function AdminCharts() {
         <CardContent>
           <ChartContainer
             config={{
-              checks: { label: "Symptom Checks", color: "hsl(var(--chart-3))" },
+              checks: { label: t("Symptom Checks"), color: "hsl(var(--chart-3))" },
             }}
             className="h-[300px]"
           >

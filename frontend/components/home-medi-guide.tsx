@@ -13,29 +13,29 @@ import { useLanguage } from "@/lib/i18n"
 const choices = [
   {
     id: "assessment",
-    tour: ["Start with Symptom Checker, or choose Heart Assessment, X-ray Analysis, Kidney Assessment, Skin Checker, or Diabetes Risk Assessment.", "ابدأ بفاحص الأعراض أو اختر تقييم القلب، تحليل الأشعة، تقييم الكلى، فحص الجلد، أو تقييم السكري."],
+    tour: "Start with Symptom Checker, or choose Heart Assessment, X-ray Analysis, Kidney Assessment, Skin Checker, or Diabetes Risk Assessment.",
     href: "/health-assessments",
     icon: ClipboardList,
-    label: ["Explore health assessments", "استكشف التقييمات الصحية"],
-    message: ["Let’s find the right assessment for you.", "لنجد التقييم المناسب لك."],
+    label: "Explore health assessments",
+    message: "Let’s find the right assessment for you.",
     pose: "thinking",
   },
   {
     id: "pharmacy",
-    tour: ["Browse medicines and compare prices from pharmacies.", "\u062a\u0635\u0641\u062d \u0627\u0644\u0623\u062f\u0648\u064a\u0629 \u0648\u0642\u0627\u0631\u0646 \u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0628\u064a\u0646 \u0627\u0644\u0635\u064a\u062f\u0644\u064a\u0627\u062a."],
+    tour: "Browse medicines and compare prices from pharmacies.",
     href: "/pharmacy",
     icon: ShoppingBag,
-    label: ["Shop the pharmacy", "تسوق من الصيدلية"],
-    message: ["Let’s head to the pharmacy.", "لنذهب إلى الصيدلية."],
+    label: "Shop the pharmacy",
+    message: "Let’s head to the pharmacy.",
     pose: "idle",
   },
   {
     id: "dashboard",
-    tour: ["Sign in to see your saved assessments and health history.", "\u0633\u062c\u0651\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0644\u0639\u0631\u0636 \u062a\u0642\u064a\u064a\u0645\u0627\u062a\u0643 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629 \u0648\u0633\u062c\u0644\u0643 \u0627\u0644\u0635\u062d\u064a."],
+    tour: "Sign in to see your saved assessments and health history.",
     href: "/dashboard",
     icon: LayoutDashboard,
-    label: ["Open my dashboard", "افتح لوحة المتابعة"],
-    message: ["Your dashboard is this way.", "لوحة المتابعة من هنا."],
+    label: "Open my dashboard",
+    message: "Your dashboard is this way.",
     pose: "thinking",
   },
 ] as const
@@ -43,7 +43,7 @@ const choices = [
 type Choice = (typeof choices)[number]["id"]
 
 export function HomeMediGuide() {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const prefersReducedMotion = useReducedMotion()
   const [wave, setWave] = useState(1)
   const [waving, setWaving] = useState(true)
@@ -52,7 +52,7 @@ export function HomeMediGuide() {
   const [signedIn, setSignedIn] = useState(false)
   const [tourStep, setTourStep] = useState<number | null>(null)
   const tourButton = useRef<HTMLButtonElement>(null)
-  const locale = language === "ar" ? 1 : 0
+  const isArabic = language === "ar"
   const activeStop = tourStep === null ? null : choices[tourStep]
   const selected = activeStop ?? choices.find((choice) => choice.id === (focused ?? hovered))
 
@@ -77,7 +77,7 @@ export function HomeMediGuide() {
 
   const pose: MediPose = waving ? "welcome" : selected?.pose ?? "idle"
   const artwork = selected?.id === "assessment"
-    ? locale ? "/images/medi/medi-lab-reports-ar.png" : "/images/medi/medi-lab-reports.png"
+    ? isArabic ? "/images/medi/medi-lab-reports-ar.png" : "/images/medi/medi-lab-reports.png"
     : selected?.id === "pharmacy" ? "/images/medi/medi-with-cart.png" : null
 
   function sayHello() {
@@ -90,29 +90,28 @@ export function HomeMediGuide() {
       <div className="relative grid min-h-40 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:min-h-48 sm:gap-4">
         <div className="space-y-3">
           <h2 id="medi-home-heading" className="text-xl font-bold leading-tight text-white sm:text-3xl">
-            {locale ? "ماذا تريد أن تفعل اليوم؟" : "What would you like to do today?"}
+            {t("What would you like to do today?")}
           </h2>
           <p aria-live="polite" className="min-h-12 text-sm leading-relaxed text-gray-200">
             {tourStep !== null && activeStop && (
               <span className="mb-1 block text-xs font-semibold text-emerald-200">
-                {locale ? `الخطوة ${tourStep + 1} من ${choices.length}` : `Step ${tourStep + 1} of ${choices.length}`}
+                {t("Step {current} of {total}", { current: tourStep + 1, total: choices.length })}
               </span>
             )}
-            {activeStop?.tour[locale] ?? selected?.message[locale] ??
-              (locale ? "مرحبًا، أنا ميدي. اختر من أين نبدأ." : "Hi, I’m Medi. Pick where you’d like to start.")}
+            {activeStop ? t(activeStop.tour) : selected ? t(selected.message) : t("Hi, I’m Medi. Pick where you’d like to start.")}
           </p>
         </div>
         <motion.div
           className="relative grid aspect-square w-28 place-items-center sm:w-40"
           initial={false}
-          animate={{ x: prefersReducedMotion || !selected ? 0 : locale ? 5 : -5 }}
+          animate={{ x: prefersReducedMotion || !selected ? 0 : isArabic ? 5 : -5 }}
           transition={{ duration: prefersReducedMotion ? 0 : 0.22 }}
         >
           <button
             type="button"
             onClick={sayHello}
-            aria-label={locale ? "ألقِ التحية على ميدي" : "Say hello to Medi"}
-            title={locale ? "ألقِ التحية على ميدي" : "Say hello to Medi"}
+            aria-label={t("Say hello to Medi")}
+            title={t("Say hello to Medi")}
             className="relative grid size-full place-items-center rounded-3xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
           >
             {artwork && !waving ? (
@@ -134,7 +133,7 @@ export function HomeMediGuide() {
               aria-hidden="true"
               className="pointer-events-none absolute -top-2 end-0 rounded-full rounded-es-sm bg-white px-2.5 py-1 text-xs font-semibold text-secondary shadow-sm sm:-top-3"
             >
-              {locale ? "السجلات؟" : "history?"}
+              {t("History?")}
             </span>
           )}
         </motion.div>
@@ -157,7 +156,7 @@ export function HomeMediGuide() {
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/20">
               <Icon className="size-4" aria-hidden="true" />
             </span>
-            <span className="flex-1">{label[locale]}</span>
+            <span className="flex-1">{t(label)}</span>
             <ArrowRight className="size-4 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 rtl:rotate-180 rtl:motion-safe:group-hover:-translate-x-0.5" aria-hidden="true" />
           </Link>
         ))}
@@ -171,7 +170,7 @@ export function HomeMediGuide() {
             onClick={() => setTourStep(tourStep - 1)}
             className="min-h-10 rounded-lg px-3 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40"
           >
-            {locale ? "السابق" : "Back"}
+            {t("Back")}
           </button>
         )}
         <button
@@ -181,10 +180,10 @@ export function HomeMediGuide() {
           className="min-h-10 rounded-lg border border-emerald-300/50 px-3 text-sm font-semibold text-emerald-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         >
           {tourStep === null
-            ? (locale ? "خذني في جولة" : "Show me around")
+            ? t("Show me around")
             : tourStep === choices.length - 1
-              ? (locale ? "تم" : "Done")
-              : (locale ? "التالي" : "Next")}
+              ? t("Done")
+              : t("Next")}
         </button>
         {tourStep !== null && (
           <button
@@ -192,7 +191,7 @@ export function HomeMediGuide() {
             onClick={skipTour}
             className="min-h-10 rounded-lg px-3 text-sm text-gray-200 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
-            {locale ? "تخطي الجولة" : "Skip tour"}
+            {t("Skip tour")}
           </button>
         )}
       </div>

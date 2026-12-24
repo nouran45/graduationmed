@@ -26,55 +26,56 @@ import {
   XRayPredictor,
   type XRayPredictionResult,
 } from "@/components/x-ray-predictor"
+import { useLanguage } from "@/lib/i18n"
 
 const inputClass =
   "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-secondary shadow-sm outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-4 focus:ring-primary/10"
 
 const STEPS = [
-  "رفع صورة الأشعة",
-  "المعلومات الطبية",
+  "Upload X-ray",
+  "Clinical information",
 ]
 
 const IMAGE_TIPS = [
-  "استخدم صورة واضحة وبجودة عالية علشان تفاصيل العظام تكون ظاهرة.",
-  "اتأكد إن المنطقة المصابة ظاهرة بالكامل في الصورة.",
-  "يفضّل رفع ملف الأشعة الأصلي بدل تصويره من شاشة الموبايل أو الكمبيوتر.",
-  "تجنب الصور المشوشة أو المقطوعة أو اللي فيها انعكاسات قوية.",
-  "راجع الصورة قبل رفعها واتأكد إنها تخص منطقة الإصابة المطلوبة.",
+  "Use a clear, high-resolution image of the affected area",
+  "Make sure the whole region of interest is visible",
+  "Use the original X-ray file when possible",
+  "Avoid blurry, cropped, or strongly reflected images",
+  "Review the image and confirm it is for the requested injury area",
 ]
 
 const INJURY_LOCATIONS = [
-  { value: "wrist", label: "الرسغ" },
-  { value: "hand", label: "اليد" },
-  { value: "arm", label: "الذراع" },
-  { value: "elbow", label: "الكوع" },
-  { value: "shoulder", label: "الكتف" },
-  { value: "rib", label: "الأضلاع" },
-  { value: "hip", label: "الحوض" },
-  { value: "leg", label: "الساق" },
-  { value: "ankle", label: "الكاحل" },
-  { value: "foot", label: "القدم" },
-  { value: "other", label: "مكان تاني" },
+  { value: "wrist", label: "Wrist" },
+  { value: "hand", label: "Hand" },
+  { value: "arm", label: "Arm" },
+  { value: "elbow", label: "Elbow" },
+  { value: "shoulder", label: "Shoulder" },
+  { value: "rib", label: "Ribs" },
+  { value: "hip", label: "Hip" },
+  { value: "leg", label: "Leg" },
+  { value: "ankle", label: "Ankle" },
+  { value: "foot", label: "Foot" },
+  { value: "other", label: "Other location" },
 ]
 
 const PAIN_LEVELS = [
-  { value: "mild", label: "خفيف" },
-  { value: "moderate", label: "متوسط" },
-  { value: "severe", label: "شديد" },
+  { value: "mild", label: "Mild" },
+  { value: "moderate", label: "Moderate" },
+  { value: "severe", label: "Severe" },
 ]
 
 const SWELLING_OPTIONS = [
-  { value: "yes", label: "أيوه" },
-  { value: "no", label: "لأ" },
-  { value: "unknown", label: "مش متأكد" },
+  { value: "yes", label: "Yes (X-ray)" },
+  { value: "no", label: "No (X-ray)" },
+  { value: "unknown", label: "Not sure (X-ray)" },
 ]
 
 const INJURY_CAUSES = [
-  { value: "fall", label: "وقعة أو سقوط" },
-  { value: "sports", label: "إصابة أثناء الرياضة" },
-  { value: "accident", label: "حادث" },
-  { value: "direct_impact", label: "خبطة مباشرة" },
-  { value: "unknown", label: "سبب غير معروف" },
+  { value: "fall", label: "Fall" },
+  { value: "sports", label: "Sports injury" },
+  { value: "accident", label: "Accident" },
+  { value: "direct_impact", label: "Direct impact" },
+  { value: "unknown", label: "Unknown cause" },
 ]
 
 interface InjuryInformation {
@@ -124,13 +125,14 @@ function SelectField({
   value: string
   onChange: (value: string) => void
 }) {
+  const { t } = useLanguage()
   return (
     <div className="space-y-2">
       <label
         htmlFor={id}
         className="block text-sm font-semibold text-secondary"
       >
-        {label}
+        {t(label)}
       </label>
 
       <select
@@ -139,10 +141,10 @@ function SelectField({
         onChange={(event) => onChange(event.target.value)}
         className={inputClass}
       >
-        <option value="">{placeholder}</option>
+        <option value="">{t(placeholder)}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {t(option.label)}
           </option>
         ))}
       </select>
@@ -151,6 +153,7 @@ function SelectField({
 }
 
 export default function XRayPrediction() {
+  const { t } = useLanguage()
   const router = useRouter()
 
   const [step, setStep] = useState(1)
@@ -186,7 +189,7 @@ export default function XRayPrediction() {
     if (step === 1) {
       if (!image || !prediction) {
         setFormError(
-          "ارفع صورة الأشعة وانتظر اكتمال التحليل قبل ما تنتقل للخطوة التالية."
+          t("Upload an X-ray image and wait for analysis to complete before continuing.")
         )
         return
       }
@@ -197,7 +200,7 @@ export default function XRayPrediction() {
 
     if (!injuryInfo.location || !injuryInfo.painLevel) {
       setFormError(
-        "من فضلك حدد مكان الإصابة وشدة الألم علشان تكمل."
+        t("Please select the injury location and pain level to continue.")
       )
       return
     }
@@ -216,7 +219,7 @@ export default function XRayPrediction() {
       router.push("/x-ray/results")
     } catch {
       setFormError(
-        "حصلت مشكلة أثناء حفظ البيانات. حاول تاني."
+        t("We could not save your data. Please try again.")
       )
     }
   }
@@ -243,21 +246,21 @@ export default function XRayPrediction() {
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-muted/40">
+    <div className="min-h-screen bg-muted/40">
       <SiteHeader activeHref="/x-ray" />
 
       <PageHero
         crumbs={[
-          { label: "الرئيسية", href: "/" },
-          { label: "تحليل الأشعة" },
+          { label: "Home", href: "/" },
+          { label: "X-ray Analysis" },
         ]}
-        badge="فحص مبدئي بمساعدة الذكاء الاصطناعي"
-        title="تقييم صور الأشعة"
-        description="ارفع صورة الأشعة للحصول على تقييم مبدئي لاحتمالية وجود كسر. بعد التحليل، أضف تفاصيل الإصابة والأعراض علشان تراجع نتيجة التقييم بشكل أوضح."
+        badge="AI-assisted fracture screening"
+        title="X-ray Fracture Detection"
+        description="Upload an X-ray image for an initial fracture assessment. After analysis, add injury details and symptoms to review the result more clearly."
         highlights={[
-          "رفع صورة الأشعة",
-          "تحليل مبدئي للصورة",
-          "مراجعة النتيجة",
+          "Upload X-ray",
+          "Initial image analysis",
+          "Review result",
         ]}
       />
 
@@ -270,17 +273,17 @@ export default function XRayPrediction() {
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold text-secondary">
-                      الخطوة {step} من 2
+                      {t("Step {current} of {total}", { current: step, total: 2 })}
                     </p>
                     <p className="mt-1 text-xs text-gray-500">
                       {step === 1
-                        ? "ابدأ برفع صورة الأشعة"
-                        : "أضف تفاصيل الإصابة"}
+                        ? t("Start by uploading an X-ray image")
+                        : t("Add injury details")}
                     </p>
                   </div>
 
                   <span className="text-sm font-semibold text-primary">
-                    {progress}% مكتمل
+                    {progress}% {t("Complete")}
                   </span>
                 </div>
 
@@ -327,7 +330,7 @@ export default function XRayPrediction() {
                               : "text-gray-500"
                             }`}
                         >
-                          {label}
+                          {t(label)}
                         </span>
                       </li>
                     )
@@ -351,14 +354,14 @@ export default function XRayPrediction() {
                   <div className="min-w-0">
                     <h2 className="text-lg font-bold text-secondary">
                       {step === 1
-                        ? "ارفع صورة الأشعة"
-                        : "خلينا نعرف تفاصيل الإصابة"}
+                        ? t("Upload X-ray")
+                        : t("Tell us about the injury")}
                     </h2>
 
                     <p className="mt-1 text-sm leading-6 text-gray-500">
                       {step === 1
-                        ? "اختار صورة واضحة للأشعة، وبعدها ابدأ التحليل المبدئي."
-                        : "المعلومات دي بتساعد في إضافة سياق للتقييم، لكنها مش بديل عن الفحص الطبي."}
+                        ? t("Choose a clear X-ray image, then start the preliminary analysis.")
+                        : t("This information adds context to the assessment, but it does not replace a medical examination.")}
                     </p>
                   </div>
                 </div>
@@ -376,10 +379,10 @@ export default function XRayPrediction() {
                         <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-700" />
                         <div>
                           <p className="text-sm font-semibold text-green-800">
-                            اكتمل التحليل بنجاح
+                            {t("Analysis completed successfully")}
                           </p>
                           <p className="mt-1 text-xs leading-5 text-green-700">
-                            تقدر دلوقتي تنتقل للخطوة التالية وتضيف تفاصيل الإصابة.
+                            {t("You can now continue to the next step and add injury details.")}
                           </p>
                         </div>
                       </div>
@@ -393,9 +396,7 @@ export default function XRayPrediction() {
                       <div className="flex items-start gap-2">
                         <InfoIcon />
                         <p className="text-sm leading-6 text-blue-900">
-                          جاوب على الأسئلة اللي تقدر عليها. المعلومات دي
-                          بتساعد في فهم ظروف الإصابة، ومش بتُستخدم لوحدها
-                          لتأكيد وجود كسر.
+                          {t("Answer the questions you can. This information helps explain the injury circumstances and is not used alone to confirm a fracture.")}
                         </p>
                       </div>
                     </div>
@@ -403,8 +404,8 @@ export default function XRayPrediction() {
                     <div className="grid gap-5 sm:grid-cols-2">
                       <SelectField
                         id="injury-location"
-                        label="مكان الإصابة"
-                        placeholder="اختار مكان الإصابة"
+                        label="Injury location"
+                        placeholder="Select location"
                         options={INJURY_LOCATIONS}
                         value={injuryInfo.location}
                         onChange={(value) =>
@@ -414,8 +415,8 @@ export default function XRayPrediction() {
 
                       <SelectField
                         id="pain-level"
-                        label="شدة الألم"
-                        placeholder="اختار شدة الألم"
+                        label="Pain level"
+                        placeholder="Select level"
                         options={PAIN_LEVELS}
                         value={injuryInfo.painLevel}
                         onChange={(value) =>
@@ -425,8 +426,8 @@ export default function XRayPrediction() {
 
                       <SelectField
                         id="swelling"
-                        label="هل فيه تورم في المنطقة؟"
-                        placeholder="اختار الإجابة"
+                        label="Is there swelling?"
+                        placeholder="Select an answer"
                         options={SWELLING_OPTIONS}
                         value={injuryInfo.swelling}
                         onChange={(value) =>
@@ -436,8 +437,8 @@ export default function XRayPrediction() {
 
                       <SelectField
                         id="mechanism"
-                        label="إيه سبب الإصابة؟"
-                        placeholder="اختار سبب الإصابة"
+                        label="Mechanism of injury"
+                        placeholder="Select type"
                         options={INJURY_CAUSES}
                         value={injuryInfo.mechanism}
                         onChange={(value) =>
@@ -451,9 +452,9 @@ export default function XRayPrediction() {
                         htmlFor="symptoms"
                         className="block text-sm font-semibold text-secondary"
                       >
-                        أعراض أو تفاصيل إضافية
+                        {t("Additional symptoms or details")}
                         <span className="mr-1 font-normal text-gray-400">
-                          (اختياري)
+                          ({t("Optional")})
                         </span>
                       </label>
 
@@ -466,20 +467,18 @@ export default function XRayPrediction() {
                         rows={4}
                         maxLength={1000}
                         className={`${inputClass} min-h-28 resize-y`}
-                        placeholder="مثلاً: فيه كدمات، صعوبة في الحركة، أو ألم بيزيد مع الحركة..."
+                        placeholder={t("For example: bruising, difficulty moving, or pain that increases with movement...")}
                       />
 
                       <p className="text-xs text-gray-400">
-                        اكتب أي تفاصيل إضافية تحب تضيفها.
+                        {t("Add any other details you would like to include.")}
                       </p>
                     </div>
 
                     <div className="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
                       <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                       <p className="text-xs leading-6 text-gray-600">
-                        المعلومات اللي بتضيفها هنا بتساعد في توثيق تفاصيل
-                        التقييم. لو عندك ألم شديد أو أعراض مقلقة، اطلب
-                        المساعدة الطبية فورًا بدل انتظار نتيجة المنصة.
+                        {t("The information added here helps document the assessment details. If you have severe pain or concerning symptoms, seek medical help immediately instead of waiting for the platform result.")}
                       </p>
                     </div>
                   </div>
@@ -504,7 +503,7 @@ export default function XRayPrediction() {
                     className="min-w-28"
                   >
                     <ChevronRight className="ml-2 h-4 w-4" />
-                    رجوع
+                    {t("Back")}
                   </Button>
 
                   <Button
@@ -513,7 +512,7 @@ export default function XRayPrediction() {
                     disabled={step === 1 && (!image || !prediction)}
                     className="min-w-36"
                   >
-                    {step === 2 ? "عرض النتيجة" : "متابعة"}
+                    {step === 2 ? t("View result") : t("Continue")}
                     <ChevronLeft className="mr-2 h-4 w-4" />
                   </Button>
                 </div>
@@ -525,7 +524,7 @@ export default function XRayPrediction() {
           <aside className="space-y-5">
             <SideCard
               icon={<Sun className="h-5 w-5" />}
-              title="إزاي تحصل على صورة واضحة؟"
+              title={t("How to get a clear image")}
             >
               <ul className="space-y-3">
                 {IMAGE_TIPS.map((tip) => (
@@ -534,7 +533,7 @@ export default function XRayPrediction() {
                     className="flex items-start gap-2.5 text-sm leading-6 text-gray-600"
                   >
                     <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />
-                    <span>{tip}</span>
+                    <span>{t(tip)}</span>
                   </li>
                 ))}
               </ul>
@@ -543,11 +542,11 @@ export default function XRayPrediction() {
                 <div className="mt-5 overflow-hidden rounded-xl border bg-gray-50">
                   <img
                     src={image}
-                    alt="معاينة صورة الأشعة"
+                    alt={t("X-ray preview")}
                     className="max-h-48 w-full object-contain"
                   />
                   <p className="border-t bg-white px-3 py-2 text-center text-xs text-gray-500">
-                    صورة الأشعة المختارة
+                    {t("Selected X-ray image")}
                   </p>
                 </div>
               )}
@@ -555,29 +554,24 @@ export default function XRayPrediction() {
 
             <SideCard
               icon={<Bone className="h-5 w-5" />}
-              title="عن تقييم الأشعة"
+              title={t("About X-ray assessment")}
             >
               <div className="space-y-3 text-sm leading-7 text-gray-600">
                 <p>
-                  الأداة بتستخدم الذكاء الاصطناعي لتحليل صورة الأشعة
-                  والبحث عن مؤشرات ممكن ترتبط بوجود كسر في العظام.
+                  {t("The tool uses AI to analyze the X-ray and look for indicators that may be associated with a bone fracture.")}
                 </p>
                 <p>
-                  نتيجة التحليل بتقدم تقييمًا مبدئيًا يساعدك على فهم
-                  مخرجات الفحص، لكنها مش بديل عن قراءة طبيب الأشعة
-                  أو الفحص السريري.
+                  {t("The analysis provides a preliminary assessment to help understand the findings, but it does not replace a radiologist's reading or clinical examination.")}
                 </p>
               </div>
             </SideCard>
 
             <SideCard
               icon={<Lock className="h-5 w-5" />}
-              title="خصوصية بياناتك"
+              title={t("Your data privacy")}
             >
               <p className="text-sm leading-7 text-gray-600">
-                بنستخدم صورة الأشعة والمعلومات اللي بتدخلها علشان تنفيذ
-                التقييم المطلوب. تجنب رفع صور فيها بيانات شخصية ظاهرة
-                لو مش ضرورية للفحص.
+                {t("We use the X-ray and information you enter to perform the requested assessment. Avoid uploading images that visibly contain personal data unless it is necessary for the examination.")}
               </p>
             </SideCard>
 
@@ -590,13 +584,11 @@ export default function XRayPrediction() {
 
                 <div>
                   <h3 className="text-sm font-bold text-amber-900">
-                    إمتى لازم تطلب مساعدة طبية فورًا؟
+                    {t("When should you seek immediate medical help?")}
                   </h3>
 
                   <p className="mt-2 text-sm leading-6 text-amber-800">
-                    لو فيه ألم شديد جدًا، أو تشوه واضح في الطرف، أو جرح
-                    مفتوح، أو تنميل، أو برودة أو تغير لون الطرف، اطلب
-                    رعاية طبية عاجلة. متستناش نتيجة تحليل الذكاء الاصطناعي.
+                    {t("If there is severe pain, visible deformity, an open wound, numbness, coldness, or a change in limb color, seek urgent medical care. Do not wait for the AI analysis result.")}
                   </p>
                 </div>
               </div>
@@ -606,12 +598,7 @@ export default function XRayPrediction() {
 
         <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-gray-200 bg-white p-5 text-center">
           <p className="text-xs leading-6 text-gray-500">
-            <strong className="text-gray-700">تنويه طبي:</strong>{" "}
-            الخدمة دي بتقدم تقييمًا أوليًا لصور الأشعة بمساعدة الذكاء
-            الاصطناعي، ومش بديل عن التشخيص أو الاستشارة الطبية المتخصصة.
-            نتيجة التحليل ممكن تكون غير دقيقة، سواء بوجود كسر أو عدم
-            وجوده. لازم طبيب مختص يراجع الأشعة والأعراض ويحدد التشخيص
-            وخطة العلاج المناسبة.
+            {t("This assessment provides health insights and does not replace professional medical advice.")}
           </p>
         </div>
       </main>

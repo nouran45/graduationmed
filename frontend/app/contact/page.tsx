@@ -1,3 +1,4 @@
+"use client"
 import Link from "next/link"
 import { Mail, MapPin } from "lucide-react"
 
@@ -7,28 +8,30 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Logo } from "@/components/logo"
+import { LanguageSwitcher, useLanguage } from "@/lib/i18n"
 
 export default function ContactPage() {
+  const { t } = useLanguage()
   return (
     <div className="flex flex-col min-h-screen">
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
         <div className="bg-primary py-2">
           <div className="container flex justify-between items-center">
             <div className="flex items-center gap-2 text-white text-sm">
-              <span>مساعد MediCheck الصحي</span>
+              <span>{t("MediCheck Health Assistant")}</span>
             </div>
             <div className="flex items-center gap-4">
               <Link href="/login" className="text-white text-sm hover:underline">
-                بوابة المرضى
+                {t("Patient Portal")}
               </Link>
               <Link href="/about" className="text-white text-sm hover:underline">
-                من نحن
+                {t("About")}
               </Link>
               <Link href="/contact" className="text-white text-sm hover:underline">
-                اتصل بنا
+                {t("Contact Us")}
               </Link>
               <Link href="/register" className="text-white text-sm hover:underline">
-                إنشاء حساب
+                {t("Create Account")}
               </Link>
             </div>
           </div>
@@ -36,18 +39,19 @@ export default function ContactPage() {
         <div className="container py-4">
           <div className="flex justify-between items-center">
             <Logo />
+            <LanguageSwitcher />
             <nav className="hidden md:flex items-center gap-8">
               <Link className="text-secondary font-medium hover:text-primary transition-colors" href="/">
-                الرئيسية
+                {t("Home")}
               </Link>
               <Link className="text-secondary font-medium hover:text-primary transition-colors" href="/symptom-checker">
-                فاحص الأعراض
+                {t("Symptom Checker")}
               </Link>
               <Link className="text-secondary font-medium hover:text-primary transition-colors" href="/services">
-                الخدمات
+                {t("Services")}
               </Link>
               <Link className="text-secondary font-medium hover:text-primary transition-colors" href="/about">
-                من نحن
+                {t("About")}
               </Link>
             </nav>
             <div className="flex items-center gap-4">
@@ -57,12 +61,12 @@ export default function ContactPage() {
                   size="sm"
                   className="hidden md:flex border-primary text-primary hover:bg-primary hover:text-white"
                 >
-                  تسجيل الدخول
+                  {t("Sign In")}
                 </Button>
               </Link>
               <Link href="/symptom-checker">
                 <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
-                  ابدأ الآن
+                  {t("Get Started")}
                 </Button>
               </Link>
             </div>
@@ -74,9 +78,9 @@ export default function ContactPage() {
         <section className="bg-secondary text-white clip-diagonal">
           <div className="container py-16 md:py-24">
             <div className="max-w-3xl mx-auto text-center">
-              <h1 className="text-3xl font-bold tracking-tighter sm:text-5xl mb-6">تواصل معنا</h1>
+              <h1 className="text-3xl font-bold tracking-tighter sm:text-5xl mb-6">{t("Contact Us")}</h1>
               <p className="text-lg text-gray-200 mb-8">
-                هل لديك أي استفسارات أو ملاحظات؟ نحن هنا لمساعدتك. تواصل مع فريقنا باستخدام النموذج أدناه.
+                {t("Have questions or feedback? We are here to help. Contact our team using the form below.")}
               </p>
             </div>
           </div>
@@ -87,26 +91,26 @@ export default function ContactPage() {
             <div className="grid gap-12 lg:grid-cols-2">
               <Card className="border-0 shadow-md overflow-hidden">
                 <CardContent className="p-6">
-                  <h2 className="text-2xl font-bold text-secondary mb-6">أرسل لنا رسالة</h2>
+                  <h2 className="text-2xl font-bold text-secondary mb-6">{t("Send Us a Message")}</h2>
                   <form className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="first-name" className="text-secondary">
-                          الاسم الأول
+                          {t("First Name")}
                         </Label>
                         <Input
                           id="first-name"
-                          placeholder="أدخل اسمك الأول"
+                          placeholder={t("Enter your first name")}
                           className="border-gray-300 focus:border-primary focus:ring-primary"
                         />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="last-name" className="text-secondary">
-                          اسم العائلة
+                          {t("Last Name")}
                         </Label>
                         <Input
                           id="last-name"
-                          placeholder="أدخل اسم العائلة"
+                          placeholder={t("Enter your last name")}
                           className="border-gray-300 focus:border-primary focus:ring-primary"
                         />
                       </div>
@@ -114,7 +118,7 @@ export default function ContactPage() {
 
                     <div className="space-y-2">
                       <Label htmlFor="email" className="text-secondary">
-                        البريد الإلكتروني
+                        {t("Email")}
                       </Label>
                       <Input
                         id="email"
@@ -126,29 +130,29 @@ export default function ContactPage() {
 
                     <div className="space-y-2">
                       <Label htmlFor="subject" className="text-secondary">
-                        الموضوع
+                        {t("Subject")}
                       </Label>
                       <Input
                         id="subject"
-                        placeholder="كيف يمكننا مساعدتك؟"
+                        placeholder={t("How can we help you?")}
                         className="border-gray-300 focus:border-primary focus:ring-primary"
                       />
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="message" className="text-secondary">
-                        الرسالة
+                        {t("Message")}
                       </Label>
                       <Textarea
                         id="message"
-                        placeholder="يرجى توضيح تفاصيل استفسارك..."
+                        placeholder={t("Please provide details about your inquiry...")}
                         rows={5}
                         className="border-gray-300 focus:border-primary focus:ring-primary"
                       />
                     </div>
 
                     <Button className="w-full bg-primary text-white hover:bg-primary/90">
-                      إرسال الرسالة
+                      {t("Send Message")}
                     </Button>
                   </form>
                 </CardContent>
@@ -156,9 +160,9 @@ export default function ContactPage() {
 
               <div className="space-y-8">
                 <div>
-                  <h2 className="text-2xl font-bold text-secondary mb-6">معلومات التواصل</h2>
+                  <h2 className="text-2xl font-bold text-secondary mb-6">{t("Contact Information")}</h2>
                   <p className="text-gray-600 mb-8">
-                    فريقنا متاح من الاثنين إلى الجمعة، من الساعة 9 صباحًا حتى 5 مساءً بتوقيت الساحل الشرقي للولايات المتحدة. نسعى للرد على جميع الاستفسارات خلال 24 ساعة.
+                    {t("Our team is available Monday through Friday, 9 AM to 5 PM Eastern Time. We aim to respond to all inquiries within 24 hours.")}
                   </p>
                 </div>
 
@@ -168,7 +172,7 @@ export default function ContactPage() {
                       <Mail className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                      <h3 className="font-medium text-secondary">البريد الإلكتروني</h3>
+                      <h3 className="font-medium text-secondary">{t("Email")}</h3>
                       <p className="text-gray-600">support@medicheck.com</p>
                       <p className="text-gray-600">info@medicheck.com</p>
                     </div>
@@ -179,18 +183,18 @@ export default function ContactPage() {
                       <MapPin className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                      <h3 className="font-medium text-secondary">العنوان</h3>
-                      <p className="text-gray-600">123 شارع هيلث أفينيو</p>
-                      <p className="text-gray-600">جناح 456</p>
-                      <p className="text-gray-600">بوسطن، ماساتشوستس 02110</p>
+                      <h3 className="font-medium text-secondary">{t("Address")}</h3>
+                      <p className="text-gray-600">123 Health Avenue</p>
+                      <p className="text-gray-600">Suite 456</p>
+                      <p className="text-gray-600">Boston, Massachusetts 02110</p>
                     </div>
                   </div>
                 </div>
 
                 <div className="mt-8 rounded-lg overflow-hidden h-64 bg-muted">
-                  {/* مساحة مخصصة للخريطة */}
+                  {/* Map placeholder */}
                   <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                    <p className="text-gray-500">موقع الخريطة</p>
+                    <p className="text-gray-500">{t("Map location")}</p>
                   </div>
                 </div>
               </div>
@@ -201,38 +205,38 @@ export default function ContactPage() {
         <section className="bg-muted py-16">
           <div className="container">
             <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-secondary mb-4">الأسئلة الشائعة</h2>
+              <h2 className="text-3xl font-bold text-secondary mb-4">{t("Frequently Asked Questions")}</h2>
               <p className="text-gray-600 max-w-2xl mx-auto">
-                اعثر على إجابات للأسئلة الشائعة حول MediCheck
+                {t("Find answers to common questions about MediCheck")}
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
               {[
                 {
-                  question: "هل يُعد MediCheck بديلًا عن الاستشارة الطبية المتخصصة؟",
+                  question: "Is MediCheck a substitute for professional medical advice?",
                   answer:
-                    "لا، تم تصميم MediCheck لتقديم المعلومات والإرشادات الصحية، لكنه لا يُغني عن الاستشارة الطبية المتخصصة أو التشخيص أو العلاج. احرص دائمًا على استشارة مقدم رعاية صحية مؤهل عند وجود أي مخاوف تتعلق بصحتك.",
+                    "No. MediCheck is designed to provide health information and guidance, but it does not replace professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare provider about any health concerns.",
                 },
                 {
-                  question: "ما مدى دقة فاحص الأعراض؟",
+                  question: "How accurate is the symptom checker?",
                   answer:
-                    "يستخدم فاحص الأعراض لدينا خوارزميات متقدمة ومعرفة طبية لتحديد الحالات المحتملة المرتبطة بالأعراض التي تعاني منها. ورغم حرصنا على تحقيق أعلى مستوى من الدقة، يجب تذكر أن العديد من الحالات الصحية قد تتشابه في أعراضها، وأن التشخيص الصحيح يتطلب تقييمًا طبيًا متخصصًا.",
+                    "Our symptom checker uses advanced algorithms and medical knowledge to identify possible conditions related to your symptoms. While we strive for accuracy, many conditions can have similar symptoms, and an accurate diagnosis requires professional medical evaluation.",
                 },
                 {
-                  question: "هل يتم الحفاظ على خصوصية معلوماتي الصحية؟",
+                  question: "Is my health information kept private?",
                   answer:
-                    "نعم، نولي خصوصيتك أهمية كبيرة. يتم تشفير جميع معلوماتك الصحية وتخزينها بشكل آمن. ولا نشارك معلوماتك الصحية الشخصية مع أي جهات خارجية دون الحصول على موافقتك الصريحة.",
+                    "Yes, we take your privacy seriously. Your health information is encrypted and stored securely. We do not share your personal health information with third parties without your explicit consent.",
                 },
                 {
-                  question: "كيف يمكنني استرداد أموالي؟",
+                  question: "How can I get a refund?",
                   answer:
-                    "إذا لم تكن راضيًا عن اشتراكك المدفوع، يمكنك طلب استرداد المبلغ خلال 14 يومًا من تاريخ الشراء. يُرجى التواصل مع فريق الدعم عبر البريد الإلكتروني support@medicheck.com مع توضيح تفاصيل طلب الشراء.",
+                    "If you are not satisfied with your paid subscription, you may request a refund within 14 days of purchase. Contact support@medicheck.com with your purchase details.",
                 },
               ].map((faq, index) => (
                 <div key={index} className="bg-white p-6 rounded-lg shadow-sm">
-                  <h3 className="text-lg font-bold text-secondary mb-2">{faq.question}</h3>
-                  <p className="text-gray-600">{faq.answer}</p>
+                  <h3 className="text-lg font-bold text-secondary mb-2">{t(faq.question)}</h3>
+                  <p className="text-gray-600">{t(faq.answer)}</p>
                 </div>
               ))}
             </div>
@@ -246,7 +250,7 @@ export default function ContactPage() {
             <div className="space-y-4">
               <Logo />
               <p className="text-gray-300 text-sm">
-                يقدم MediCheck خدمة فحص الأعراض والتعرّف على الحالات الصحية المحتملة، بسرعة ودقة مع الحفاظ على خصوصيتك.
+                {t("MediCheck offers symptom checking and information about possible health conditions, quickly and accurately while protecting your privacy.")}
               </p>
               <div className="flex gap-4">
                 <a href="#" className="text-white hover:text-primary">
@@ -300,78 +304,78 @@ export default function ContactPage() {
             </div>
 
             <div>
-              <h3 className="font-bold mb-4">الخدمات</h3>
+              <h3 className="font-bold mb-4">{t("Services")}</h3>
               <ul className="space-y-2">
                 <li>
                   <Link href="/symptom-checker" className="text-gray-300 hover:text-white">
-                    فاحص الأعراض
+                    {t("Symptom Checker")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/photo-analysis" className="text-gray-300 hover:text-white">
-                    تحليل الصور
+                    {t("Image Analysis")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/health-chat" className="text-gray-300 hover:text-white">
-                    المحادثة الصحية
+                    {t("Health Chat")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/health-library" className="text-gray-300 hover:text-white">
-                    المكتبة الصحية
+                    {t("Health Library")}
                   </Link>
                 </li>
               </ul>
             </div>
 
             <div>
-              <h3 className="font-bold mb-4">الشركة</h3>
+              <h3 className="font-bold mb-4">{t("Company")}</h3>
               <ul className="space-y-2">
                 <li>
                   <Link href="/about" className="text-gray-300 hover:text-white">
-                    من نحن
+                    {t("About")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/careers" className="text-gray-300 hover:text-white">
-                    الوظائف
+                    {t("Careers")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/blog" className="text-gray-300 hover:text-white">
-                    المدونة
+                    {t("Blog")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/contact" className="text-gray-300 hover:text-white">
-                    اتصل بنا
+                    {t("Contact Us")}
                   </Link>
                 </li>
               </ul>
             </div>
 
             <div>
-              <h3 className="font-bold mb-4">القسم القانوني</h3>
+              <h3 className="font-bold mb-4">{t("Legal")}</h3>
               <ul className="space-y-2">
                 <li>
                   <Link href="/terms" className="text-gray-300 hover:text-white">
-                    شروط الخدمة
+                    {t("Terms of Service")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/privacy" className="text-gray-300 hover:text-white">
-                    سياسة الخصوصية
+                    {t("Privacy Policy")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/disclaimer" className="text-gray-300 hover:text-white">
-                    إخلاء المسؤولية الطبية
+                    {t("Medical Disclaimer")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/accessibility" className="text-gray-300 hover:text-white">
-                    سهولة الوصول
+                    {t("Accessibility")}
                   </Link>
                 </li>
               </ul>
@@ -379,9 +383,9 @@ export default function ContactPage() {
           </div>
 
           <div className="border-t border-gray-700 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
-            <p className="text-sm text-gray-400">© 2025 MediCheck. جميع الحقوق محفوظة.</p>
+            <p className="text-sm text-gray-400">© 2025 MediCheck. {t("All rights reserved.")}</p>
             <p className="text-xs text-gray-400 mt-4 md:mt-0 max-w-md text-center md:text-right">
-              <strong>إخلاء المسؤولية الطبية:</strong> المعلومات التي تقدمها هذه الأداة لا تهدف إلى أن تكون بديلًا عن الاستشارة الطبية المتخصصة أو التشخيص أو العلاج. احرص دائمًا على استشارة طبيبك المختص.
+              <strong>{t("Medical Disclaimer:")}</strong> {t("The information provided by this tool is not intended to replace professional medical advice, diagnosis, or treatment. Always consult your physician.")}
             </p>
           </div>
         </div>

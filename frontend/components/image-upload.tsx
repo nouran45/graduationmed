@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { useLanguage } from "@/lib/i18n"
 
 const API_BASE = (
   process.env.NEXT_PUBLIC_API_BASE_URL ||
@@ -61,7 +62,7 @@ function normaliseConfidence(value: unknown): number {
 function pickString(
   data: Record<string, unknown>,
   keys: string[],
-  fallback = "اكتمل تحليل البشرة"
+  fallback = "Skin analysis completed"
 ) {
   for (const key of keys) {
     const value = data[key]
@@ -73,7 +74,10 @@ function pickString(
   return fallback
 }
 
-function normaliseSkinResult(data: Record<string, unknown>): SkinAnalysisDisplayResult {
+function normaliseSkinResult(
+  data: Record<string, unknown>,
+  t: (text: string) => string,
+): SkinAnalysisDisplayResult {
   const nested =
     (data.result && typeof data.result === "object" ? data.result : null) ||
     (data.prediction && typeof data.prediction === "object" ? data.prediction : null) ||
@@ -156,14 +160,15 @@ function normaliseSkinResult(data: Record<string, unknown>): SkinAnalysisDisplay
     confidence,
     status,
     protectionMessage: flaggedInput
-      ? "تم رصد الصورة المرفوعة بواسطة طبقة الفحص والحماية. يُرجى رفع صورة سريرية أصلية وواضحة."
-      : "اجتازت الصورة فحوصات الرفع والحماية، وتم تحليلها باستخدام نظام تحليل البشرة المحسّن.",
+      ? t("The uploaded image was flagged by the protected screening layer. Please upload a clear, original clinical photo.")
+      : t("Image passed the protected upload checks and was processed by the robust skin analysis workflow."),
     message,
     raw: data,
   }
 }
 
 export function ImageUpload({ onUploadComplete }: ImageUploadProps) {
+  const { t } = useLanguage()
   const router = useRouter()
   const [images, setImages] = useState<string[]>([])
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -214,12 +219,12 @@ export function ImageUpload({ onUploadComplete }: ImageUploadProps) {
     setAnalysis(null)
 
     if (!file.type.startsWith("image/")) {
-      setError("يُرجى رفع ملف صورة صالح مثل JPG أو JPEG أو PNG.")
+      setError(t("Please upload a valid image file such as JPG, JPEG, or PNG."))
       return
     }
 
     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-      setError(`يجب ألا يتجاوز حجم الصورة ${ MAX_FILE_SIZE_MB } ميجابايت.`)
+      setError(t("Image size must not exceed {size} MB.", { size: MAX_FILE_SIZE_MB }))
       return
     }
 
@@ -240,7 +245,7 @@ export function ImageUpload({ onUploadComplete }: ImageUploadProps) {
         typeof window !== "undefined" ? localStorage.getItem("access_token") : null
 
       if (!token) {
-        throw new Error("يُرجى تسجيل الدخول أولًا، ثم إعادة رفع الصورة.")
+        throw new Error(t("Please sign in first, then upload the image again."))
       }
 
       const formData = new FormData()
@@ -270,12 +275,12 @@ if (!response.ok) {
       ? data.detail
       : typeof data.message === "string"
         ? data.message
-        : `فشل رفع الصورة. رمز الحالة: ${response.status}`
+        : t("Image upload failed. Status code: {status}.", { status: response.status })
 
   throw new Error(detail)
 }
 
-const normalized = normaliseSkinResult(data)
+const normalized = normaliseSkinResult(data, t)
 
 setAnalysis(normalized)
 
@@ -287,7 +292,7 @@ onUploadComplete?.(normalized)
   const message =
     err instanceof Error
       ? err.message
-      : "حدث خطأ غير متوقع أثناء رفع الصورة. يُرجى المحاولة مرة أخرى."
+      : t("Unexpected upload error. Please try again.")
 
   setError(message)
 } finally {
@@ -305,13 +310,11 @@ return (
           </div>
 
           <div>
-            <h3 className="font-semibold text-secondary">
-              تحليل صور البشرة المحمي
-            </h3>
+            <h3 className="font-semibold text-secondary">{t('تحليل صور البشرة المحمي')}</h3>
 
             <p className="mt-1 text-sm leading-relaxed text-gray-600">
-              ارفع صورة واضحة للبشرة. تخضع الصورة لطبقة حماية متقدمة تهدف إلى تقليل الصور غير الصالحة
-              أو المشوشة أو المعدّلة قبل بدء التحليل.
+              {t('ارفع صورة واضحة للبشرة. تخضع الصورة لطبقة حماية متقدمة تهدف إلى تقليل الصور غير الصالحة')}
+              {t('أو المشوشة أو المعدّلة قبل بدء التحليل.')}
             </p>
           </div>
         </div>
@@ -319,7 +322,7 @@ return (
     </div>
 
     <div className="space-y-2">
-      <Label className="text-secondary">ارفع صورة للمنطقة المصابة</Label>
+      <Label className="text-secondary">{t('ارفع صورة للمنطقة المصابة')}</Label>
 
       <div className="grid grid-cols-1 gap-4">
         <div
@@ -349,19 +352,15 @@ return (
           <div className="mt-4">
             {isLoading ? (
               <>
-                <p className="text-base font-semibold text-secondary">
-                  جارٍ تحليل الصورة بشكل آمن...
-                </p>
-                <p className="text-sm text-gray-500">
-                  يُرجى إبقاء هذه الصفحة مفتوحة حتى ينتهي النموذج من معالجة صورتك.
-                </p>
+                <p className="text-base font-semibold text-secondary">{t('جارٍ تحليل الصورة بشكل آمن...')}</p>
+                <p className="text-sm text-gray-500">{t('يُرجى إبقاء هذه الصفحة مفتوحة حتى ينتهي النموذج من معالجة صورتك.')}</p>
               </>
             ) : (
               <>
                 <p className="text-base font-semibold text-secondary">
                   {dragging
-                    ? "أفلت الصورة هنا لرفعها"
-                    : "اسحب صورتك وأفلتها هنا"}
+                    ? t('أفلت الصورة هنا لرفعها')
+                    : t('اسحب صورتك وأفلتها هنا')}
                 </p>
                 <p className="text-sm text-gray-500">
                   أو اضغط لاختيار ملف. الصيغ المدعومة: JPG وJPEG وPNG، حتى{" "}
@@ -382,7 +381,7 @@ return (
             }}
           >
             <FileImage className="mr-2 h-4 w-4" />
-            {selectedFile ? "اختيار صورة أخرى" : "اختيار صورة"}
+            {selectedFile ? t('اختيار صورة أخرى') : t('اختيار صورة')}
           </Button>
 
           <input
@@ -400,7 +399,7 @@ return (
             <div className="group relative aspect-square overflow-hidden rounded-2xl border bg-white shadow-sm">
               <img
                 src={images[0] || "/placeholder.svg"}
-                alt="صورة البشرة المرفوعة"
+                alt={t('صورة البشرة المرفوعة')}
                 className="h-full w-full object-cover"
               />
 
@@ -417,13 +416,11 @@ return (
             </div>
 
             <div className="rounded-2xl border bg-white p-5 shadow-sm">
-              <h4 className="font-semibold text-secondary">حالة الرفع</h4>
+              <h4 className="font-semibold text-secondary">{t('حالة الرفع')}</h4>
               <p className="mt-1 text-sm text-gray-500">{selectedFile?.name}</p>
 
               {isLoading && (
-                <div className="mt-4 rounded-xl border border-primary/20 bg-primary/[0.03] p-4 text-sm text-primary">
-                  جارٍ إجراء فحوصات حماية الصورة وتحليلها باستخدام الذكاء الاصطناعي...
-                </div>
+                <div className="mt-4 rounded-xl border border-primary/20 bg-primary/[0.03] p-4 text-sm text-primary">{t('جارٍ إجراء فحوصات حماية الصورة وتحليلها باستخدام الذكاء الاصطناعي...')}</div>
               )}
 
               {error && (
@@ -438,38 +435,30 @@ return (
                   <div className="flex gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                     <div>
-                      <p className="font-semibold">اكتمل التحليل</p>
+                      <p className="font-semibold">{t('اكتمل التحليل')}</p>
                       <p>{analysis.protectionMessage}</p>
                     </div>
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="rounded-xl border bg-muted/40 p-4">
-                      <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                        النتيجة الأكثر احتمالًا
-                      </p>
+                      <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{t('النتيجة الأكثر احتمالًا')}</p>
                       <p className="mt-1 text-lg font-bold text-secondary">
-                        {analysis.disease}
+                        {t(analysis.disease)}
                       </p>
                     </div>
 
                     {!analysis.hideConfidence ? (
                       <div className="rounded-xl border bg-muted/40 p-4">
-                        <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                          نسبة الثقة
-                        </p>
+                        <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{t('نسبة الثقة')}</p>
                         <p className="mt-1 text-lg font-bold text-primary">
                           {confidencePercent}%
                         </p>
                       </div>
                     ) : (
                       <div className="rounded-xl border bg-muted/40 p-4">
-                        <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                          التحقق
-                        </p>
-                        <p className="mt-1 text-lg font-bold text-primary">
-                          تم تطبيق المراجعة المحمية
-                        </p>
+                        <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{t('التحقق')}</p>
+                        <p className="mt-1 text-lg font-bold text-primary">{t('تم تطبيق المراجعة المحمية')}</p>
                       </div>
                     )}
                   </div>
@@ -490,9 +479,7 @@ return (
                       )
                       router.push("/symptom-checker/results")
                     }}
-                  >
-                    عرض النتائج التفصيلية
-                  </Button>
+                  >{t('عرض النتائج التفصيلية')}</Button>
                 </div>
               )}
             </div>
@@ -503,26 +490,22 @@ return (
 
     <div className="grid gap-4 md:grid-cols-2">
       <div className="space-y-2">
-        <Label htmlFor="image-description" className="text-secondary">
-          صِف الحالة
-        </Label>
+        <Label htmlFor="image-description" className="text-secondary">{t('صِف الحالة')}</Label>
 
         <Textarea
           id="image-description"
-          placeholder="متى بدأت الحالة؟ هل تشعر بالألم أو الحكة؟ هل طرأ عليها أي تغيير بمرور الوقت؟"
+          placeholder={t('متى بدأت الحالة؟ هل تشعر بالألم أو الحكة؟ هل طرأ عليها أي تغيير بمرور الوقت؟')}
           rows={4}
           className="border-gray-300 focus:border-primary focus:ring-primary"
         />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="affected-areas" className="text-secondary">
-          المنطقة المصابة والعوامل المحفزة
-        </Label>
+        <Label htmlFor="affected-areas" className="text-secondary">{t('المنطقة المصابة والعوامل المحفزة')}</Label>
 
         <Textarea
           id="affected-areas"
-          placeholder="ما المنطقة المصابة من الجسم؟ هل استخدمت منتجات جديدة أو تناولت أطعمة أو أدوية جديدة؟ هل تعرضت لأي عوامل بيئية قد تكون سببًا في الحالة؟"
+          placeholder={t('ما المنطقة المصابة من الجسم؟ هل استخدمت منتجات جديدة أو تناولت أطعمة أو أدوية جديدة؟ هل تعرضت لأي عوامل بيئية قد تكون سببًا في الحالة؟')}
           rows={4}
           className="border-gray-300 focus:border-primary focus:ring-primary"
         />

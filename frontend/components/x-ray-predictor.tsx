@@ -22,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { useLanguage } from "@/lib/i18n"
 
 interface StageEEnsembleInfo {
   efficientnet_weight?: number
@@ -60,9 +61,9 @@ interface XRayPredictorProps {
   compact?: boolean
 }
 
-function toPercent(value?: number): string {
+function toPercent(value?: number, t?: (text: string) => string): string {
   if (value === undefined || value === null || Number.isNaN(Number(value))) {
-    return "غير متاح"
+    return t ? t("N/A") : "N/A"
   }
 
   const numericValue = Number(value)
@@ -91,7 +92,10 @@ function getProbability(
   )
 }
 
-function getDiagnosisStyle(diagnosis?: string) {
+function getDiagnosisStyle(
+  diagnosis?: string,
+  t?: (text: string) => string,
+) {
   const diagnosisText = diagnosis?.toLowerCase() || ""
 
   const possibleFracture =
@@ -104,7 +108,7 @@ function getDiagnosisStyle(diagnosis?: string) {
       title: "text-red-900",
       text: "text-red-800",
       icon: <AlertTriangle className="h-5 w-5 text-red-700" />,
-      label: "مؤشرات تستدعي مراجعة طبية",
+      label: t ? t("Indicators requiring medical review") : "Indicators requiring medical review",
     }
   }
 
@@ -113,16 +117,18 @@ function getDiagnosisStyle(diagnosis?: string) {
     title: "text-green-900",
     text: "text-green-800",
     icon: <CheckCircle2 className="h-5 w-5 text-green-700" />,
-    label: "لم تظهر مؤشرات واضحة على وجود كسر",
+    label: t ? t("No clear evidence of fracture") : "No clear evidence of fracture",
   }
 }
 
 function XRayResultCard({
   prediction,
+  t,
 }: {
   prediction: XRayPredictionResult
+  t: (text: string) => string
 }) {
-  const style = getDiagnosisStyle(prediction.diagnosis)
+  const style = getDiagnosisStyle(prediction.diagnosis, t)
 
   const fractureProbability = getProbability(prediction, "fracture")
   const noFractureProbability = getProbability(prediction, "no_fracture")
@@ -130,15 +136,15 @@ function XRayResultCard({
   const diagnosis =
     prediction.diagnosis ||
     prediction.disease ||
-    "لم يتم استلام نتيجة واضحة من التحليل"
+    t("No clear result was received from the analysis")
 
   return (
-    <div dir="rtl" className={`space-y-4 rounded-2xl border p-5 ${style.container}`}>
+    <div className={`space-y-4 rounded-2xl border p-5 ${style.container}`}>
       <div className="flex items-start gap-3">
         <div className="mt-0.5">{style.icon}</div>
         <div className="min-w-0 flex-1">
           <h3 className={`font-bold ${style.title}`}>
-            اكتمل تحليل صورة الأشعة
+            {t("X-ray analysis completed")}
           </h3>
           <p className={`mt-1 text-sm leading-6 ${style.text}`}>
             {style.label}
@@ -148,19 +154,19 @@ function XRayResultCard({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-white/80 bg-white/80 p-4">
-          <p className="text-xs text-gray-500">نتيجة التقييم المبدئي</p>
+          <p className="text-xs text-gray-500">{t("Preliminary assessment result")}</p>
           <p className={`mt-1 text-base font-bold ${style.title}`}>
             {diagnosis}
           </p>
         </div>
 
         <div className="rounded-xl border border-white/80 bg-white/80 p-4">
-          <p className="text-xs text-gray-500">مستوى ثقة النموذج</p>
+          <p className="text-xs text-gray-500">{t("Model confidence level")}</p>
           <p className={`mt-1 text-base font-bold ${style.title}`}>
-            {toPercent(prediction.confidence)}
+            {toPercent(prediction.confidence, t)}
           </p>
           <p className="mt-1 text-xs leading-5 text-gray-500">
-            هذه النسبة تعبّر عن ثقة النموذج في مخرجاته، وليست احتمالًا مؤكدًا للتشخيص.
+            {t("This percentage reflects model confidence in its output and is not a confirmed diagnostic probability.")}
           </p>
         </div>
       </div>
@@ -169,18 +175,18 @@ function XRayResultCard({
         <div className="grid gap-3 sm:grid-cols-2">
           {fractureProbability !== undefined && (
             <div className="rounded-xl border border-white/80 bg-white/80 p-4">
-              <p className="text-xs text-gray-500">مؤشر وجود كسر</p>
+              <p className="text-xs text-gray-500">{t("Fracture indicator")}</p>
               <p className="mt-1 text-lg font-bold text-gray-900">
-                {toPercent(fractureProbability)}
+                {toPercent(fractureProbability, t)}
               </p>
             </div>
           )}
 
           {noFractureProbability !== undefined && (
             <div className="rounded-xl border border-white/80 bg-white/80 p-4">
-              <p className="text-xs text-gray-500">مؤشر عدم وجود كسر</p>
+              <p className="text-xs text-gray-500">{t("No-fracture indicator")}</p>
               <p className="mt-1 text-lg font-bold text-gray-900">
-                {toPercent(noFractureProbability)}
+                {toPercent(noFractureProbability, t)}
               </p>
             </div>
           )}
@@ -189,7 +195,7 @@ function XRayResultCard({
 
       {prediction.severity && (
         <div className="rounded-xl border border-white/80 bg-white/80 p-4">
-          <p className="text-xs text-gray-500">درجة الإصابة حسب نتيجة النموذج</p>
+          <p className="text-xs text-gray-500">{t("Severity according to model result")}</p>
           <p className="mt-1 font-semibold text-gray-900">
             {prediction.severity}
           </p>
@@ -200,7 +206,7 @@ function XRayResultCard({
         <div className="rounded-xl border border-white/80 bg-white/80 p-4">
           <div className="mb-1 flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" />
-            <p className="text-xs text-gray-500">مستوى التقييم</p>
+            <p className="text-xs text-gray-500">{t("Assessment level")}</p>
           </div>
           <p className="font-semibold text-gray-900">
             {prediction.clinical_tier}
@@ -210,7 +216,7 @@ function XRayResultCard({
 
       {prediction.clinical_action && (
         <div className="rounded-xl border border-white/80 bg-white/80 p-4">
-          <p className="text-xs text-gray-500">الإجراء المقترح</p>
+          <p className="text-xs text-gray-500">{t("Suggested action")}</p>
           <p className="mt-1 leading-6 text-gray-900">
             {prediction.clinical_action}
           </p>
@@ -224,7 +230,7 @@ function XRayResultCard({
               : "border-green-200 bg-green-50"
             }`}
         >
-          <p className="text-xs text-gray-500">مراجعة طبيب الأشعة</p>
+          <p className="text-xs text-gray-500">{t("Radiologist review")}</p>
           <p
             className={`mt-1 text-sm font-semibold ${prediction.needs_radiologist_review
                 ? "text-orange-800"
@@ -232,8 +238,8 @@ function XRayResultCard({
               }`}
           >
             {prediction.needs_radiologist_review
-              ? "يوصى بمراجعة طبيب أشعة"
-              : "لم يطلب النموذج مراجعة إضافية، لكن يظل التقييم الطبي مهمًا"}
+              ? t("Radiologist review is recommended")
+              : t("The model did not request additional review, but clinical evaluation remains important")}
           </p>
         </div>
       )}
@@ -241,7 +247,7 @@ function XRayResultCard({
       {prediction.treatment && (
         <div className="rounded-xl border border-white/80 bg-white/80 p-4">
           <p className="text-xs font-semibold text-gray-600">
-            توصية النظام
+            {t("System recommendation")}
           </p>
           <p className="mt-2 text-sm leading-7 text-gray-800">
             {prediction.treatment}
@@ -262,9 +268,7 @@ function XRayResultCard({
         <div className="flex items-start gap-2">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <p className="text-xs leading-6 text-gray-600">
-            النتيجة دي فحص مبدئي بمساعدة الذكاء الاصطناعي، ومش تشخيصًا طبيًا نهائيًا.
-            حتى لو النتيجة مش بتشير لوجود كسر، ده ما يستبعدش الإصابة بشكل قاطع.
-            اعرض الأشعة على طبيب مختص لتأكيد النتيجة وتحديد الخطوة المناسبة.
+            {t("This result is an AI-assisted preliminary screening and not a final medical diagnosis. Even if no fracture is indicated, injury cannot be completely ruled out. Show the X-ray to a qualified clinician to confirm the result and determine the next step.")}
           </p>
         </div>
       </div>
@@ -277,6 +281,7 @@ export function XRayPredictor({
   onImageUpload,
   compact = false,
 }: XRayPredictorProps) {
+  const { t } = useLanguage()
   const [selectedImage, setSelectedImage] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState("")
   const [loading, setLoading] = useState(false)
@@ -294,13 +299,13 @@ export function XRayPredictor({
     if (!file) return
 
     if (!file.type.startsWith("image/")) {
-      setError("من فضلك ارفع صورة بصيغة صحيحة مثل PNG أو JPG.")
+      setError(t("Please upload a valid image such as PNG or JPG."))
       event.target.value = ""
       return
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      setError("حجم الصورة أكبر من 10 ميجابايت. اختار صورة أصغر.")
+      setError(t("The image exceeds 10 MB. Please choose a smaller image."))
       event.target.value = ""
       return
     }
@@ -332,7 +337,7 @@ export function XRayPredictor({
         : null
 
     if (!token) {
-      throw new Error("لازم تسجل دخولك الأول علشان تقدر تحلل صورة الأشعة.")
+      throw new Error(t("You must sign in first to analyze an X-ray image."))
     }
 
     const apiUrl =
@@ -347,7 +352,7 @@ export function XRayPredictor({
     })
 
     if (!response.ok) {
-      let message = "حصلت مشكلة أثناء رفع صورة الأشعة."
+      let message = t("There was a problem uploading the X-ray image.")
 
       try {
         const errorData = await response.json()
@@ -377,7 +382,7 @@ export function XRayPredictor({
       setError(
         err instanceof Error
           ? err.message
-          : "حصل خطأ غير متوقع. حاول تاني."
+          : t("An unexpected error occurred. Please try again.")
       )
     } finally {
       setLoading(false)
@@ -385,7 +390,7 @@ export function XRayPredictor({
   }
 
   return (
-    <div dir="rtl" className="space-y-5">
+    <div className="space-y-5">
       <div className="rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/70 p-5 text-center transition-colors hover:border-primary/40">
         {!previewUrl ? (
           <div className="py-5">
@@ -394,12 +399,11 @@ export function XRayPredictor({
             </div>
 
             <h3 className="mt-4 font-semibold text-secondary">
-              ارفع صورة الأشعة
+              {t("Upload X-ray")}
             </h3>
 
             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
-              اختار صورة الأشعة من جهازك علشان تبدأ الفحص المبدئي.
-              يُفضّل استخدام ملف الصورة الأصلي بجودة واضحة.
+              {t("Choose an X-ray image from your device to start preliminary screening. Use the original file with clear quality when possible.")}
             </p>
 
             <div className="mt-5">
@@ -407,7 +411,7 @@ export function XRayPredictor({
                 <Button asChild variant="outline" className="cursor-pointer">
                   <span>
                     <Upload className="ml-2 h-4 w-4" />
-                    اختار صورة الأشعة
+                    {t("Choose X-ray image")}
                   </span>
                 </Button>
 
@@ -422,7 +426,7 @@ export function XRayPredictor({
             </div>
 
             <p className="mt-3 text-xs text-gray-400">
-              الصيغ المدعومة: PNG وJPG وJPEG وWEBP · الحد الأقصى 10 ميجابايت
+              {t("Supported formats: PNG, JPG, JPEG, and WEBP · Maximum 10 MB")}
             </p>
           </div>
         ) : (
@@ -430,14 +434,14 @@ export function XRayPredictor({
             <div className="relative mx-auto max-w-lg overflow-hidden rounded-xl border bg-black">
               <img
                 src={previewUrl}
-                alt="معاينة صورة الأشعة"
+                alt={t("X-ray preview")}
                 className="mx-auto max-h-80 w-full object-contain"
               />
 
               <button
                 type="button"
                 onClick={clearImage}
-                aria-label="حذف الصورة"
+                aria-label={t("Remove image")}
                 className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-gray-700 shadow transition hover:bg-red-50 hover:text-red-600"
               >
                 <X className="h-4 w-4" />
@@ -446,7 +450,7 @@ export function XRayPredictor({
 
             <div className="flex items-center justify-center gap-2 text-sm text-green-700">
               <CheckCircle2 className="h-4 w-4" />
-              تم اختيار صورة الأشعة بنجاح
+              {t("X-ray image selected successfully")}
             </div>
 
             {selectedImage && (
@@ -467,12 +471,12 @@ export function XRayPredictor({
           {loading ? (
             <>
               <span className="ml-2 h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-              جاري تحليل صورة الأشعة...
+              {t("Analyzing X-ray image...")}
             </>
           ) : (
             <>
               <Scan className="ml-2 h-4 w-4" />
-              ابدأ تحليل الأشعة
+              {t("Start X-ray analysis")}
             </>
           )}
         </Button>
@@ -490,7 +494,7 @@ export function XRayPredictor({
 
       {prediction && (
         <div className="space-y-4">
-          <XRayResultCard prediction={prediction} />
+          <XRayResultCard prediction={prediction} t={t} />
 
           <Button
             variant="outline"
@@ -500,7 +504,7 @@ export function XRayPredictor({
             }}
             className="w-full"
           >
-            إعادة عرض التحليل
+            {t("Show analysis again")}
           </Button>
         </div>
       )}

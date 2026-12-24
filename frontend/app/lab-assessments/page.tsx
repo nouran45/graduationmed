@@ -1,3 +1,5 @@
+"use client"
+
 import Link from "next/link"
 import type { LucideIcon } from "lucide-react"
 import {
@@ -14,6 +16,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { DiabetesRiskPredictor } from "@/components/diabetes-risk-predictor"
 import { SiteHeader } from "@/components/site-header"
 import { PageHero } from "@/components/page-hero"
+import { useLanguage } from "@/lib/i18n"
 
 type Assessment = {
     title: string
@@ -27,42 +30,42 @@ type Assessment = {
 
 const ASSESSMENTS: Assessment[] = [
     {
-        title: "تقييم مخاطر أمراض القلب",
+        title: "Heart Disease Risk",
         description:
-            "قيّم احتمالية الإصابة بأمراض القلب والأوعية الدموية من خلال تحليل 11 مؤشرًا صحيًا، منها ضغط الدم والكوليسترول ومعدل ضربات القلب وألم الصدر مع المجهود البدني.",
-        features: ["العمر والنوع", "ضغط الدم", "الكوليسترول", "معدل ضربات القلب", "انخفاض مقطع ST", "نوع ألم الصدر"],
+            "Assess potential cardiovascular risk by reviewing 11 health indicators, including blood pressure, cholesterol, heart rate, and exertional chest pain.",
+        features: ["Age & sex", "Blood pressure", "Cholesterol", "Max heart rate", "ST depression", "Chest pain type"],
         href: "/heart-assessment",
-        tag: "مدعوم بالذكاء الاصطناعي",
+        tag: "AI-assisted",
         icon: HeartPulse,
         accent: "rose",
     },
     {
-        title: "تقييم صحة السكري",
+        title: "Diabetes Health Center",
         description:
-            "راجع نتائج تحاليل السكر أو أدخل قياساتك بنفسك علشان تحصل على تقييم مبدئي لمستوى السكر في الدم ومخاطر الإصابة بالسكري.",
-        features: ["الهيموجلوبين السكري HbA1c", "جلوكوز البلازما", "رفع تقرير التحاليل"],
+            "Review a laboratory report or enter blood test measurements.",
+        features: ["HbA1c", "Plasma glucose", "Report upload"],
         href: "/diabetes-prediction",
-        tag: "3 طرق للتقييم",
+        tag: "Three assessment methods",
         icon: FlaskConical,
         accent: "sky",
     },
     {
-        title: "تقييم مخاطر أمراض الكلى",
+        title: "Kidney Disease Risk",
         description:
-            "قيّم احتمالية الإصابة بمرض الكلى المزمن باستخدام 19 مؤشرًا صحيًا، منها كرياتينين الدم واليوريا والهيموجلوبين ونتائج تحليل البول، للمساعدة في الكشف المبكر.",
-        features: ["كرياتينين الدم", "يوريا الدم", "الهيموجلوبين", "ضغط الدم", "الكثافة النوعية للبول", "الألبومين"],
+            "Assess chronic kidney disease risk using 19 health indicators, including serum creatinine, urea, hemoglobin, and urinalysis results to support early screening.",
+        features: ["Serum creatinine", "Blood urea", "Hemoglobin", "Blood pressure", "Specific gravity", "Albumin"],
         href: "/kidney-prediction",
-        tag: "مدعوم بالذكاء الاصطناعي",
+        tag: "AI-assisted",
         icon: Activity,
         accent: "violet",
     },
     {
-        title: "الكشف عن فقر الدم",
+        title: "Anemia Detection",
         description:
-            "حلّل مؤشرات صورة الدم الكاملة باستخدام الذكاء الاصطناعي، زي الهيموجلوبين وMCH وMCHC وMCV، للمساعدة في تحديد أنواع فقر الدم وعرض توصيات مناسبة.",
-        features: ["الهيموجلوبين (g/L)", "MCH", "MCHC", "MCV", "النوع"],
+            "Review complete blood count indicators such as hemoglobin, MCH, MCHC, and MCV to help identify anemia patterns and present relevant guidance.",
+        features: ["Hemoglobin (g/L)", "MCH", "MCHC", "MCV", "Gender"],
         href: "/anemia-prediction",
-        tag: "مدعوم بالذكاء الاصطناعي",
+        tag: "AI-assisted",
         icon: Droplets,
         accent: "amber",
     },
@@ -99,19 +102,20 @@ const accentStyles: Record<
 }
 
 export default function LabAssessmentsPage() {
+    const { t } = useLanguage()
     return (
         <div className="min-h-screen bg-[#f7faf9] text-secondary">
             <SiteHeader activeHref="/lab-assessments" />
 
             <PageHero
-                crumbs={[{ label: "الرئيسية", href: "/" }, { label: "التقييمات المعملية" }]}
-                badge="فحوصات مبدئية بناءً على نتائج التحاليل"
-                title="التقييمات المعملية"
-                description="اختار التقييم اللي يناسبك وراجع المؤشرات والقياسات المطلوبة. كل أداة هتساعدك تدخل بياناتك خطوة بخطوة، وتعرضلك نتيجة تقدر تناقشها مع طبيبك."
+                crumbs={[{ label: "Home", href: "/" }, { label: "Lab Assessments" }]}
+                badge="Laboratory-based screening"
+                title="Laboratory Assessments"
+                description="Choose an assessment to review its questions and supported measurements. Each tool guides you step by step and presents a result you can discuss with your care team."
                 highlights={[
-                    "تقييمات مبدئية لصحة القلب والسكري والكلى وفقر الدم",
-                    "إمكانية إدخال النتائج أو رفع تقرير التحاليل",
-                    "نتائج تقدر تراجعها مع طبيبك",
+                    "Initial screening for heart, diabetes, kidney, and anemia concerns",
+                    "Enter results or upload a laboratory report",
+                    "Results to review with your clinician",
                 ]}
             />
 
@@ -119,11 +123,11 @@ export default function LabAssessmentsPage() {
                 {/* Disclaimer banner */}
                 <div
                     role="note"
-                    className="mb-8 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
+                    className="mb-8 flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700"
                 >
                     <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
                     <p className="leading-6">
-                        الأدوات دي مخصصة للفحص المبدئي وتقديم معلومات استرشادية فقط، ومش بديل عن التشخيص الطبي المتخصص. احرص دايمًا على مراجعة نتائجك مع طبيب أو متخصص مؤهل في الرعاية الصحية.
+                        {t("This assessment provides health insights and does not replace professional medical advice.")}
                     </p>
                 </div>
 
@@ -135,9 +139,9 @@ export default function LabAssessmentsPage() {
                                 <FlaskConical className="h-5 w-5" />
                             </div>
                             <div>
-                                <p className="font-semibold text-secondary">إدخال سريع لنتائج السكر</p>
+                                <p className="font-semibold text-secondary">{t("Quick entry: HbA1c or plasma glucose")}</p>
                                 <p className="mt-1 text-sm text-gray-500">
-                                    أدخل نتيجة HbA1c أو جلوكوز البلازما من تقرير التحاليل من غير ما تسيب الصفحة.
+                                    {t("Enter HbA1c or plasma glucose results from your laboratory report without leaving this page.")}
                                 </p>
                             </div>
                         </div>
@@ -146,7 +150,7 @@ export default function LabAssessmentsPage() {
                     <div className="border-t border-gray-100 bg-sky-50/20 p-6">
                         <div className="mx-auto max-w-2xl">
                             <p className="mb-4 text-sm leading-6 text-gray-600">
-                                راجع قياساتك كويس قبل ما تحفظها في سجلك الطبي.
+                                {t("Review your measurements carefully before saving them to your health record.")}
                             </p>
                             <DiabetesRiskPredictor laboratoryOnly />
                         </div>
@@ -179,10 +183,10 @@ export default function LabAssessmentsPage() {
                                                     </div>
                                                     <div>
                                                         <h2 className="text-lg font-bold text-secondary transition-colors group-hover:text-primary">
-                                                            {assessment.title}
+                                                            {t(assessment.title)}
                                                         </h2>
                                                         <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-semibold ${style.pill}`}>
-                                                            {assessment.tag}
+                                                            {t(assessment.tag)}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -192,7 +196,7 @@ export default function LabAssessmentsPage() {
 
                                         <div className="flex flex-1 flex-col bg-white px-6 py-5">
                                             <p className="mb-5 text-sm leading-7 text-gray-600">
-                                                {assessment.description}
+                                                {t(assessment.description)}
                                             </p>
 
                                             <div className="mt-auto flex flex-wrap gap-2">
@@ -201,17 +205,17 @@ export default function LabAssessmentsPage() {
                                                         key={feature}
                                                         className="rounded-full border border-gray-100 bg-[#f7faf9] px-3 py-1.5 text-xs font-medium text-gray-600"
                                                     >
-                                                        {feature}
+                                                        {t(feature)}
                                                     </span>
                                                 ))}
                                             </div>
 
                                             <div className="mt-6 flex items-center justify-between border-t border-gray-100 pt-5">
                                                 <span className="text-sm font-bold text-secondary">
-                                                    ابدأ التقييم
+                                                    {t("Start assessment")}
                                                 </span>
                                                 <span className="inline-flex items-center gap-2 rounded-xl bg-primary/5 px-4 py-2.5 text-sm font-bold text-primary transition group-hover:bg-primary group-hover:text-white">
-                                                    ابدأ الآن
+                                                    {t("Start now")}
                                                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                                                 </span>
                                             </div>
@@ -223,10 +227,6 @@ export default function LabAssessmentsPage() {
                     })}
                 </div>
 
-                <p className="mx-auto mt-10 max-w-3xl text-center text-xs leading-6 text-gray-500">
-                    <strong className="font-semibold text-gray-600">إخلاء المسؤولية الطبية:</strong>{" "}
-                    نتائج الفحوصات والتقييمات دي استرشادية، ولازم تناقشها مع طبيبك أو فريق الرعاية الصحية علشان يقدر يقيّم حالتك ويحدد الخطوات المناسبة ليك.
-                </p>
             </main>
         </div>
     )

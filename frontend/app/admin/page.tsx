@@ -20,8 +20,10 @@ import {
   formatNumber,
   humanize,
 } from "@/components/admin/ui"
+import { useLanguage } from "@/lib/i18n"
 
 export default function AdminOverviewPage() {
+  const { t } = useLanguage()
   const router = useRouter()
   const { data, error, loading, reload } = useAdminQuery<any>("/admin/overview")
 
@@ -91,7 +93,7 @@ export default function AdminOverviewPage() {
                 description="New accounts and AI screenings over the last six months"
                 actions={
                   <Link href="/admin/analytics" className="text-xs font-medium text-teal-700 hover:underline">
-                    Full analytics →
+                    {t("Full analytics")} →
                   </Link>
                 }
               >
@@ -116,7 +118,7 @@ export default function AdminOverviewPage() {
                 padded={false}
                 actions={
                   <Link href="/admin/approvals" className="text-xs font-medium text-teal-700 hover:underline">
-                    View all →
+                    {t("View all")} →
                   </Link>
                 }
               >
@@ -138,7 +140,7 @@ export default function AdminOverviewPage() {
                 description="Latest events from the audit log"
                 actions={
                   <Link href="/admin/audit-logs" className="text-xs font-medium text-teal-700 hover:underline">
-                    Audit log →
+                    {t("Audit log")} →
                   </Link>
                 }
               >
@@ -157,7 +159,7 @@ export default function AdminOverviewPage() {
                             {e.target_label ? <span className="text-slate-500"> · {e.target_label}</span> : null}
                           </p>
                           <p className="text-xs text-slate-400">
-                            {e.actor_email || "system"} · {formatDate(e.created_at, true)}
+                            {e.actor_email || t("System")} · {formatDate(e.created_at, true)}
                           </p>
                         </div>
                       </li>

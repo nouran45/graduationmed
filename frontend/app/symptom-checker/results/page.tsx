@@ -35,6 +35,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Logo } from "@/components/logo"
+import { useLanguage } from "@/lib/i18n"
 
 type ConditionDetails = {
   description: string
@@ -71,519 +72,519 @@ type Prediction = {
 
 const CONDITION_DETAILS: Record<string, ConditionDetails> = {
   acne: {
-    category: "حالة جلدية التهابية",
+    category: "Inflammatory skin condition",
     description:
-      "حب الشباب من أكثر مشكلات الجلد شيوعًا، ويحدث عندما تنسد بصيلات الشعر بالزيوت الطبيعية (الدهون) وخلايا الجلد الميتة. وقد يظهر في الوجه أو الصدر أو الكتفين أو الظهر. وتتراوح شدته بين الرؤوس السوداء والبيضاء والبثور البسيطة، وصولًا إلى الحبوب العميقة والمؤلمة.",
+      "Acne is one of the most common skin problems. It occurs when hair follicles become clogged with natural oils (sebum) and dead skin cells. It may appear on the face, chest, shoulders, or back. Its severity ranges from blackheads and whiteheads and mild pimples to deep, painful bumps.",
     symptoms: [
-      "الرؤوس السوداء والبيضاء.",
-      "الحبوب الحمراء أو الملتهبة.",
-      "البثور الصغيرة التي تحتوي على صديد.",
-      "الكتل العميقة أو المؤلمة تحت الجلد.",
-      "زيادة إفراز الدهون بالبشرة واحتمالية ظهور آثار أو ندبات.",
+      "Blackheads and whiteheads.",
+      "Red or inflamed pimples.",
+      "Small pimples containing pus.",
+      "Deep or painful lumps under the skin.",
+      "Increased skin oiliness and possible scars or marks.",
     ],
     causes:
-      "يرتبط حب الشباب بزيادة إفراز الدهون، وانسداد بصيلات الشعر، والالتهاب، ونشاط بعض البكتيريا الموجودة طبيعيًا على الجلد. كما قد تؤدي التغيرات الهرمونية إلى زيادة إفراز الدهون.",
+      "Acne is associated with increased oil production, clogged hair follicles, inflammation, and activity of bacteria normally present on the skin. Hormonal changes may also increase oil production.",
     riskFactors: [
-      "مرحلة البلوغ والتغيرات الهرمونية.",
-      "وجود تاريخ عائلي للإصابة بحب الشباب.",
-      "استخدام بعض الأدوية.",
-      "استخدام مستحضرات عناية تحتوي على زيوت أو مكونات تسد المسام.",
-      "الاحتكاك أو الضغط المتكرر بسبب الخوذات أو الكمامات أو الملابس.",
+      "Puberty and hormonal changes.",
+      "A family history of acne.",
+      "Use of certain medicines.",
+      "Use of skincare products containing oils or pore-clogging ingredients.",
+      "Repeated friction or pressure from helmets, masks, or clothing.",
     ],
     treatment:
-      "يعتمد العلاج على شدة الحالة. قد يوصي طبيب الجلدية باستخدام البنزويل بيروكسيد، أو الريتينويدات الموضعية، أو حمض الأزيليك، أو علاجات موضعية أخرى، أو أدوية تؤخذ عن طريق الفم. وقد تحتاج الحالات المتوسطة والشديدة إلى خطة علاجية تحت إشراف الطبيب.",
+      "Treatment depends on severity. A dermatologist may recommend benzoyl peroxide, topical retinoids, azelaic acid, other topical treatments, or oral medicines. Moderate and severe cases may need a treatment plan supervised by a doctor.",
     dailyCare: [
-      "اغسل وجهك بلطف مرتين يوميًا وبعد التعرق.",
-      "استخدم مرطبًا مناسبًا للبشرة ومكتوبًا عليه أنه لا يسد المسام.",
-      "اختر منتجات العناية وواقي الشمس المناسبة للبشرة المعرضة لحب الشباب.",
-      "تجنب عصر الحبوب أو العبث بها حتى لا تزيد الالتهابات أو تترك ندبات.",
-      "ابدأ استخدام منتجات علاج حب الشباب تدريجيًا لتقليل التهيج.",
-      "التزم بالعلاج الموصوف؛ فقد يستغرق ظهور التحسن عدة أسابيع.",
+      "Wash your face gently twice daily and after sweating.",
+      "Use a suitable moisturizer labeled non-comedogenic.",
+      "Choose skincare products and sunscreen suitable for acne-prone skin.",
+      "Avoid squeezing pimples or picking at them, as this may worsen inflammation or leave scars.",
+      "Introduce acne-treatment products gradually to reduce irritation.",
+      "Follow the prescribed treatment; improvement may take several weeks.",
     ],
     prevention: [
-      "حافظ على روتين يومي لطيف ومنتظم للعناية بالبشرة.",
-      "أزل المكياج قبل النوم.",
-      "نظف الأشياء التي تلامس وجهك باستمرار، مثل شاشة الهاتف.",
-      "تجنب المقشرات القاسية والغسيل المفرط للوجه.",
+      "Maintain a gentle, regular daily skincare routine.",
+      "Remove makeup before bed.",
+      "Clean items that touch your face regularly, such as your phone screen.",
+      "Avoid harsh scrubs and overwashing your face.",
     ],
     whenToSeekHelp:
-      "استشر طبيب جلدية إذا كانت الحبوب شديدة أو مؤلمة أو تترك ندبات أو تنتشر أو لا تتحسن مع العناية المناسبة. واستشر الطبيب قبل البدء في استخدام العلاجات الدوائية الموصوفة.",
+      "Consult a dermatologist if pimples are severe, painful, leaving scars, spreading, or not improving with appropriate care. Consult a doctor before starting prescription treatments.",
     link: "https://www.mayoclinic.org/diseases-conditions/acne/symptoms-causes/syc-20368047",
   },
 
   rosacea: {
-    category: "حالة جلدية التهابية مزمنة",
+    category: "Chronic inflammatory skin condition",
     description:
-      "الوردية هي حالة جلدية التهابية مزمنة تؤثر غالبًا على منتصف الوجه. وقد تسبب احمرارًا مستمرًا أو نوبات احمرار مفاجئة أو ظهور أوعية دموية صغيرة واضحة أو حبوب تشبه حب الشباب. وتختلف الأعراض من شخص لآخر، وقد تظهر وتختفي على فترات.",
+      "Rosacea is a chronic inflammatory skin condition that usually affects the middle of the face. It may cause persistent redness, sudden flushing, small visible blood vessels, or acne-like pimples. Symptoms vary between people and may come and go.",
     symptoms: [
-      "احمرار الوجه بشكل متكرر.",
-      "احمرار مستمر، خاصة في الخدين والأنف.",
-      "ظهور أوعية دموية صغيرة وواضحة.",
-      "حبوب تشبه حب الشباب.",
-      "إحساس بالحرقان أو اللسع.",
-      "جفاف العين أو تهيجها لدى بعض الأشخاص.",
+      "Frequent facial redness.",
+      "Persistent redness, especially on the cheeks and nose.",
+      "Small, visible blood vessels.",
+      "Acne-like pimples.",
+      "A burning or stinging sensation.",
+      "Dry or irritated eyes in some people.",
     ],
     causes:
-      "لم يتم تحديد سبب واحد مؤكد للوردية. وقد ترتبط بعوامل وراثية، والتهابات الجلد، وحساسية الأوعية الدموية، واضطراب الحاجز الطبيعي الواقي للبشرة.",
+      "A single confirmed cause of rosacea has not been identified. It may be associated with genetic factors, skin inflammation, blood-vessel sensitivity, and disruption of the skin's natural protective barrier.",
     riskFactors: [
-      "وجود تاريخ عائلي للإصابة بالوردية.",
-      "التعرض لأشعة الشمس.",
-      "الحرارة والتغيرات المفاجئة في درجات الحرارة.",
-      "المشروبات الساخنة أو الأطعمة الحارة لدى بعض الأشخاص.",
-      "بعض العوامل الغذائية أو البيئية التي تختلف من شخص لآخر.",
-      "استخدام منتجات العناية المهيجة للبشرة.",
+      "A family history of rosacea.",
+      "Sun exposure.",
+      "Heat and sudden temperature changes.",
+      "Hot drinks or spicy foods in some people.",
+      "Some dietary or environmental factors that vary from person to person.",
+      "Use of irritating skincare products.",
     ],
     treatment:
-      "لا يوجد علاج نهائي واحد للوردية، لكن يمكن التحكم في أعراضها. قد يصف طبيب الجلدية أدوية موضعية أو أدوية تؤخذ عن طريق الفم، أو يوصي بجلسات الليزر والعلاج الضوئي لبعض الأعراض.",
+      "There is no single definitive cure for rosacea, but symptoms can be managed. A dermatologist may prescribe topical or oral medicines or recommend laser and light therapy for some symptoms.",
     dailyCare: [
-      "استخدم غسولًا لطيفًا ومرطبًا خاليًا من العطور.",
-      "ضع واقي شمس واسع الطيف بمعامل حماية SPF 30 أو أعلى كل صباح.",
-      "تجنب فرك البشرة أو استخدام المقشرات القوية.",
-      "استخدم الماء الفاتر بدلًا من الماء الساخن جدًا.",
-      "احتفظ بملاحظات لتحديد العوامل التي تزيد الأعراض لديك.",
-      "التزم بالعلاج الذي يحدده طبيب الجلدية.",
+      "Use a gentle, fragrance-free cleanser and moisturizer.",
+      "Apply broad-spectrum sunscreen with SPF 30 or higher every morning.",
+      "Avoid rubbing the skin or using strong exfoliants.",
+      "Use lukewarm water instead of very hot water.",
+      "Keep notes to identify factors that worsen your symptoms.",
+      "Follow the treatment plan set by your dermatologist.",
     ],
     prevention: [
-      "احمِ وجهك من التعرض المباشر لأشعة الشمس.",
-      "تجنب العوامل التي لاحظت أنها تزيد الأعراض لديك.",
-      "اختر منتجات مخصصة للبشرة الحساسة.",
-      "تجنب تغيير منتجات العناية بالبشرة باستمرار دون حاجة.",
+      "Protect your face from direct sun exposure.",
+      "Avoid factors you have noticed worsen your symptoms.",
+      "Choose products designed for sensitive skin.",
+      "Avoid changing skincare products frequently without need.",
     ],
     whenToSeekHelp:
-      "استشر طبيب جلدية إذا استمر احمرار الوجه أو تكررت نوبات التهيج. واطلب تقييمًا طبيًا سريعًا إذا ظهر ألم بالعين أو تشوش في الرؤية أو حساسية شديدة للضوء أو تهيج ملحوظ بالعين.",
+      "Consult a dermatologist if facial redness persists or irritation episodes recur. Seek prompt medical evaluation if eye pain, blurred vision, severe light sensitivity, or noticeable eye irritation occurs.",
     link: "https://www.mayoclinic.org/diseases-conditions/rosacea/symptoms-causes/syc-20353815",
   },
 
   eczema: {
-    category: "حالة جلدية التهابية",
+    category: "Inflammatory skin condition",
     description:
-      "الإكزيما، وخاصة التهاب الجلد التأتبي، حالة جلدية تسبب الجفاف والحكة والالتهاب. وقد تظهر على شكل نوبات تزداد فيها الأعراض ثم تتحسن. ويمكن أن تصيب مناطق مختلفة من الجسم، وهي حالة غير معدية ولا تنتقل من شخص لآخر.",
+      "Eczema, especially atopic dermatitis, is a skin condition that causes dryness, itching, and inflammation. Symptoms may occur in episodes that worsen and improve. It can affect different areas of the body and is not contagious.",
     symptoms: [
-      "جفاف البشرة وحساسيتها.",
-      "حكة شديدة أو متكررة.",
-      "بقع حمراء أو داكنة أو ملتهبة.",
-      "خشونة الجلد أو تشققه.",
-      "زيادة سُمك الجلد نتيجة الحك المتكرر.",
-      "ظهور مناطق بها إفرازات أو سوائل في بعض الحالات.",
+      "Dry, sensitive skin.",
+      "Severe or frequent itching.",
+      "Red, dark, or inflamed patches.",
+      "Rough or cracked skin.",
+      "Thicker skin from repeated scratching.",
+      "Areas with discharge or fluid in some cases.",
     ],
     causes:
-      "ترتبط الإكزيما بضعف الحاجز الطبيعي الواقي للبشرة وزيادة نشاط الاستجابة الالتهابية بالجسم. وقد تسهم العوامل الوراثية والبيئية في ظهورها.",
+      "Eczema is associated with weakness of the skin's natural protective barrier and increased inflammatory response. Genetic and environmental factors may contribute.",
     riskFactors: [
-      "وجود تاريخ شخصي أو عائلي للإكزيما.",
-      "الإصابة بالربو أو بعض أنواع الحساسية.",
-      "استخدام الصابون والمنظفات المعطرة.",
-      "الطقس الجاف وانخفاض الرطوبة.",
-      "التعرق والحرارة والأقمشة التي تسبب تهيج الجلد.",
+      "A personal or family history of eczema.",
+      "Asthma or certain allergies.",
+      "Use of scented soaps and cleansers.",
+      "Dry weather and low humidity.",
+      "Sweating, heat, and fabrics that irritate the skin.",
     ],
     treatment:
-      "قد يشمل العلاج الترطيب المنتظم، والأدوية الموضعية المضادة للالتهاب التي يصفها الطبيب، وعلاجات أخرى في الحالات الأكثر شدة. ويجب تقييم الطفح المستمر أو الذي تظهر عليه علامات العدوى بواسطة طبيب مختص.",
+      "Treatment may include regular moisturizing, topical anti-inflammatory medicines prescribed by a doctor, and other treatments for more severe cases. Persistent rash or rash with signs of infection should be evaluated by a specialist.",
     dailyCare: [
-      "استخدم مرطبًا خاليًا من العطور بانتظام، خاصة بعد الاستحمام.",
-      "اجعل الاستحمام قصيرًا واستخدم الماء الفاتر.",
-      "استخدم منظفات لطيفة وخالية من العطور.",
-      "تجنب الحك قدر الإمكان وحافظ على أظافرك قصيرة.",
-      "ارتدِ ملابس ناعمة وقطنية تسمح بتهوية الجلد.",
-      "التزم بالخطة العلاجية التي يحددها الطبيب.",
+      "Use a fragrance-free moisturizer regularly, especially after bathing.",
+      "Keep baths short and use lukewarm water.",
+      "Use gentle, fragrance-free cleansers.",
+      "Avoid scratching as much as possible and keep nails short.",
+      "Wear soft, cotton clothing that allows the skin to breathe.",
+      "Follow the treatment plan set by your doctor.",
     ],
     prevention: [
-      "تعرف على العوامل التي تزيد الأعراض وتجنبها قدر الإمكان.",
-      "استمر في ترطيب البشرة حتى عندما تتحسن الأعراض.",
-      "استخدم منظفات ملابس لطيفة ومناسبة للبشرة الحساسة.",
-      "تجنب ارتفاع حرارة الجسم والتعرق الشديد إذا كانا يزيدان الأعراض.",
+      "Identify factors that worsen symptoms and avoid them when possible.",
+      "Continue moisturizing even when symptoms improve.",
+      "Use gentle laundry detergents suitable for sensitive skin.",
+      "Avoid overheating and heavy sweating if they worsen symptoms.",
     ],
     whenToSeekHelp:
-      "راجع طبيب الجلدية إذا استمرت الأعراض أو كانت شديدة أو أثرت على نومك أو لم تتحسن بالعناية المناسبة. واطلب الرعاية الطبية سريعًا إذا ظهر احمرار ينتشر بسرعة أو ألم متزايد أو صديد أو حمى أو أي علامة على وجود عدوى.",
+      "See a dermatologist if symptoms persist, are severe, affect sleep, or do not improve with appropriate care. Seek prompt medical care if redness spreads quickly, pain increases, pus appears, fever develops, or any sign of infection occurs.",
     link: "https://www.nhs.uk/conditions/atopic-eczema/",
   },
 
   psoriasis: {
-    category: "حالة جلدية مزمنة مرتبطة بالجهاز المناعي",
+    category: "Chronic immune-related skin condition",
     description:
-      "الصدفية حالة التهابية مزمنة يزداد فيها تجدد خلايا الجلد عن المعدل الطبيعي، مما يؤدي إلى تراكمها وظهور بقع مرتفعة وسميكة مغطاة بقشور. وهي حالة غير معدية، وقد تمر بفترات تتحسن فيها الأعراض ثم تعود للظهور.",
+      "Psoriasis is a chronic inflammatory condition in which skin cells renew faster than normal, causing them to build up and form raised, thick patches covered with scales. It is not contagious and may have periods when symptoms improve and then recur.",
     symptoms: [
-      "بقع جلدية مرتفعة وواضحة الحدود.",
-      "قشور بيضاء أو فضية اللون في بعض أنواع البشرة.",
-      "جفاف الجلد أو تشققه.",
-      "حكة أو حرقان أو ألم في المناطق المصابة.",
-      "تغيرات في أظافر اليدين أو القدمين.",
-      "ألم أو تورم بالمفاصل في بعض الحالات.",
+      "Raised, well-defined skin patches.",
+      "White or silvery scales in some skin tones.",
+      "Dry or cracked skin.",
+      "Itching, burning, or pain in affected areas.",
+      "Changes in fingernails or toenails.",
+      "Joint pain or swelling in some cases.",
     ],
     causes:
-      "الصدفية حالة مرتبطة بخلل في تنظيم الجهاز المناعي، مما يؤدي إلى تسارع تجدد خلايا الجلد. وقد تؤثر العوامل الوراثية والبيئية في ظهور النوبات أو زيادة شدتها.",
+      "Psoriasis is associated with dysregulation of the immune system, which speeds up skin-cell renewal. Genetic and environmental factors may influence flare-ups or their severity.",
     riskFactors: [
-      "وجود تاريخ عائلي للإصابة بالصدفية.",
-      "بعض أنواع العدوى.",
-      "إصابات الجلد أو الجروح.",
-      "التوتر والضغط النفسي.",
-      "التدخين.",
-      "استخدام بعض الأدوية.",
+      "A family history of psoriasis.",
+      "Certain infections.",
+      "Skin injuries or wounds.",
+      "Stress.",
+      "Smoking.",
+      "Use of certain medicines.",
     ],
     treatment:
-      "يعتمد العلاج على مدى انتشار الحالة وشدتها. وقد يشمل العلاجات الموضعية، أو العلاج الضوئي، أو الأدوية التي تؤثر على الجهاز المناعي، بما في ذلك العلاجات البيولوجية التي يحددها الطبيب المختص.",
+      "Treatment depends on the extent and severity of the condition. It may include topical treatments, light therapy, or medicines that affect the immune system, including biologic treatments selected by a specialist.",
     dailyCare: [
-      "رطب بشرتك بانتظام لتقليل الجفاف والتشقق.",
-      "تجنب إزالة القشور بالقوة أو حك المناطق المصابة.",
-      "استخدم منظفات لطيفة للبشرة.",
-      "التزم بالعلاج الموصوف حتى مع تحسن الأعراض.",
-      "أخبر الطبيب إذا شعرت بألم أو تيبس أو تورم في المفاصل.",
+      "Moisturize your skin regularly to reduce dryness and cracking.",
+      "Avoid forcibly removing scales or scratching affected areas.",
+      "Use gentle skin cleansers.",
+      "Follow the prescribed treatment even when symptoms improve.",
+      "Tell your doctor if you have joint pain, stiffness, or swelling.",
     ],
     prevention: [
-      "تعرف على العوامل التي تحفز ظهور النوبات لديك.",
-      "حاول تجنب إصابات الجلد قدر الإمكان.",
-      "حافظ على الترطيب المنتظم للبشرة.",
-      "تجنب التدخين وناقش مع طبيبك طرق تحسين نمط حياتك.",
+      "Identify factors that trigger your flare-ups.",
+      "Try to avoid skin injuries when possible.",
+      "Maintain regular skin moisturizing.",
+      "Avoid smoking and discuss lifestyle improvements with your doctor.",
     ],
     whenToSeekHelp:
-      "استشر طبيب جلدية عند الاشتباه في الصدفية. واطلب تقييمًا طبيًا إذا ظهر ألم أو تورم بالمفاصل أو احمرار شديد منتشر أو تدهور سريع في الطفح الجلدي.",
+      "Consult a dermatologist when psoriasis is suspected. Seek medical evaluation if joint pain or swelling, widespread severe redness, or rapid worsening of the rash occurs.",
     link: "https://www.nhs.uk/conditions/psoriasis/",
   },
 
   melanoma: {
-    category: "آفة جلدية قد تكون خبيثة",
+    category: "Skin lesion that may be malignant",
     description:
-      "الميلانوما، أو سرطان الخلايا الصبغية، نوع من سرطان الجلد يبدأ في الخلايا المسؤولة عن إنتاج صبغة الميلانين. وقد يظهر داخل شامة موجودة مسبقًا أو على هيئة بقعة جديدة غير معتادة. ويُعد التقييم الطبي المبكر مهمًا لأن الميلانوما قد تنتشر إلى أجزاء أخرى من الجسم إذا لم يتم تشخيصها وعلاجها.",
+      "Melanoma, or melanoma skin cancer, is a type of skin cancer that begins in cells responsible for producing melanin pigment. It may arise within an existing mole or appear as a new, unusual spot. Early medical evaluation is important because melanoma can spread to other parts of the body if it is not diagnosed and treated.",
     symptoms: [
-      "ظهور شامة جديدة أو تغير شامة موجودة.",
-      "عدم التماثل: اختلاف شكل أحد جانبي الشامة عن الآخر.",
-      "حواف غير منتظمة أو غير واضحة.",
-      "وجود أكثر من لون داخل البقعة الواحدة.",
-      "زيادة حجم البقعة أو تغير شكلها بمرور الوقت.",
-      "حكة أو نزيف أو قرحة لا تلتئم.",
+      "A new mole or change to an existing mole.",
+      "Asymmetry: one side of the mole differs from the other.",
+      "Irregular or poorly defined borders.",
+      "More than one color within the same spot.",
+      "Increasing size or changing shape over time.",
+      "Itching, bleeding, or a sore that does not heal.",
     ],
     causes:
-      "تحدث الميلانوما نتيجة تغيرات في الخلايا الصبغية تؤدي إلى نموها بصورة غير طبيعية. ويُعد التعرض للأشعة فوق البنفسجية من الشمس أو أجهزة التسمير أحد عوامل الخطورة المهمة، لكنها قد تظهر أيضًا في مناطق قليلة التعرض للشمس.",
+      "Melanoma occurs when changes in pigment-producing cells cause abnormal growth. Exposure to ultraviolet radiation from sunlight or tanning devices is an important risk factor, although melanoma can also occur in areas with little sun exposure.",
     riskFactors: [
-      "التعرض الشديد للشمس أو الإصابة بحروق الشمس.",
-      "استخدام أجهزة التسمير الصناعية.",
-      "وجود تاريخ شخصي أو عائلي للإصابة بالميلانوما.",
-      "وجود عدد كبير من الشامات أو شامات غير معتادة.",
-      "بعض العوامل الوراثية.",
-      "ضعف الجهاز المناعي.",
+      "Intense sun exposure or sunburn.",
+      "Use of indoor tanning devices.",
+      "A personal or family history of melanoma.",
+      "Many moles or unusual-looking moles.",
+      "Certain inherited factors.",
+      "A weakened immune system.",
     ],
     treatment:
-      "يجب أن يحدد الطبيب المختص العلاج بعد الفحص السريري، وقد يحتاج الأمر إلى أخذ عينة من الجلد (خزعة) لتأكيد التشخيص. وبناءً على التشخيص والمرحلة، قد يشمل العلاج الاستئصال الجراحي أو علاجات متخصصة أخرى.",
+      "A specialist must determine treatment after clinical examination, and a skin biopsy may be needed to confirm the diagnosis. Depending on the diagnosis and stage, treatment may include surgical removal or other specialized therapies.",
     dailyCare: [
-      "احجز تقييمًا طبيًا حضوريًا في أقرب وقت لدى طبيب جلدية أو مستشفى.",
-      "لا تحاول إزالة البقعة أو حرقها أو تجميدها أو علاجها بنفسك.",
-      "لا تعتمد على نتيجة الذكاء الاصطناعي لتأكيد الإصابة بالميلانوما أو نفيها.",
-      "احتفظ بصورة واضحة للمنطقة لمتابعة أي تغيرات أثناء ترتيب موعد الكشف.",
-      "احمِ المنطقة من التعرض المفرط لأشعة الشمس.",
-      "اتبع تعليمات الطبيب بشأن الفحص والمتابعة والعلاج.",
+      "Arrange an in-person medical evaluation as soon as possible with a dermatologist or hospital.",
+      "Do not attempt to remove, burn, freeze, or treat the spot yourself.",
+      "Do not rely on the AI result to confirm or rule out melanoma.",
+      "Keep a clear image of the area to monitor changes while arranging examination.",
+      "Protect the area from excessive sun exposure.",
+      "Follow your doctor's instructions for examination, follow-up, and treatment.",
     ],
     prevention: [
-      "استخدم واقي شمس واسع الطيف بمعامل حماية SPF 30 أو أعلى.",
-      "أعد وضع واقي الشمس وفقًا للتعليمات، خاصة بعد السباحة أو التعرق.",
-      "ارتدِ ملابس واقية من الشمس وحاول البقاء في الظل.",
-      "تجنب أجهزة التسمير الصناعية.",
-      "تعرف على شكل الشامات الموجودة بجسمك وانتبه لأي شامة جديدة أو متغيرة.",
+      "Use broad-spectrum sunscreen with SPF 30 or higher.",
+      "Reapply sunscreen as directed, especially after swimming or sweating.",
+      "Wear sun-protective clothing and seek shade.",
+      "Avoid indoor tanning devices.",
+      "Know the appearance of your existing moles and watch for any new or changing mole.",
     ],
     whenToSeekHelp:
-      "تنبيه طبي مهم: نتيجة الذكاء الاصطناعي لا تعني تأكيد الإصابة بالسرطان، ولكن الاشتباه في الميلانوما يستدعي تقييمًا طبيًا حضوريًا دون تأخير غير ضروري. يُرجى التوجه إلى طبيب جلدية أو إلى مستشفى تتوفر به خدمات الجلدية في أقرب وقت ممكن. لا تنتظر ظهور الألم ولا تؤجل الكشف لإجراء تحليل ذكاء اصطناعي آخر.",
+      "Important medical warning: the AI result does not confirm cancer, but suspected melanoma requires prompt in-person medical evaluation. Please go to a dermatologist or a hospital with dermatology services as soon as possible. Do not wait for pain to appear or delay examination for another AI analysis.",
     link: "https://www.cancer.org/cancer/types/melanoma-skin-cancer.html",
   },
 
   "basal cell carcinoma": {
-    category: "آفة جلدية قد تكون خبيثة",
+    category: "Skin lesion that may be malignant",
     description:
-      "سرطان الخلايا القاعدية هو نوع شائع من سرطان الجلد يبدأ في الخلايا القاعدية الموجودة في الطبقة الخارجية من الجلد. وغالبًا ما يظهر في المناطق المعرضة للشمس. وعادةً ما ينمو ببطء، لكنه قد يسبب تلفًا في الأنسجة المحيطة إذا تُرك دون علاج.",
+      "Basal cell carcinoma is a common type of skin cancer that begins in basal cells in the outer skin layer. It usually appears in sun-exposed areas. It often grows slowly but may damage nearby tissue if left untreated.",
     symptoms: [
-      "نتوء لامع أو شفاف يشبه اللؤلؤ.",
-      "بقعة وردية أو حمراء.",
-      "قرحة تلتئم ثم تعود للظهور.",
-      "آفة جلدية تنزف بسهولة.",
-      "منطقة متقشرة لا تلتئم.",
-      "نمو جلدي يزداد حجمه تدريجيًا.",
+      "A shiny, translucent, pearl-like bump.",
+      "A pink or red patch.",
+      "A sore that heals and returns.",
+      "A lesion that bleeds easily.",
+      "A scaly area that does not heal.",
+      "A skin growth that gradually increases in size.",
     ],
     causes:
-      "يرتبط سرطان الخلايا القاعدية بشكل أساسي بالتعرض المتكرر للأشعة فوق البنفسجية، والتي قد تسبب تلفًا في المادة الوراثية لخلايا الجلد.",
+      "Basal cell carcinoma is mainly associated with repeated ultraviolet exposure, which can damage the genetic material in skin cells.",
     riskFactors: [
-      "التعرض للشمس لفترات طويلة.",
-      "التعرض المتكرر لحروق الشمس.",
-      "وجود تاريخ سابق للإصابة بسرطان الجلد.",
-      "البشرة الفاتحة أو البشرة التي تحترق بسهولة.",
-      "استخدام أجهزة التسمير الصناعية.",
-      "ضعف الجهاز المناعي.",
+      "Long periods of sun exposure.",
+      "Repeated sunburn.",
+      "A previous history of skin cancer.",
+      "Fair skin or skin that burns easily.",
+      "Use of indoor tanning devices.",
+      "A weakened immune system.",
     ],
     treatment:
-      "يجب أن يؤكد طبيب الجلدية التشخيص. وغالبًا ما يشمل العلاج الاستئصال الجراحي، وقد يختار الطبيب طرقًا أخرى وفقًا لمكان الآفة وحجمها وخصائصها.",
+      "A dermatologist should confirm the diagnosis. Treatment often includes surgical removal, and the doctor may choose other methods based on the lesion's location, size, and characteristics.",
     dailyCare: [
-      "احجز كشفًا طبيًا قريبًا لدى طبيب جلدية أو في مستشفى.",
-      "لا تحاول قطع الآفة أو عصرها أو استخدام وصفات منزلية عليها.",
-      "احمِ المنطقة من التعرض المفرط لأشعة الشمس.",
-      "لاحظ أي تغير في حجم الآفة أو شكلها أثناء انتظار الكشف.",
-      "التزم بخطة الفحص والعلاج والمتابعة التي يحددها الطبيب.",
+      "Arrange a prompt medical examination with a dermatologist or hospital.",
+      "Do not cut, squeeze, or use home remedies on the lesion.",
+      "Protect the area from excessive sun exposure.",
+      "Note any change in lesion size or shape while awaiting examination.",
+      "Follow the doctor's examination, treatment, and follow-up plan.",
     ],
     prevention: [
-      "استخدم واقي شمس واسع الطيف بمعامل حماية SPF 30 أو أعلى.",
-      "ارتدِ ملابس واقية وحاول البقاء في الظل.",
-      "تجنب أجهزة التسمير الصناعية.",
-      "افحص جلدك بانتظام بحثًا عن أي بقع لا تلتئم.",
+      "Use broad-spectrum sunscreen with SPF 30 or higher.",
+      "Wear protective clothing and seek shade.",
+      "Avoid indoor tanning devices.",
+      "Examine your skin regularly for sores that do not heal.",
     ],
     whenToSeekHelp:
-      "تنبيه طبي مهم: الاشتباه في سرطان الخلايا القاعدية يحتاج إلى تقييم طبي حضوري في أقرب وقت مناسب. يُرجى ترتيب موعد قريب مع طبيب جلدية أو التوجه إلى مستشفى، ولا تحاول علاج الآفة بنفسك.",
+      "Important medical warning: suspected basal cell carcinoma requires prompt in-person evaluation. Arrange a near-term appointment with a dermatologist or go to a hospital, and do not try to treat the lesion yourself.",
     link: "https://www.cancer.org/cancer/types/basal-and-squamous-cell-skin-cancer.html",
   },
 
   "squamous cell carcinoma": {
-    category: "آفة جلدية قد تكون خبيثة",
+    category: "Skin lesion that may be malignant",
     description:
-      "سرطان الخلايا الحرشفية هو نوع من سرطان الجلد ينشأ في الخلايا الحرشفية الموجودة في الطبقة الخارجية من الجلد. وقد يظهر على هيئة بقعة خشنة ومتقشرة أو نتوء صلب أو قرحة لا تلتئم. ويمكن أن ينتشر في بعض الحالات، لذلك فإن التقييم والعلاج في الوقت المناسب أمران مهمان.",
+      "Squamous cell carcinoma is a type of skin cancer that arises in squamous cells in the outer skin layer. It may appear as a rough, scaly patch, a firm bump, or a sore that does not heal. It can spread in some cases, so timely evaluation and treatment are important.",
     symptoms: [
-      "بقعة خشنة أو متقشرة أو مغطاة بقشور.",
-      "نتوء أحمر وصلب.",
-      "قرحة لا تلتئم.",
-      "آفة تنزف أو تصبح مؤلمة.",
-      "نمو جلدي يشبه الثؤلول.",
-      "تغير في آفة جلدية موجودة، خاصة في المناطق المعرضة للشمس.",
+      "A rough, scaly, or crusted patch.",
+      "A firm red bump.",
+      "A sore that does not heal.",
+      "A lesion that bleeds or becomes painful.",
+      "A wart-like skin growth.",
+      "A change in an existing skin lesion, especially in sun-exposed areas.",
     ],
     causes:
-      "يُعد التعرض الطويل للأشعة فوق البنفسجية من أهم العوامل المرتبطة بهذا النوع من السرطان. وقد يظهر أيضًا في مناطق تعرضت لتلف مزمن بالجلد أو في بعض الجروح القديمة.",
+      "Long-term ultraviolet exposure is one of the main factors associated with this cancer. It may also occur in areas with chronic skin damage or in some old scars.",
     riskFactors: [
-      "التعرض لأشعة الشمس لفترات طويلة.",
-      "استخدام أجهزة التسمير الصناعية.",
-      "وجود تاريخ سابق للإصابة بسرطان الجلد.",
-      "الجروح أو الندبات المزمنة.",
-      "ضعف الجهاز المناعي.",
-      "بعض أنواع التعرض السابق للعلاج الإشعاعي.",
+      "Long periods of sun exposure.",
+      "Use of indoor tanning devices.",
+      "A previous history of skin cancer.",
+      "Chronic wounds or scars.",
+      "A weakened immune system.",
+      "Certain previous radiation exposure.",
     ],
     treatment:
-      "يجب تأكيد التشخيص بواسطة طبيب مختص، وقد يتطلب الأمر أخذ عينة من الجلد. وغالبًا ما يشمل العلاج الاستئصال الجراحي، مع إمكانية استخدام علاجات أخرى وفقًا لطبيعة الآفة ونتائج الفحص.",
+      "A specialist should confirm the diagnosis, and a skin biopsy may be needed. Treatment often includes surgical removal, with other treatments possible depending on the lesion and examination findings.",
     dailyCare: [
-      "احجز تقييمًا طبيًا قريبًا لدى طبيب جلدية أو في مستشفى.",
-      "لا تحاول إزالة الآفة أو علاجها في المنزل.",
-      "تجنب التعرض غير الضروري لأشعة الشمس.",
-      "لاحظ أي تغير في الحجم أو الشكل أو حدوث نزيف.",
-      "التزم بتعليمات الطبيب بشأن العلاج والمتابعة.",
+      "Arrange a prompt medical evaluation with a dermatologist or hospital.",
+      "Do not try to remove or treat the lesion at home.",
+      "Avoid unnecessary sun exposure.",
+      "Note any change in size, shape, or bleeding.",
+      "Follow your doctor's treatment and follow-up instructions.",
     ],
     prevention: [
-      "استخدم واقي شمس واسع الطيف بمعامل حماية SPF 30 أو أعلى.",
-      "ارتدِ ملابس تحمي الجلد من الشمس.",
-      "تجنب أجهزة التسمير الصناعية.",
-      "افحص جلدك بحثًا عن البقع المستمرة أو القروح التي لا تلتئم.",
+      "Use broad-spectrum sunscreen with SPF 30 or higher.",
+      "Wear clothing that protects the skin from the sun.",
+      "Avoid indoor tanning devices.",
+      "Examine your skin for persistent patches or sores that do not heal.",
     ],
     whenToSeekHelp:
-      "تنبيه طبي مهم: الاشتباه في سرطان الخلايا الحرشفية يستدعي تقييمًا حضوريًا سريعًا لدى طبيب جلدية أو في مستشفى. لا تؤجل الكشف ولا تعتمد على نتيجة الذكاء الاصطناعي باعتبارها تشخيصًا مؤكدًا.",
+      "Important medical warning: suspected squamous cell carcinoma requires prompt in-person evaluation with a dermatologist or hospital. Do not delay examination or rely on the AI result as a confirmed diagnosis.",
     link: "https://www.cancer.org/cancer/types/basal-and-squamous-cell-skin-cancer.html",
   },
 
   "actinic keratosis": {
-    category: "آفة جلدية ناتجة عن أضرار الشمس",
+    category: "Sun-damage-related skin lesion",
     description:
-      "التقرن السفعي هو نمو جلدي خشن ومتقشر يحدث نتيجة التعرض المتكرر والطويل للأشعة فوق البنفسجية. وقد تتطور بعض هذه الآفات إلى سرطان الخلايا الحرشفية، لذلك ينبغي تقييمها بواسطة طبيب مختص.",
+      "Actinic keratosis is a rough, scaly skin growth caused by repeated, long-term ultraviolet exposure. Some of these lesions can develop into squamous cell carcinoma, so they should be evaluated by a specialist.",
     symptoms: [
-      "ملمس خشن يشبه ورق الصنفرة.",
-      "بقع جافة ومتقشرة.",
-      "بقع وردية أو حمراء أو بنية أو بلون الجلد.",
-      "منطقة تبدو طبيعية نسبيًا لكنها خشنة عند لمسها.",
-      "ألم أو تهيج في بعض الحالات.",
+      "A rough texture like sandpaper.",
+      "Dry, scaly patches.",
+      "Pink, red, brown, or skin-colored patches.",
+      "An area that looks relatively normal but feels rough.",
+      "Pain or irritation in some cases.",
     ],
     causes:
-      "يؤدي التعرض المتكرر للأشعة فوق البنفسجية إلى تلف خلايا الجلد بمرور الوقت. وتظهر هذه الآفات غالبًا في الوجه وفروة الرأس والأذنين والساعدين وظهر اليدين.",
+      "Repeated ultraviolet exposure damages skin cells over time. These lesions often appear on the face, scalp, ears, forearms, and backs of the hands.",
     riskFactors: [
-      "التعرض للشمس لفترات طويلة.",
-      "وجود تاريخ سابق لحروق الشمس.",
-      "استخدام أجهزة التسمير الصناعية.",
-      "التقدم في العمر.",
-      "البشرة الفاتحة أو التي تحترق بسهولة.",
-      "ضعف الجهاز المناعي.",
+      "Long periods of sun exposure.",
+      "A previous history of sunburn.",
+      "Use of indoor tanning devices.",
+      "Advancing age.",
+      "Fair skin or skin that burns easily.",
+      "A weakened immune system.",
     ],
     treatment:
-      "قد يوصي طبيب الجلدية بالمتابعة أو التجميد العلاجي أو الكريمات الطبية الموصوفة أو بعض الإجراءات الجلدية، وذلك حسب عدد الآفات ومظهرها ونتائج الفحص.",
+      "A dermatologist may recommend observation, cryotherapy, prescription creams, or other skin procedures, depending on the number and appearance of lesions and examination findings.",
     dailyCare: [
-      "احجز موعدًا مع طبيب جلدية لتقييم الآفة.",
-      "استخدم واقي شمس واسع الطيف بمعامل حماية SPF 30 أو أعلى.",
-      "ارتدِ ملابس واقية وقبعة عند الخروج نهارًا.",
-      "تجنب حك المناطق الخشنة أو إزالة القشور بالقوة.",
-      "راقب أي زيادة سريعة في الحجم أو حدوث نزيف أو ألم أو تقرح.",
+      "Arrange an appointment with a dermatologist to evaluate the lesion.",
+      "Use broad-spectrum sunscreen with SPF 30 or higher.",
+      "Wear protective clothing and a hat outdoors during the day.",
+      "Avoid scratching rough areas or forcibly removing scales.",
+      "Watch for rapid growth, bleeding, pain, or ulceration.",
     ],
     prevention: [
-      "قلل التعرض المفرط للأشعة فوق البنفسجية.",
-      "تجنب أجهزة التسمير الصناعية.",
-      "استخدم واقي الشمس بانتظام.",
-      "افحص جلدك دوريًا.",
+      "Reduce excessive ultraviolet exposure.",
+      "Avoid indoor tanning devices.",
+      "Use sunscreen regularly.",
+      "Examine your skin regularly.",
     ],
     whenToSeekHelp:
-      "احجز موعدًا لدى طبيب جلدية لتقييم الآفة. واطلب الكشف سريعًا إذا زاد حجمها أو بدأت تنزف أو أصبحت مؤلمة أو تغير شكلها بصورة ملحوظة.",
+      "Arrange an appointment with a dermatologist to evaluate the lesion. Seek prompt examination if it grows, starts bleeding, becomes painful, or changes noticeably.",
     link: "https://www.aad.org/public/diseases/skin-cancer/actinic-keratosis",
   },
 
   "benign keratosis": {
-    category: "نمو جلدي حميد في أغلب الحالات",
+    category: "Usually benign skin growth",
     description:
-      "التقرن الحميد مصطلح عام قد يشمل بعض النموات الجلدية غير السرطانية، مثل التقرن الدهني. وقد تظهر هذه النموات على هيئة بقع مرتفعة أو شمعية أو خشنة أو تبدو وكأنها ملتصقة بسطح الجلد. ولا يمكن الاعتماد على تحليل صورة وحده للتأكد من أن أي نمو جلدي حميد.",
+      "Benign keratosis is a general term that may include non-cancerous skin growths, such as seborrheic keratosis. These growths may appear as raised, waxy, or rough patches that seem stuck onto the skin. A photograph-based analysis alone cannot confirm that any skin growth is benign.",
     symptoms: [
-      "نمو جلدي مرتفع قليلًا عن سطح الجلد.",
-      "سطح شمعي أو خشن أو متقشر.",
-      "لون بني أو أسمر أو أسود أو قريب من لون الجلد.",
-      "مظهر قد يبدو وكأن النمو ملتصق بسطح الجلد.",
-      "تهيج بسيط أحيانًا نتيجة الاحتكاك.",
+      "A skin growth slightly raised above the skin surface.",
+      "A waxy, rough, or scaly surface.",
+      "Brown, tan, black, or skin-colored.",
+      "An appearance that may look pasted onto the skin.",
+      "Mild irritation sometimes from friction.",
     ],
     causes:
-      "ترتبط بعض أنواع التقرن الحميد بالتقدم في العمر والعوامل الوراثية. ويختلف السبب حسب نوع النمو الجلدي.",
+      "Some forms of benign keratosis are associated with aging and inherited factors. The cause varies by type of skin growth.",
     riskFactors: [
-      "التقدم في العمر.",
-      "وجود تاريخ عائلي لبعض أنواع النموات الجلدية.",
-      "الاستعداد الوراثي.",
-      "زيادة شيوع بعض الأنواع مع مرور الوقت.",
+      "Advancing age.",
+      "A family history of certain skin growths.",
+      "Inherited predisposition.",
+      "Some types become more common over time.",
     ],
     treatment:
-      "لا تحتاج كثير من الآفات الحميدة المؤكدة إلى علاج. وقد يوصي طبيب الجلدية بإزالة الآفة إذا كانت تسبب تهيجًا أو ألمًا، أو بفحصها إذا كان مظهرها غير واضح.",
+      "Many confirmed benign lesions do not require treatment. A dermatologist may recommend removal if the lesion causes irritation or pain, or examination if its appearance is unclear.",
     dailyCare: [
-      "تجنب حك النمو الجلدي أو محاولة إزالته بنفسك.",
-      "قلل الاحتكاك بالمنطقة إذا كانت تسبب تهيجًا.",
-      "راقب أي تغير في اللون أو الحجم أو الشكل أو حدوث نزيف.",
-      "استشر طبيب جلدية للتأكد من طبيعة أي نمو جديد أو متغير.",
+      "Avoid scratching or trying to remove the growth yourself.",
+      "Reduce friction if the area is irritated.",
+      "Watch for changes in color, size, shape, or bleeding.",
+      "Consult a dermatologist to determine the nature of any new or changing growth.",
     ],
     prevention: [
-      "تجنب تهيج الجلد دون داعٍ.",
-      "احمِ بشرتك من التعرض المفرط للأشعة فوق البنفسجية.",
-      "تابع أي نموات جلدية جديدة أو متغيرة.",
+      "Avoid unnecessary skin irritation.",
+      "Protect your skin from excessive ultraviolet exposure.",
+      "Monitor new or changing skin growths.",
     ],
     whenToSeekHelp:
-      "يجب فحص أي نمو جلدي جديد أو متغير أو ينزف أو يبدو غير معتاد بواسطة طبيب جلدية. وظهور نتيجة حميدة في تحليل الذكاء الاصطناعي لا يستبعد الإصابة بسرطان الجلد.",
+      "Any new, changing, bleeding, or unusual-looking skin growth should be examined by a dermatologist. A benign AI result does not rule out skin cancer.",
     link: "https://www.aad.org/public/diseases/a-z",
   },
 
   "melanocytic nevus": {
-    category: "شامة صبغية غالبًا ما تكون حميدة",
+    category: "Pigmented mole usually benign",
     description:
-      "الشامة الصبغية هي تجمع للخلايا المسؤولة عن إنتاج صبغة الجلد، وتُعرف عادةً باسم الشامة أو الخال. وقد تكون مسطحة أو مرتفعة، وبنية أو سوداء أو بلون الجلد. ومعظم الشامات حميدة، لكن يجب تقييم أي تغير يطرأ عليها.",
+      "A melanocytic nevus is a cluster of cells that produce skin pigment, commonly called a mole. It may be flat or raised and brown, black, or skin-colored. Most moles are benign, but any change should be evaluated.",
     symptoms: [
-      "بقعة صبغية مسطحة أو مرتفعة.",
-      "مظهر مستقر نسبيًا في أغلب الحالات.",
-      "لون بني أو أسود أو وردي أو قريب من لون الجلد.",
-      "شكل دائري أو بيضاوي في كثير من الحالات.",
-      "قد ينمو الشعر من بعض الشامات.",
+      "A flat or raised pigmented spot.",
+      "A relatively stable appearance in most cases.",
+      "Brown, black, pink, or skin-colored.",
+      "A round or oval shape in many cases.",
+      "Hair may grow from some moles.",
     ],
     causes:
-      "تتكون الشامات عندما تنمو الخلايا الصبغية في مجموعات. وقد تؤثر العوامل الوراثية والتعرض للأشعة فوق البنفسجية في ظهورها.",
+      "Moles form when pigment-producing cells grow in clusters. Genetic factors and ultraviolet exposure may influence their appearance.",
     riskFactors: [
-      "وجود تاريخ عائلي لظهور عدد كبير من الشامات.",
-      "التعرض لأشعة الشمس.",
-      "وجود تاريخ سابق لحروق الشمس.",
-      "وجود عدد كبير من الشامات أو شامات ذات مظهر غير معتاد.",
+      "A family history of many moles.",
+      "Sun exposure.",
+      "A previous history of sunburn.",
+      "Many moles or moles with an unusual appearance.",
     ],
     treatment:
-      "معظم الشامات العادية لا تحتاج إلى علاج. وقد يوصي طبيب الجلدية بمتابعتها أو فحصها باستخدام منظار الجلد، أو أخذ عينة منها إذا كان شكلها غير معتاد أو طرأت عليها تغيرات.",
+      "Most ordinary moles do not require treatment. A dermatologist may recommend observation, dermoscopy examination, or a biopsy if the mole is unusual or has changed.",
     dailyCare: [
-      "راقب الشامات الموجودة على جسمك وانتبه لأي تغير فيها.",
-      "تجنب حك الشامة أو محاولة إزالتها بنفسك.",
-      "استخدم واقي الشمس والملابس الواقية.",
-      "احجز موعدًا مع طبيب جلدية لفحص أي شامة مشبوهة أو متغيرة.",
+      "Monitor your moles and watch for changes.",
+      "Avoid scratching or trying to remove a mole yourself.",
+      "Use sunscreen and protective clothing.",
+      "Arrange a dermatologist appointment for any suspicious or changing mole.",
     ],
     prevention: [
-      "قلل التعرض المفرط لأشعة الشمس.",
-      "تجنب أجهزة التسمير الصناعية.",
-      "استخدم واقي شمس واسع الطيف.",
-      "تعرف على الشكل الطبيعي لبشرتك وشاماتك.",
+      "Reduce excessive sun exposure.",
+      "Avoid indoor tanning devices.",
+      "Use broad-spectrum sunscreen.",
+      "Know the normal appearance of your skin and moles.",
     ],
     whenToSeekHelp:
-      "راجع طبيب جلدية إذا تغير حجم الشامة أو شكلها أو لونها أو الإحساس بها، أو إذا بدأت تنزف. انتبه لعلامات ABCDE التحذيرية: عدم التماثل، وعدم انتظام الحدود، وتغير الألوان، وزيادة القطر، والتطور أو التغير بمرور الوقت.",
+      "See a dermatologist if a mole changes in size, shape, color, or sensation, or begins bleeding. Watch for the ABCDE warning signs: asymmetry, irregular borders, changing colors, increasing diameter, and evolution or change over time.",
     link: "https://www.aad.org/public/diseases/skin-cancer/find/at-risk/abcdes",
   },
 
   dermatofibroma: {
-    category: "عقدة جلدية حميدة في أغلب الحالات",
+    category: "Usually benign skin nodule",
     description:
-      "الورم الليفي الجلدي هو عقدة جلدية صغيرة وصلبة، وغالبًا ما تكون غير ضارة. ويظهر عادةً في الساقين، وقد يبدو كأنه نتوء صغير وصلب تحت سطح الجلد.",
+      "A dermatofibroma is a small, firm skin nodule that is usually harmless. It commonly appears on the legs and may look like a small, firm bump under the skin.",
     symptoms: [
-      "نتوء صغير وصلب.",
-      "لون بني أو محمر أو قريب من لون الجلد.",
-      "يظهر غالبًا في الساقين.",
-      "قد يسبب حكة بسيطة أو ألمًا عند اللمس.",
-      "قد يظهر انخفاض بسيط في منتصفه عند الضغط عليه برفق من الجانبين.",
+      "A small, firm bump.",
+      "Brown, reddish, or skin-colored.",
+      "Usually appears on the legs.",
+      "May cause mild itching or tenderness when touched.",
+      "May show a slight dimple in the center when gently pressed from the sides.",
     ],
     causes:
-      "لا يُعرف السبب الدقيق دائمًا. وقد يظهر بعض هذه النموات بعد إصابة جلدية بسيطة أو لدغة حشرة.",
+      "The exact cause is not always known. Some growths may appear after minor skin injury or an insect bite.",
     riskFactors: [
-      "التعرض لإصابة جلدية بسيطة سابقًا.",
-      "لدغات الحشرات في بعض الحالات.",
-      "الاستعداد الشخصي لظهور هذه العقد الجلدية.",
+      "A previous minor skin injury.",
+      "Insect bites in some cases.",
+      "Individual predisposition to these skin nodules.",
     ],
     treatment:
-      "معظم الأورام الليفية الجلدية المؤكدة لا تحتاج إلى علاج. وقد يوصي طبيب الجلدية بإزالتها أو أخذ عينة منها إذا كانت مؤلمة أو متغيرة أو غير واضحة التشخيص.",
+      "Most confirmed dermatofibromas do not need treatment. A dermatologist may recommend removal or biopsy if the nodule is painful, changing, or unclear in diagnosis.",
     dailyCare: [
-      "تجنب لمس النتوء أو عصره باستمرار.",
-      "احمه من الاحتكاك والتهيج.",
-      "راقب أي تغيرات في شكله أو حجمه.",
-      "استشر طبيب جلدية للتأكد من طبيعة أي نمو غير معتاد أو متغير.",
+      "Avoid repeatedly touching or squeezing the bump.",
+      "Protect it from friction and irritation.",
+      "Watch for changes in shape or size.",
+      "Consult a dermatologist to determine the nature of any unusual or changing growth.",
     ],
     prevention: [
-      "تجنب تهيج المنطقة أو إصابتها دون داعٍ.",
-      "حافظ على نظافة الجلد وترطيبه.",
-      "اطلب التقييم الطبي عند ظهور تغيرات غير مفسرة.",
+      "Avoid unnecessary irritation or injury to the area.",
+      "Keep the skin clean and moisturized.",
+      "Seek medical evaluation for unexplained changes.",
     ],
     whenToSeekHelp:
-      "استشر طبيب جلدية إذا زاد حجم النتوء أو تغير لونه أو بدأ ينزف أو أصبح مؤلمًا أو لم يكن مظهره مشابهًا للنموات الجلدية المستقرة المعتادة.",
+      "Consult a dermatologist if the bump grows, changes color, starts bleeding, becomes painful, or does not resemble a stable, usual skin growth.",
     link: "https://www.aad.org/public/diseases/a-z",
   },
 
   angioma: {
-    category: "نمو وعائي حميد في أغلب الحالات",
+    category: "Usually benign vascular growth",
     description:
-      "الورم الوعائي هو نمو يتكون من الأوعية الدموية الصغيرة. ومن أمثلته الأورام الوعائية الكرزية، التي تظهر غالبًا على هيئة نقاط صغيرة حمراء أو أرجوانية. ومعظمها غير ضار، لكن يجب فحص أي آفة غير واضحة أو متغيرة.",
+      "An angioma is a growth made of small blood vessels. Examples include cherry angiomas, which often appear as small red or purple spots. Most are harmless, but any unclear or changing lesion should be examined.",
     symptoms: [
-      "نقاط صغيرة حمراء أو أرجوانية أو بنية محمرة.",
-      "قد تكون مسطحة أو مرتفعة قليلًا.",
-      "سطح أملس في كثير من الحالات.",
-      "قد تنزف أحيانًا عند تعرضها للإصابة.",
+      "Small red, purple, or reddish-brown spots.",
+      "May be flat or slightly raised.",
+      "Usually smooth on the surface.",
+      "May bleed if injured.",
     ],
     causes:
-      "تتكون الأورام الوعائية الكرزية نتيجة زيادة نمو الأوعية الدموية الصغيرة. ويرتبط ظهورها غالبًا بالتقدم في العمر والاستعداد الشخصي.",
+      "Cherry angiomas form because of increased growth of small blood vessels. Their appearance is often associated with aging and individual predisposition.",
     riskFactors: [
-      "التقدم في العمر.",
-      "وجود استعداد عائلي.",
-      "خصائص الجلد الفردية.",
+      "Advancing age.",
+      "A family predisposition.",
+      "Individual skin characteristics.",
     ],
     treatment:
-      "معظم الأورام الوعائية المؤكدة لا تحتاج إلى علاج. ويمكن لطبيب الجلدية تقييم الآفات التي تنزف أو تتغير أو تسبب إزعاجًا، وقد يوصي بإزالتها في بعض الحالات.",
+      "Most confirmed angiomas do not require treatment. A dermatologist can evaluate lesions that bleed, change, or cause concern and may recommend removal in some cases.",
     dailyCare: [
-      "تجنب حك البقعة أو العبث بها.",
-      "احمها من الاحتكاك المتكرر.",
-      "راقب أي تغيرات غير معتادة.",
-      "اعرض الآفات غير الواضحة أو المتغيرة على طبيب جلدية.",
+      "Avoid scratching or manipulating the spot.",
+      "Protect it from repeated friction.",
+      "Monitor for unusual changes.",
+      "Show unclear or changing lesions to a dermatologist.",
     ],
     prevention: [
-      "تجنب تهيج المنطقة دون داعٍ.",
-      "استخدم وسائل الحماية من الشمس ضمن روتين العناية بالبشرة.",
-      "اطلب التقييم الطبي إذا تغير شكل البقعة بصورة غير متوقعة.",
+      "Avoid unnecessary irritation to the area.",
+      "Use sun protection as part of your skincare routine.",
+      "Seek medical evaluation if the spot changes unexpectedly.",
     ],
     whenToSeekHelp:
-      "استشر طبيب جلدية إذا زادت البقعة الحمراء أو الأرجوانية في الحجم أو تغير شكلها أو تكررت حالات النزيف أو لم يكن من الممكن تحديد طبيعتها.",
+      "Consult a dermatologist if the red or purple spot grows, changes shape, bleeds repeatedly, or cannot be identified clearly.",
     link: "https://www.aad.org/public/diseases/a-z",
   },
 
   normal: {
-    category: "لم يتمكن النموذج من تحديد حالة جلدية مقلقة",
+    category: "No concerning skin condition could be identified",
     description:
-      "صنف نموذج الذكاء الاصطناعي الصورة المرفوعة على أنها جلد طبيعي أو يبدو صحيًا. لكن هذه النتيجة لا تضمن خلو الجلد من الأمراض، إذ يصعب أحيانًا اكتشاف بعض الحالات الجلدية من خلال صورة فوتوغرافية فقط.",
+      "The AI model classified the uploaded image as normal or apparently healthy skin. This result does not guarantee that the skin is disease-free, because some skin conditions can be difficult to detect from a photograph alone.",
     symptoms: [
-      "لم يتمكن النموذج من تحديد تغير جلدي غير طبيعي.",
-      "لم تظهر في الصورة أنماط واضحة تتطابق مع الفئات المرضية التي تم تدريب النموذج عليها.",
+      "The model did not identify an abnormal skin change.",
+      "The image did not show clear patterns matching the disease categories on which the model was trained.",
     ],
     causes:
-      "تعني النتيجة الطبيعية أن النموذج لم يحدد إحدى الحالات المرضية التي تم تدريبه عليها باعتبارها النتيجة الأبرز في الصورة المرفوعة.",
+      "A normal result means the model did not identify a disease category it was trained on as the most prominent result in the uploaded image.",
     riskFactors: [
-      "قد لا تُظهر الصورة الآفة الجلدية بالكامل.",
-      "يمكن أن تؤثر الإضاءة والتركيز وجودة الصورة على النتيجة.",
-      "تحتاج بعض الحالات الجلدية إلى فحص سريري أو استخدام منظار الجلد.",
+      "The image may not show the entire lesion.",
+      "Lighting, focus, and image quality can affect the result.",
+      "Some skin conditions require clinical examination or dermoscopy.",
     ],
     treatment:
-      "لا يمكن التوصية بعلاج بناءً على هذه النتيجة وحدها. استمر في العناية الطبيعية بالبشرة، واستشر الطبيب إذا لاحظت وجود آفة مستمرة أو متغيرة.",
+      "Treatment cannot be recommended based on this result alone. Continue normal skin care and consult a doctor if you notice a persistent or changing lesion.",
     dailyCare: [
-      "نظف بشرتك بلطف واستخدم مرطبًا مناسبًا بانتظام.",
-      "استخدم واقي شمس واسع الطيف بمعامل حماية SPF 30 أو أعلى.",
-      "تجنب مستحضرات العناية القاسية أو المهيجة دون حاجة.",
-      "راقب الشامات وأي تغيرات جديدة في الجلد.",
+      "Clean your skin gently and use a suitable moisturizer regularly.",
+      "Use broad-spectrum sunscreen with SPF 30 or higher.",
+      "Avoid harsh or irritating skincare products when unnecessary.",
+      "Monitor moles and any new skin changes.",
     ],
     prevention: [
-      "احمِ بشرتك من التعرض المفرط لأشعة الشمس.",
-      "تجنب أجهزة التسمير الصناعية.",
-      "حافظ على روتين لطيف ومنتظم للعناية بالبشرة.",
-      "افحص جلدك بشكل دوري.",
+      "Protect your skin from excessive sun exposure.",
+      "Avoid indoor tanning devices.",
+      "Maintain a gentle, regular skincare routine.",
+      "Examine your skin regularly.",
     ],
     whenToSeekHelp:
-      "اطلب المشورة الطبية إذا لاحظت شامة جديدة أو متغيرة، أو قرحة لا تلتئم، أو نزيفًا غير مبرر، أو حكة مستمرة، أو أي تغير جلدي يثير قلقك، حتى لو كانت نتيجة الذكاء الاصطناعي طبيعية.",
+      "Seek medical advice if you notice a new or changing mole, a sore that does not heal, unexplained bleeding, persistent itching, or any concerning skin change, even if the AI result is normal.",
     link: "https://www.aad.org/public/diseases/a-z",
   },
 }
@@ -597,21 +598,21 @@ const CANCER_TERMS = [
   "carcinoma",
 ]
 
-const DISEASE_ARABIC_NAMES: Record<string, string> = {
-  acne: "حب الشباب",
-  rosacea: "الوردية",
-  eczema: "الإكزيما",
-  psoriasis: "الصدفية",
-  melanoma: "الميلانوما (سرطان الخلايا الصبغية)",
-  "basal cell carcinoma": "سرطان الخلايا القاعدية",
-  "squamous cell carcinoma": "سرطان الخلايا الحرشفية",
-  "actinic keratosis": "التقرن السفعي",
-  "benign keratosis": "التقرن الحميد",
-  "melanocytic nevus": "الشامة الصبغية",
-  dermatofibroma: "الورم الليفي الجلدي",
-  angioma: "الورم الوعائي",
-  normal: "جلد طبيعي",
-  healthy: "جلد صحي",
+const DISEASE_NAMES: Record<string, string> = {
+  acne: "Acne",
+  rosacea: "Rosacea",
+  eczema: "Eczema",
+  psoriasis: "Psoriasis",
+  melanoma: "Melanoma",
+  "basal cell carcinoma": "Basal cell carcinoma",
+  "squamous cell carcinoma": "Squamous cell carcinoma",
+  "actinic keratosis": "Actinic keratosis",
+  "benign keratosis": "Benign keratosis",
+  "melanocytic nevus": "Melanocytic nevus",
+  dermatofibroma: "Dermatofibroma",
+  angioma: "Angioma",
+  normal: "Normal skin",
+  healthy: "Healthy skin",
 }
 
 function asNumber(value: unknown): number | null {
@@ -649,11 +650,14 @@ function pickString(
   return fallback
 }
 
-function displayDiseaseName(name: string): string {
+function displayDiseaseName(
+  name: string,
+  t: (text: string) => string,
+): string {
   const normalised = name.toLowerCase().replace(/[_-]/g, " ").trim()
 
-  if (DISEASE_ARABIC_NAMES[normalised]) {
-    return DISEASE_ARABIC_NAMES[normalised]
+  if (DISEASE_NAMES[normalised]) {
+    return t(DISEASE_NAMES[normalised])
   }
 
   return name
@@ -664,7 +668,10 @@ function isPotentialCancer(name: string): boolean {
   return CANCER_TERMS.some((term) => normalised.includes(term))
 }
 
-function findDetails(name: string): ConditionDetails {
+function findDetails(
+  name: string,
+  t: (text: string) => string,
+): ConditionDetails {
   const normalised = name.toLowerCase().replace(/[_-]/g, " ").trim()
 
   const match = Object.keys(CONDITION_DETAILS).find((key) => {
@@ -678,43 +685,46 @@ function findDetails(name: string): ConditionDetails {
   if (match) return CONDITION_DETAILS[match]
 
   return {
-    category: "حالة جلدية تحتاج إلى تقييم طبي",
-    description: `حدد نموذج الذكاء الاصطناعي "${displayDiseaseName(name)}" في الصورة المرفوعة. يعتمد هذا التصنيف على الأنماط البصرية، ولا يُعد تشخيصًا طبيًا مؤكدًا. يستطيع الطبيب المختص تقييم النتيجة بالاستناد إلى الأعراض والتاريخ الطبي والفحص السريري.`,
+    category: "Skin condition requiring medical evaluation",
+    description: `The AI model identified "${displayDiseaseName(name, t)}" in the uploaded image. This classification is based on visual patterns and is not a confirmed medical diagnosis. A qualified clinician can evaluate the result using symptoms, medical history, and clinical examination.`,
     symptoms: [
-      "تختلف العلامات والأعراض حسب الحالة الجلدية.",
-      "قد تكون التغيرات في الحجم أو الشكل أو اللون أو الملمس مهمة.",
-      "لا يمكن تحديد الأعراض بشكل موثوق من الصورة وحدها.",
+      "Signs and symptoms vary by skin condition.",
+      "Changes in size, shape, color, or texture may be important.",
+      "Symptoms cannot be determined reliably from the image alone.",
     ],
     causes:
-      "قد تحدث التغيرات الجلدية لأسباب متعددة، منها الالتهابات والعدوى والتهيج والحساسية والنموات الحميدة وغيرها من الأمراض الجلدية.",
+      "Skin changes can have many causes, including inflammation, infection, irritation, allergy, benign growths, and other skin diseases.",
     riskFactors: [
-      "التاريخ المرضي والحالات الجلدية السابقة.",
-      "التعرض لأشعة الشمس.",
-      "التاريخ العائلي.",
-      "الأدوية والحالات الصحية الموجودة.",
+      "Medical history and previous skin conditions.",
+      "Sun exposure.",
+      "Family history.",
+      "Medicines and existing health conditions.",
     ],
     treatment:
-      "يعتمد العلاج على التشخيص الطبي المؤكد. لا تبدأ في استخدام أدوية موصوفة أو تحاول إزالة الآفة اعتمادًا على نتيجة الذكاء الاصطناعي فقط.",
+      "Treatment depends on a confirmed medical diagnosis. Do not start prescription medicines or attempt to remove the lesion based only on the AI result.",
     dailyCare: [
-      "حافظ على نظافة المنطقة وتجنب تهيجها دون داعٍ.",
-      "لا تحك الآفة أو تعصرها أو تقطعها أو تحاول إزالتها بنفسك.",
-      "تجنب وضع مستحضرات قوية أو غير معروفة على المنطقة.",
-      "لاحظ أي تغيرات في شكل الآفة أو حجمها.",
-      "احجز موعدًا لدى طبيب جلدية إذا استمرت الآفة أو كانت تثير قلقك.",
+      "Keep the area clean and avoid unnecessary irritation.",
+      "Do not scratch, squeeze, cut, or attempt to remove the lesion.",
+      "Avoid applying strong or unknown products to the area.",
+      "Watch for changes in the lesion's shape or size.",
+      "Arrange a dermatologist appointment if the lesion persists or concerns you.",
     ],
     prevention: [
-      "استخدم وسائل الحماية من الشمس.",
-      "تجنب تهيج الجلد دون داعٍ.",
-      "حافظ على روتين لطيف للعناية بالبشرة.",
-      "راقب أي آفات جلدية جديدة أو متغيرة.",
+      "Use sun protection.",
+      "Avoid unnecessary skin irritation.",
+      "Maintain a gentle skincare routine.",
+      "Monitor any new or changing skin lesions.",
     ],
     whenToSeekHelp:
-      "استشر طبيب جلدية للحصول على تقييم دقيق، خاصة إذا كانت الآفة تتغير أو تنزف أو تسبب ألمًا أو لا تلتئم.",
+      "Consult a dermatologist for an accurate evaluation, especially if the lesion changes, bleeds, hurts, or does not heal.",
     link: "https://www.aad.org/public/diseases/a-z",
   }
 }
 
-function rawToPrediction(raw: any): Prediction {
+function rawToPrediction(
+  raw: any,
+  t: (text: string) => string,
+): Prediction {
   const nested =
     (raw?.result && typeof raw.result === "object" ? raw.result : null) ||
     (raw?.prediction && typeof raw.prediction === "object" ? raw.prediction : null) ||
@@ -738,7 +748,7 @@ function rawToPrediction(raw: any): Prediction {
       "result",
       "prediction",
     ],
-    "اكتمل تحليل البشرة"
+    "Skin analysis completed"
   )
 
   const confidence = normaliseConfidence(
@@ -783,7 +793,7 @@ function rawToPrediction(raw: any): Prediction {
     routeText.includes("protected")
   )
 
-  const details = findDetails(disease)
+  const details = findDetails(disease, t)
 
   return {
     disease,
@@ -798,15 +808,18 @@ function rawToPrediction(raw: any): Prediction {
       typeof source.protectionMessage === "string"
         ? source.protectionMessage
         : blocked
-          ? "تم رصد مشكلة في الصورة بواسطة نظام فحص الصور المحمي. يُرجى رفع صورة أصلية وواضحة للمنطقة الجلدية."
-          : "اجتازت الصورة فحوصات الرفع والحماية، وتم تحليلها باستخدام نظام تحليل البشرة.",
+          ? "A problem was detected in the image by the protected image screening system. Please upload a clear, original photo of the skin area."
+          : "The image passed upload and protection checks and was processed by the skin-analysis system.",
     message: pickString(source, ["message", "detail", "notes", "explanation"], ""),
     raw,
     ...details,
   }
 }
 
-function expandPredictions(raw: any): Prediction[] {
+function expandPredictions(
+  raw: any,
+  t: (text: string) => string,
+): Prediction[] {
   if (!raw) return []
 
   const source = Array.isArray(raw) ? raw : [raw]
@@ -818,7 +831,7 @@ function expandPredictions(raw: any): Prediction[] {
     if (Array.isArray(candidates) && candidates.length > 0) {
       output.push(
         ...candidates.map((candidate: any) =>
-          rawToPrediction({ ...item, ...candidate })
+          rawToPrediction({ ...item, ...candidate }, t)
         )
       )
       continue
@@ -838,13 +851,13 @@ function expandPredictions(raw: any): Prediction[] {
 
       if (entries.length > 0) {
         output.push(
-          ...entries.map((entry) => rawToPrediction({ ...item, ...entry }))
+          ...entries.map((entry) => rawToPrediction({ ...item, ...entry }, t))
         )
         continue
       }
     }
 
-    output.push(rawToPrediction(item))
+    output.push(rawToPrediction(item, t))
   }
 
   return output
@@ -868,6 +881,7 @@ function SectionTitle({
 }
 
 export default function ResultsPage() {
+  const { t } = useLanguage()
   const router = useRouter()
 
   const [predictions, setPredictions] = useState<Prediction[]>([])
@@ -887,26 +901,26 @@ export default function ResultsPage() {
       const selected = fromQuery || fromSession || fromLocal
 
       if (!selected) {
-        setError("لم يتم العثور على نتيجة للتحليل. يُرجى رفع صورة للبشرة أولًا.")
+        setError(t("No analysis result was found. Please upload a skin image first."))
         return
       }
 
       const parsed = JSON.parse(selected)
-      const enhanced = expandPredictions(parsed)
+      const enhanced = expandPredictions(parsed, t)
 
       if (enhanced.length === 0) {
-        setError("لم يتم العثور على نتيجة تحليل صالحة. يُرجى المحاولة مرة أخرى باستخدام صورة واضحة.")
+        setError(t("No valid analysis result was found. Please try again with a clear image."))
         return
       }
 
       setPredictions(enhanced)
     } catch (err) {
       console.error("Failed to load skin analysis result:", err)
-      setError("تعذر تحميل نتيجة التحليل. يُرجى المحاولة مرة أخرى.")
+      setError(t("Failed to load the analysis result. Please try again."))
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [router, t])
 
   const topPrediction = useMemo(() => predictions[0], [predictions])
 
@@ -917,10 +931,10 @@ export default function ResultsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted" dir="rtl">
+      <div className="flex min-h-screen items-center justify-center bg-muted">
         <div className="text-center">
           <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-primary" />
-          <p className="text-secondary">جارٍ تجهيز تقرير صحة بشرتك...</p>
+          <p className="text-secondary">{t("Preparing your skin health report...")}</p>
         </div>
       </div>
     )
@@ -928,13 +942,13 @@ export default function ResultsPage() {
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted p-4" dir="rtl">
+      <div className="flex min-h-screen items-center justify-center bg-muted p-4">
         <Alert variant="destructive" className="max-w-md">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>النتيجة غير متاحة</AlertTitle>
+          <AlertTitle>{t("Result unavailable")}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
           <Button onClick={() => router.push("/skin-checker")} className="mt-4">
-            ابدأ تحليلًا جديدًا للبشرة
+            {t("Start a new skin analysis")}
           </Button>
         </Alert>
       </div>
@@ -942,7 +956,7 @@ export default function ResultsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-muted" dir="rtl">
+    <div className="min-h-screen bg-muted">
       <header className="sticky top-0 z-50 border-b border-gray-200 bg-white">
         <div className="container py-4">
           <div className="flex items-center justify-between gap-3">
@@ -953,7 +967,7 @@ export default function ResultsPage() {
               className="flex items-center gap-2 text-sm text-secondary transition-colors hover:text-primary"
             >
               <ArrowRight className="h-4 w-4" />
-              <span>تحليل جديد للبشرة</span>
+              <span>{t("New skin analysis")}</span>
             </Link>
           </div>
         </div>
@@ -964,30 +978,24 @@ export default function ResultsPage() {
         <div className="mb-8">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
             <Sparkles className="h-4 w-4" />
-            فحص مبدئي للبشرة باستخدام الذكاء الاصطناعي
+            {t("AI-assisted preliminary skin screening")}
           </div>
 
           <h1 className="text-3xl font-bold text-secondary md:text-4xl">
-            تقرير صحة بشرتك
+            {t("Your skin health report")}
           </h1>
 
           <p className="mt-3 max-w-3xl leading-7 text-gray-600">
-            تم تحليل الصورة التي قمت برفعها باستخدام نظام فحص البشرة المدعوم
-            بالذكاء الاصطناعي والمزود بطبقات للحماية. يوضح هذا التقرير النتيجة
-            التي توصل إليها النموذج، ويقدم معلومات عامة عن الحالة المحتملة،
-            ويساعدك على معرفة الخطوات المناسبة التي يمكنك اتخاذها بعد التحليل.
+            {t("The image you uploaded was analyzed by a protected AI-assisted skin screening system. This report explains the model's result, provides general information about the possible condition, and helps you understand appropriate next steps.")}
           </p>
         </div>
 
         {/* التنبيه الطبي */}
         <Alert className="mb-6 border-amber-300 bg-amber-50 text-amber-900">
           <Info className="h-4 w-4" />
-          <AlertTitle>مهم: هذه النتيجة ليست تشخيصًا طبيًا</AlertTitle>
+          <AlertTitle>{t("Important: this result is not a medical diagnosis")}</AlertTitle>
           <AlertDescription className="leading-6">
-            يساعد الذكاء الاصطناعي في التعرف على الأنماط الظاهرة في الصور،
-            لكنه لا يستطيع تأكيد الإصابة بمرض جلدي أو استبعادها بشكل قاطع.
-            يجب أن يفسر الطبيب المختص النتيجة في ضوء الفحص السريري والتاريخ
-            المرضي. لا تبدأ في تناول دواء أو توقف علاجًا بناءً على هذا التقرير فقط.
+            {t("AI helps recognize patterns visible in images, but it cannot confirm or rule out a skin disease. A qualified doctor should interpret the result in the context of clinical examination and medical history. Do not start or stop medicine based only on this report.")}
           </AlertDescription>
         </Alert>
 
@@ -996,24 +1004,17 @@ export default function ResultsPage() {
           <Alert className="mb-8 border-red-400 bg-red-50 text-red-900">
             <Hospital className="h-5 w-5" />
             <AlertTitle className="text-lg font-bold">
-              تنبيه مهم: يُرجى التوجه إلى طبيب جلدية أو مستشفى في أقرب وقت
+              {t("Important warning: please go to a dermatologist or hospital as soon as possible")}
             </AlertTitle>
             <AlertDescription className="mt-2 space-y-3 leading-6">
               <p>
-                تشير إحدى نتائج الذكاء الاصطناعي إلى احتمال وجود آفة جلدية
-                قد تكون خبيثة، مثل الميلانوما أو سرطان الجلد. هذا لا يعني
-                بالضرورة أنك مصاب بالسرطان، لكنه يعني أن النتيجة تحتاج إلى
-                تقييم طبي متخصص دون تأخير غير ضروري.
+                {t("One AI result suggests a possible malignant skin lesion, such as melanoma or skin cancer. This does not necessarily mean you have cancer, but it means the result requires specialist medical evaluation without unnecessary delay.")}
               </p>
               <p className="font-semibold">
-                يُرجى حجز موعد حضوري مع طبيب جلدية أو التوجه إلى مستشفى
-                تتوفر به خدمات الجلدية في أقرب وقت ممكن. لا تنتظر إجراء
-                تحليل ذكاء اصطناعي آخر، ولا تحاول علاج الآفة أو إزالتها بنفسك.
+                {t("Please arrange an in-person appointment with a dermatologist or go to a hospital with dermatology services as soon as possible. Do not wait for another AI analysis or attempt to treat or remove the lesion yourself.")}
               </p>
               <p className="text-sm">
-                قد يحتاج الطبيب إلى فحص الجلد باستخدام منظار الجلد، وقد
-                يوصي بأخذ عينة من المنطقة (خزعة) إذا رأى ضرورة لذلك.
-                الفحص الطبي وحده هو الذي يمكنه تحديد التشخيص.
+                {t("A doctor may examine the skin with a dermoscope and may recommend a biopsy if needed. Only a medical examination can determine the diagnosis.")}
               </p>
             </AlertDescription>
           </Alert>
@@ -1027,35 +1028,35 @@ export default function ResultsPage() {
                 <div className="flex flex-col justify-between gap-5 md:flex-row md:items-start">
                   <div>
                     <p className="mb-2 text-sm font-medium uppercase tracking-wide text-primary">
-                      النتيجة الأساسية لتحليل الذكاء الاصطناعي
+                      {t("Primary AI analysis result")}
                     </p>
                     <CardTitle className="text-2xl text-secondary md:text-3xl">
-                      {displayDiseaseName(topPrediction.disease)}
+                      {displayDiseaseName(topPrediction.disease, t)}
                     </CardTitle>
                     <CardDescription className="mt-2 text-sm">
-                      {topPrediction.category}
+                      {t(topPrediction.category ?? "")}
                     </CardDescription>
                   </div>
 
                   {!topPrediction.hideConfidence ? (
                     <div className="min-w-32 rounded-2xl bg-primary/10 px-5 py-3 text-center">
                       <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                        نسبة ثقة النموذج
+                        {t("Model confidence")}
                       </p>
                       <p className="mt-1 text-3xl font-bold text-primary">
                         {Math.round(topPrediction.confidence * 100)}%
                       </p>
                       <p className="mt-1 text-xs text-gray-500">
-                        لا تعني تأكيد التشخيص
+                        {t("Does not confirm a diagnosis")}
                       </p>
                     </div>
                   ) : (
                     <div className="rounded-2xl bg-primary/10 px-5 py-3 text-center">
                       <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                        حالة التحقق
+                        {t("Verification status")}
                       </p>
                       <p className="mt-1 font-bold text-primary">
-                        تم تطبيق المراجعة الوقائية
+                        {t("Protected review applied (skin)")}
                       </p>
                     </div>
                   )}
@@ -1077,27 +1078,26 @@ export default function ResultsPage() {
                   )}
 
                   <div>
-                    <p className="font-semibold">فحص الصورة ونظام الحماية</p>
+                    <p className="font-semibold">{t("Image check and protection system")}</p>
                     <p className="mt-1 text-sm leading-6">
-                      {topPrediction.protectionMessage}
+                      {t(topPrediction.protectionMessage ?? "")}
                     </p>
                   </div>
                 </div>
 
                 {/* شرح الحالة */}
                 <section>
-                  <SectionTitle icon={Info} title="ما هي هذه الحالة؟" />
+                  <SectionTitle icon={Info} title={t("What is this condition?")} />
                   <p className="leading-7 text-gray-600">
-                    {topPrediction.description}
+                    {t(topPrediction.description ?? "")}
                   </p>
                 </section>
 
                 {/* الأعراض */}
                 <section>
-                  <SectionTitle icon={Activity} title="العلامات والأعراض الشائعة" />
+                  <SectionTitle icon={Activity} title={t("Common signs and symptoms")} />
                   <p className="mb-3 text-sm text-gray-500">
-                    هذه علامات عامة قد ترتبط بهذه الحالة، ولا تعني بالضرورة
-                    أنك تعاني من جميع هذه الأعراض أو أي منها.
+                    {t("These are general signs that may be associated with this condition and do not necessarily mean you have all or any of them.")}
                   </p>
 
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -1107,7 +1107,7 @@ export default function ResultsPage() {
                         className="flex items-start gap-2 rounded-xl bg-muted/60 p-3"
                       >
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                        <span className="text-sm text-gray-700">{symptom}</span>
+                        <span className="text-sm text-gray-700">{t(symptom)}</span>
                       </div>
                     ))}
                   </div>
@@ -1116,14 +1116,14 @@ export default function ResultsPage() {
                 {/* الأسباب وعوامل الخطورة */}
                 <section className="grid gap-5 md:grid-cols-2">
                   <div className="rounded-xl border bg-white p-5">
-                    <SectionTitle icon={HeartPulse} title="الأسباب المحتملة" />
+                    <SectionTitle icon={HeartPulse} title={t("Possible causes")} />
                     <p className="text-sm leading-7 text-gray-600">
-                      {topPrediction.causes}
+                      {t(topPrediction.causes ?? "")}
                     </p>
                   </div>
 
                   <div className="rounded-xl border bg-white p-5">
-                    <SectionTitle icon={Activity} title="عوامل الخطورة" />
+                    <SectionTitle icon={Activity} title={t("Risk factors")} />
                     <ul className="space-y-2">
                       {(topPrediction.riskFactors ?? []).map((factor) => (
                         <li
@@ -1131,7 +1131,7 @@ export default function ResultsPage() {
                           className="flex items-start gap-2 text-sm leading-6 text-gray-600"
                         >
                           <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                          {factor}
+                          {t(factor)}
                         </li>
                       ))}
                     </ul>
@@ -1140,18 +1140,17 @@ export default function ResultsPage() {
 
                 {/* العلاج */}
                 <section className="rounded-xl border border-blue-200 bg-blue-50/60 p-5">
-                  <SectionTitle icon={Stethoscope} title="العلاج والرعاية الطبية" />
+                  <SectionTitle icon={Stethoscope} title={t("Treatment and medical care")} />
                   <p className="text-sm leading-7 text-gray-700">
-                    {topPrediction.treatment}
+                    {t(topPrediction.treatment ?? "")}
                   </p>
                 </section>
 
                 {/* العناية اليومية */}
                 <section>
-                  <SectionTitle icon={ClipboardCheck} title="خطوات عملية للعناية ببشرتك" />
+                  <SectionTitle icon={ClipboardCheck} title={t("Practical steps for skin care")} />
                   <p className="mb-4 text-sm text-gray-500">
-                    هذه إرشادات عامة قد تساعدك في العناية ببشرتك. إذا اختلفت
-                    تعليمات طبيبك عن هذه النصائح، فاتبع الخطة التي يحددها لك.
+                    {t("These are general guidance that may help with skin care. If your doctor's instructions differ, follow the plan your doctor sets for you.")}
                   </p>
 
                   <div className="space-y-3">
@@ -1163,7 +1162,7 @@ export default function ResultsPage() {
                         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
                           {index + 1}
                         </div>
-                        <p className="text-sm leading-6 text-gray-700">{item}</p>
+                        <p className="text-sm leading-6 text-gray-700">{t(item)}</p>
                       </div>
                     ))}
                   </div>
@@ -1171,12 +1170,12 @@ export default function ResultsPage() {
 
                 {/* الوقاية */}
                 <section className="rounded-xl border bg-white p-5">
-                  <SectionTitle icon={Sun} title="الوقاية والعادات الصحية للحفاظ على البشرة" />
+                  <SectionTitle icon={Sun} title={t("Prevention and healthy habits for skin care")} />
                   <ul className="grid gap-3 sm:grid-cols-2">
                     {(topPrediction.prevention ?? []).map((item) => (
                       <li key={item} className="flex items-start gap-2 text-sm leading-6 text-gray-600">
                         <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />
-                        {item}
+                        {t(item)}
                       </li>
                     ))}
                   </ul>
@@ -1197,29 +1196,29 @@ export default function ResultsPage() {
                         }`}
                     />
                     <h3 className="font-semibold text-secondary">
-                      متى يجب عليك طلب المساعدة الطبية؟
+                      {t("When should you seek medical help?")}
                     </h3>
                   </div>
                   <p className="text-sm leading-7 text-gray-700">
-                    {topPrediction.whenToSeekHelp}
+                    {t(topPrediction.whenToSeekHelp ?? "")}
                   </p>
                 </section>
 
                 {/* قائمة العناية العامة */}
                 <section className="rounded-xl bg-muted/60 p-5">
-                  <SectionTitle icon={Droplets} title="قائمة يومية للحفاظ على صحة بشرتك" />
+                  <SectionTitle icon={Droplets} title={t("Daily checklist for healthy skin")} />
                   <div className="grid gap-3 sm:grid-cols-2">
                     {[
-                      "استخدم منتجات عناية لطيفة ومناسبة لنوع بشرتك.",
-                      "استخدم واقي شمس واسع الطيف عند التعرض لضوء النهار.",
-                      "تجنب عصر الحبوب أو حك الآفات الجلدية.",
-                      "لا تستخدم الكريمات أو الأدوية الموصوفة دون استشارة الطبيب.",
-                      "راقب أي بقع أو شامات جديدة أو متغيرة.",
-                      "احتفظ بملاحظات عن الأعراض الجلدية المستمرة.",
+                      "Use gentle skincare products suitable for your skin type.",
+                      "Use broad-spectrum sunscreen during daylight exposure.",
+                      "Avoid squeezing pimples or scratching skin lesions.",
+                      "Do not use prescription creams or medicines without a doctor's advice.",
+                      "Monitor any new or changing spots or moles.",
+                      "Keep notes about persistent skin symptoms.",
                     ].map((item) => (
                       <div key={item} className="flex items-start gap-2 text-sm text-gray-600">
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                        {item}
+                        {t(item)}
                       </div>
                     ))}
                   </div>
@@ -1229,9 +1228,9 @@ export default function ResultsPage() {
                 {topPrediction.message && (
                   <div className="rounded-xl border bg-white p-4 text-sm text-gray-600">
                     <span className="font-semibold text-secondary">
-                      معلومات إضافية من التحليل:{" "}
+                      {t("Additional information from the analysis")}:{" "}
                     </span>
-                    {topPrediction.message}
+                    {t(topPrediction.message)}
                   </div>
                 )}
               </CardContent>
@@ -1242,10 +1241,10 @@ export default function ResultsPage() {
               <section className="mb-8">
                 <div className="mb-4">
                   <h2 className="text-xl font-bold text-secondary">
-                    نتائج أخرى محتملة
+                    {t("Other possible results")}
                   </h2>
                   <p className="mt-1 text-sm text-gray-500">
-                    هذه تصنيفات إضافية من النموذج، وليست تشخيصات طبية مؤكدة أو أمراضًا منفصلة تم تأكيدها.
+                    {t("These are additional model classifications, not confirmed medical diagnoses or separately confirmed diseases.")}
                   </p>
                 </div>
 
@@ -1259,16 +1258,16 @@ export default function ResultsPage() {
                         <div className="flex items-start justify-between gap-3">
                           <div>
                             <CardTitle className="text-lg text-secondary">
-                              {displayDiseaseName(prediction.disease)}
+                              {displayDiseaseName(prediction.disease, t)}
                             </CardTitle>
                             <CardDescription className="mt-1">
-                              {prediction.category}
+                              {t(prediction.category ?? "")}
                             </CardDescription>
                           </div>
 
                           {isPotentialCancer(prediction.disease) && (
                             <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-800">
-                              يتطلب تقييمًا طبيًا سريعًا
+                              {t("Requires prompt medical evaluation")}
                             </span>
                           )}
                         </div>
@@ -1277,19 +1276,17 @@ export default function ResultsPage() {
                       <CardContent className="space-y-3">
                         {!prediction.hideConfidence && (
                           <p className="text-sm font-medium text-primary">
-                            نسبة ثقة النموذج: {Math.round(prediction.confidence * 100)}%
+                            {t("Model confidence")}: {Math.round(prediction.confidence * 100)}%
                           </p>
                         )}
 
                         <p className="text-sm leading-6 text-gray-600">
-                          {prediction.description}
+                          {t(prediction.description ?? "")}
                         </p>
 
                         {isPotentialCancer(prediction.disease) && (
                           <p className="rounded-lg bg-red-50 p-3 text-sm leading-6 text-red-800">
-                            تتطلب هذه النتيجة تقييمًا طبيًا حضوريًا سريعًا
-                            لدى طبيب جلدية أو في مستشفى. وهي لا تعني تأكيد
-                            الإصابة بالسرطان.
+                            {t("This result requires prompt in-person evaluation by a dermatologist or hospital. It does not confirm cancer.")}
                           </p>
                         )}
                       </CardContent>
@@ -1303,10 +1300,10 @@ export default function ResultsPage() {
             <Card className="mb-8 border-0 shadow-sm">
               <CardHeader>
                 <CardTitle className="text-xl text-secondary">
-                  ماذا يجب أن تفعل بعد ظهور النتيجة؟
+                  {t("What should you do after the result?")}
                 </CardTitle>
                 <CardDescription>
-                  خطة بسيطة تساعدك على اتخاذ الخطوات المناسبة بعد فحص البشرة.
+                  {t("A simple plan to help you take appropriate steps after the skin screening.")}
                 </CardDescription>
               </CardHeader>
 
@@ -1318,13 +1315,10 @@ export default function ResultsPage() {
                     </div>
                     <div>
                       <h3 className="font-semibold text-secondary">
-                        1. احصل على التقييم الطبي المناسب
+                        {t("1. Get the appropriate medical evaluation")}
                       </h3>
                       <p className="mt-1 text-sm leading-6 text-gray-600">
-                        إذا أشارت النتيجة إلى احتمال وجود آفة جلدية قد تكون
-                        خبيثة، فتوجه إلى طبيب جلدية أو مستشفى في أقرب وقت.
-                        أما إذا كانت لديك أعراض جلدية مستمرة أو مقلقة، فاحجز
-                        موعدًا طبيًا مناسبًا لتقييمها.
+                        {t("If the result suggests a possible malignant skin lesion, go to a dermatologist or hospital as soon as possible. If you have persistent or concerning skin symptoms, arrange an appropriate medical appointment for evaluation.")}
                       </p>
                     </div>
                   </div>
@@ -1335,12 +1329,10 @@ export default function ResultsPage() {
                     </div>
                     <div>
                       <h3 className="font-semibold text-secondary">
-                        2. شارك المعلومات المهمة مع طبيبك
+                        {t("2. Share important information with your doctor")}
                       </h3>
                       <p className="mt-1 text-sm leading-6 text-gray-600">
-                        أخبر الطبيب بموعد ظهور التغير الجلدي، وما إذا كان قد
-                        تغير بمرور الوقت، وما إذا كان يسبب حكة أو ألمًا أو
-                        نزيفًا. يمكنك عرض الصورة الأصلية وتقرير الفحص عليه.
+                        {t("Tell the doctor when the skin change appeared, whether it changed over time, and whether it causes itching, pain, or bleeding. You can show the doctor the original image and examination report.")}
                       </p>
                     </div>
                   </div>
@@ -1351,11 +1343,10 @@ export default function ResultsPage() {
                     </div>
                     <div>
                       <h3 className="font-semibold text-secondary">
-                        3. اتبع خطة رعاية مناسبة لحالتك
+                        {t("3. Follow a suitable care plan for your condition")}
                       </h3>
                       <p className="mt-1 text-sm leading-6 text-gray-600">
-                        استخدم العلاجات التي يوصي بها الطبيب، والتزم بمواعيد
-                        المتابعة والفحوصات الإضافية التي يحددها لك.
+                        {t("Use the treatments your doctor recommends and follow the follow-up appointments and additional examinations they set.")}
                       </p>
                     </div>
                   </div>
@@ -1371,7 +1362,7 @@ export default function ResultsPage() {
                   className="w-full border-secondary text-secondary hover:bg-secondary hover:text-white sm:w-auto"
                 >
                   <ArrowRight className="ml-2 h-4 w-4" />
-                  تحليل جديد للبشرة
+                  {t("New skin analysis")}
                 </Button>
               </Link>
 
@@ -1381,7 +1372,7 @@ export default function ResultsPage() {
                 rel="noopener noreferrer"
               >
                 <Button className="w-full bg-primary text-white hover:bg-primary/90 sm:w-auto">
-                  اقرأ معلومات طبية موثوقة
+                  {t("Read reliable medical information")}
                   <ExternalLink className="mr-2 h-4 w-4" />
                 </Button>
               </Link>
@@ -1391,13 +1382,10 @@ export default function ResultsPage() {
             <div className="rounded-xl border bg-white p-5 text-center">
               <ShieldCheck className="mx-auto mb-2 h-6 w-6 text-primary" />
               <h3 className="font-semibold text-secondary">
-                صحتك وسلامتك أولويتنا
+                {t("Your health and safety come first")}
               </h3>
               <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-gray-500">
-                توفر هذه المنصة معلومات مبدئية مدعومة بالذكاء الاصطناعي
-                للمساعدة في زيادة الوعي الصحي. لكنها لا تحل محل الطبيب أو
-                الفحص السريري أو منظار الجلد أو التحاليل أو أخذ عينة من
-                الجلد (الخزعة) عندما تكون مطلوبة طبيًا.
+                {t("This assessment provides health insights and does not replace professional medical advice.")}
               </p>
             </div>
           </>

@@ -19,6 +19,7 @@ import {
   humanize,
   useNotify,
 } from "@/components/admin/ui"
+import { useLanguage } from "@/lib/i18n"
 
 /**
  * Operational account management. Medical records are never returned by the
@@ -33,6 +34,7 @@ export function UserTable({
   description: string
   fixedRole?: string
 }) {
+  const { t } = useLanguage()
   const notify = useNotify()
   const [role, setRole] = useState(fixedRole || "all")
   const [status, setStatus] = useState("all")
@@ -113,7 +115,7 @@ export function UserTable({
       </div>
 
       <p className="mb-3 text-xs text-slate-500">
-        Privacy: this view shows account information only. Patients' medical records are not accessible from the admin portal.
+        {t("Privacy: this view shows account information only. Patients' medical records are not accessible from the admin portal.")}
       </p>
 
       <Panel padded={false}>
@@ -148,7 +150,7 @@ export function UserTable({
           {data && data.pages > 1 && (
             <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-sm text-slate-500">
               <span>
-                Page {data.page} of {data.pages} · {formatNumber(data.total)} accounts
+                {t("Page {page} of {pages} · {count} accounts", { page: data.page, pages: data.pages, count: formatNumber(data.total) })}
               </span>
               <div className="flex gap-2">
                 <Btn size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import AiMediCompanion from '@/components/patient-dashboard/ai-medi-companion'
+import { LanguageProvider } from '@/lib/i18n'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -24,8 +25,10 @@ export default async function RootLayout({
             suppressHydrationWarning
         >
             <body suppressHydrationWarning>
-                {children}
-                <AiMediCompanion />
+                <LanguageProvider initialLanguage={isArabic ? 'ar' : 'en'}>
+                    {children}
+                    <AiMediCompanion />
+                </LanguageProvider>
             </body>
         </html>
     )

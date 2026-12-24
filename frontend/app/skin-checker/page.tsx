@@ -13,32 +13,35 @@ import {
 import { ImageUpload } from "@/components/image-upload"
 import { SiteHeader } from "@/components/site-header"
 import { PageHero } from "@/components/page-hero"
+import { useLanguage } from "@/lib/i18n"
 
 const PHOTO_TIPS = [
-  "اختار مكان فيه إضاءة طبيعية أو إضاءة قوية وواضحة.",
-  "اتأكد إن المنطقة ظاهرة بوضوح، وصوّرها من مسافة حوالي 10 لـ 20 سم.",
-  "خلّي جزء بسيط من الجلد المحيط بالمنطقة ظاهر في الصورة.",
-  "ابعد عن الفلاتر والظلال القوية وانعكاس ضوء الفلاش.",
-  "يفضّل تشيل الكريمات أو مستحضرات التجميل من المنطقة قبل التصوير، لو أمكن.",
+  "Choose a place with natural or bright, clear lighting.",
+  "Make sure the area is clearly visible and photograph it from about 10–20 cm away.",
+  "Include a small amount of the surrounding skin in the photo.",
+  "Avoid filters, strong shadows, and flash glare.",
+  "If possible, remove creams or makeup from the area before taking the photo.",
 ]
 
 export default function SkinCheckerPage() {
+  const { t } = useLanguage()
+
   return (
     <div className="min-h-screen bg-muted/40">
       <SiteHeader activeHref="/skin-checker" />
 
       <PageHero
         crumbs={[
-          { label: "الرئيسية", href: "/" },
-          { label: "تقييم البشرة" },
+          { label: t("Home"), href: "/" },
+          { label: t("Skin assessment") },
         ]}
-        badge="تقييم البشرة بمساعدة الذكاء الاصطناعي"
-        title="اطمّن على بشرتك"
-        description="ارفع صورة واضحة للمنطقة اللي حابب تقيّمها، وسيتم فحص جودة الصورة والتأكد من إنها مناسبة للتحليل قبل ما تبدأ العملية، علشان تحصل على تقييم مبدئي مبني على صورة واضحة."
+        badge={t("AI-assisted skin assessment")}
+        title={t("Check your skin")}
+        description={t("Upload a clear photo of the area you want to assess. We will check its quality and suitability for analysis before providing a preliminary assessment based on the image.")}
         highlights={[
-          "ارفع صورتك بسهولة",
-          "فحص تلقائي للصورة",
-          "اعرف نتيجة التقييم",
+          t("Upload your photo easily"),
+          t("Automatic image quality check"),
+          t("View your assessment results"),
         ]}
       />
 
@@ -48,12 +51,11 @@ export default function SkinCheckerPage() {
           <Card className="overflow-hidden rounded-2xl border shadow-sm">
             <CardHeader className="border-b bg-muted/30">
               <CardTitle className="text-lg text-secondary">
-                ارفع صورة بشرتك
+                {t("Upload a skin photo")}
               </CardTitle>
 
               <CardDescription>
-                ارفع صورة بصيغة JPG أو PNG. هنستخدم الصورة علشان نعمل التقييم
-                المطلوب، مع الحفاظ على خصوصية بياناتك.
+                {t("Upload a JPG or PNG image. We will use it for the requested assessment while protecting your privacy.")}
               </CardDescription>
             </CardHeader>
 
@@ -72,7 +74,7 @@ export default function SkinCheckerPage() {
                   </div>
 
                   <h2 className="font-semibold text-secondary">
-                    إزاي تحصل على أفضل نتيجة؟
+                    {t("How to get the best result")}
                   </h2>
                 </div>
 
@@ -83,7 +85,7 @@ export default function SkinCheckerPage() {
                       className="flex gap-2.5 text-sm leading-6 text-gray-600"
                     >
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                      {tip}
+                      {t(tip)}
                     </li>
                   ))}
                 </ul>
@@ -98,14 +100,12 @@ export default function SkinCheckerPage() {
                   </div>
 
                   <h2 className="font-semibold text-secondary">
-                    خصوصيتك وأمان بياناتك
+                    {t("Your privacy and data security")}
                   </h2>
                 </div>
 
                 <p className="mt-3 text-sm leading-6 text-gray-600">
-                  بنهتم بخصوصية صورك وبياناتك. الصور بتتنقل بشكل آمن وبتتحفظ
-                  بشكل خاص داخل حسابك، ومش بتكون متاحة للعامة أو منشورة بشكل
-                  علني.
+                  {t("We protect the privacy of your photos and data. Images are transmitted securely and stored privately in your account; they are not publicly available or published.")}
                 </p>
               </CardContent>
             </Card>
@@ -113,6 +113,7 @@ export default function SkinCheckerPage() {
             {/* Medical Warning */}
             <div
               role="note"
+              aria-label={t("Urgent medical warning")}
               className="rounded-2xl border border-amber-200 bg-amber-50 p-5"
             >
               <div className="flex gap-3">
@@ -120,14 +121,11 @@ export default function SkinCheckerPage() {
 
                 <div>
                   <p className="text-sm font-semibold text-amber-900">
-                    إمتى لازم تطلب مساعدة طبية فورًا؟
+                    {t("When should you seek medical help immediately?")}
                   </p>
 
                   <p className="mt-1 text-sm leading-6 text-amber-800">
-                    لو لاحظت نزيف، أو انتشار سريع للتغيرات الجلدية، أو ألم شديد،
-                    أو أعراض مصاحبة زي ارتفاع درجة الحرارة، اطلب المساعدة الطبية
-                    فورًا. ولو عندك صعوبة في التنفس، توجّه للطوارئ مباشرة.
-                    متعتمدش على التقييم الإلكتروني في الحالات دي.
+                    {t("If you notice bleeding, rapidly spreading skin changes, severe pain, or accompanying symptoms such as fever, seek medical help immediately. If you have difficulty breathing, go to emergency care at once. Do not rely on an online assessment in these situations.")}
                   </p>
                 </div>
               </div>
@@ -135,15 +133,9 @@ export default function SkinCheckerPage() {
           </aside>
         </div>
 
-        {/* Medical Disclaimer */}
+        {/* Medical disclaimer */}
         <p className="mx-auto mt-10 max-w-3xl text-center text-xs leading-6 text-gray-500">
-          <strong className="font-semibold text-gray-600">
-            تنويه طبي مهم:
-          </strong>{" "}
-          الأداة دي بتقدّم تقييمًا مبدئيًا بمساعدة الذكاء الاصطناعي لأغراض
-          معلوماتية وتوعوية فقط، ومش بديل عن استشارة طبيب الجلدية أو التشخيص
-          الطبي أو العلاج. لو عندك أي أعراض أو مخاوف بخصوص بشرتك، الأفضل ترجع
-          لطبيب متخصص علشان تحصل على التقييم والرعاية المناسبة.
+          {t("For informational purposes only; not a diagnosis or a substitute for professional medical advice.")}
         </p>
       </main>
     </div>

@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/card';
 import { SiteHeader } from '@/components/site-header';
 import { PageHero } from '@/components/page-hero';
+import { useLanguage } from '@/lib/i18n';
 
 type AnemiaFormData = {
   gender: string;
@@ -98,24 +99,24 @@ function getHasAnemia(result: AnemiaApiResult): boolean | null {
   return null;
 }
 
-function getRiskDetails(result: AnemiaApiResult) {
+function getRiskDetails(result: AnemiaApiResult, t: (text: string) => string) {
   const probability = normalizePercent(result.probability_anemia);
   const hasAnemia = getHasAnemia(result);
   const risk = String(result.risk_level ?? '').toLowerCase();
 
   if (
     risk.includes('high') ||
-    risk.includes('مرتفع') ||
-    risk.includes('عالي') ||
+    risk.includes(t('مرتفع')) ||
+    risk.includes(t('عالي')) ||
     (probability !== null && probability >= 70)
   ) {
     return {
-      title: 'مؤشر احتمالية الأنيميا مرتفع',
-      shortTitle: 'مرتفع',
+      title: t('مؤشر احتمالية الأنيميا مرتفع'),
+      shortTitle: t('مرتفع'),
       description:
-        'النتيجة بتشير إلى أهمية مراجعة الطبيب لمناقشة نتائج صورة الدم وتحديد إذا كنت محتاج فحوصات إضافية.',
+        t('النتيجة بتشير إلى أهمية مراجعة الطبيب لمناقشة نتائج صورة الدم وتحديد إذا كنت محتاج فحوصات إضافية.'),
       interpretation:
-        'النموذج أعطى مؤشرًا مرتفعًا لاحتمالية الأنيميا. ده تقييم مبدئي، مش تشخيص نهائي، ولازم يتراجع مع الطبيب وباقي نتائج صورة الدم.',
+        t('النموذج أعطى مؤشرًا مرتفعًا لاحتمالية الأنيميا. ده تقييم مبدئي، مش تشخيص نهائي، ولازم يتراجع مع الطبيب وباقي نتائج صورة الدم.'),
       color: 'text-red-700',
       background: 'bg-red-50',
       border: 'border-red-200',
@@ -126,16 +127,16 @@ function getRiskDetails(result: AnemiaApiResult) {
   if (
     risk.includes('moderate') ||
     risk.includes('medium') ||
-    risk.includes('متوسط') ||
+    risk.includes(t('متوسط')) ||
     (probability !== null && probability >= 40)
   ) {
     return {
-      title: 'مؤشر احتمالية الأنيميا متوسط',
-      shortTitle: 'متوسط',
+      title: t('مؤشر احتمالية الأنيميا متوسط'),
+      shortTitle: t('متوسط'),
       description:
-        'بعض المؤشرات محتاجة اهتمام ومراجعة في سياق باقي نتائج التحليل.',
+        t('بعض المؤشرات محتاجة اهتمام ومراجعة في سياق باقي نتائج التحليل.'),
       interpretation:
-        'النتيجة بتوضح وجود مؤشرات تستحق المراجعة. يُفضّل مناقشة تحليل CBC مع طبيبك، خصوصًا لو عندك أعراض زي التعب أو الدوخة أو ضيق النفس.',
+        t('النتيجة بتوضح وجود مؤشرات تستحق المراجعة. يُفضّل مناقشة تحليل CBC مع طبيبك، خصوصًا لو عندك أعراض زي التعب أو الدوخة أو ضيق النفس.'),
       color: 'text-amber-700',
       background: 'bg-amber-50',
       border: 'border-amber-200',
@@ -145,17 +146,17 @@ function getRiskDetails(result: AnemiaApiResult) {
 
   if (
     risk.includes('low') ||
-    risk.includes('منخفض') ||
-    risk.includes('مطمئن') ||
+    risk.includes(t('منخفض')) ||
+    risk.includes(t('مطمئن')) ||
     (probability !== null && probability < 40)
   ) {
     return {
-      title: 'مؤشر التقييم مطمئن',
-      shortTitle: 'منخفض',
+      title: t('مؤشر التقييم مطمئن'),
+      shortTitle: t('منخفض'),
       description:
-        'النتيجة ضمن النطاق الأقل حسب تصنيف النموذج.',
+        t('النتيجة ضمن النطاق الأقل حسب تصنيف النموذج.'),
       interpretation:
-        'المؤشرات المدخلة مرتبطة بدرجة تقييم أقل في الفحص ده. لكن النتيجة وحدها مش كافية لاستبعاد الأنيميا بشكل مؤكد، خصوصًا لو عندك أعراض.',
+        t('المؤشرات المدخلة مرتبطة بدرجة تقييم أقل في الفحص ده. لكن النتيجة وحدها مش كافية لاستبعاد الأنيميا بشكل مؤكد، خصوصًا لو عندك أعراض.'),
       color: 'text-emerald-700',
       background: 'bg-emerald-50',
       border: 'border-emerald-200',
@@ -165,12 +166,12 @@ function getRiskDetails(result: AnemiaApiResult) {
 
   if (hasAnemia === true) {
     return {
-      title: 'المؤشرات قد تكون مرتبطة بالأنيميا',
-      shortTitle: 'يحتاج متابعة',
+      title: t('المؤشرات قد تكون مرتبطة بالأنيميا'),
+      shortTitle: t('يحتاج متابعة'),
       description:
-        'نتيجة النموذج تشير إلى وجود مؤشرات تستحق المراجعة الطبية.',
+        t('نتيجة النموذج تشير إلى وجود مؤشرات تستحق المراجعة الطبية.'),
       interpretation:
-        'نتيجة الفحص تشير إلى احتمال وجود أنيميا. راجع الطبيب لتقييم صورة الدم كاملة وتحديد السبب المحتمل.',
+        t('نتيجة الفحص تشير إلى احتمال وجود أنيميا. راجع الطبيب لتقييم صورة الدم كاملة وتحديد السبب المحتمل.'),
       color: 'text-red-700',
       background: 'bg-red-50',
       border: 'border-red-200',
@@ -180,12 +181,12 @@ function getRiskDetails(result: AnemiaApiResult) {
 
   if (hasAnemia === false) {
     return {
-      title: 'مؤشر التقييم مطمئن',
-      shortTitle: 'منخفض',
+      title: t('مؤشر التقييم مطمئن'),
+      shortTitle: t('منخفض'),
       description:
-        'النموذج لم يكتشف مؤشرًا إيجابيًا للأنيميا في البيانات المدخلة.',
+        t('النموذج لم يكتشف مؤشرًا إيجابيًا للأنيميا في البيانات المدخلة.'),
       interpretation:
-        'النتيجة مطمئنة حسب البيانات اللي تم إدخالها، لكنها لا تستبعد الأنيميا بشكل كامل ولا تغني عن مراجعة الطبيب عند وجود أعراض.',
+        t('النتيجة مطمئنة حسب البيانات اللي تم إدخالها، لكنها لا تستبعد الأنيميا بشكل كامل ولا تغني عن مراجعة الطبيب عند وجود أعراض.'),
       color: 'text-emerald-700',
       background: 'bg-emerald-50',
       border: 'border-emerald-200',
@@ -236,9 +237,11 @@ function SectionCard({
 function AssessmentMeter({
   percentage,
   category,
+  t,
 }: {
   percentage: number;
   category: NonNullable<ReturnType<typeof getRiskDetails>>;
+  t: (text: string) => string;
 }) {
   const Icon = category.icon;
 
@@ -246,9 +249,7 @@ function AssessmentMeter({
     <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-slate-500">
-            نسبة احتمالية الأنيميا حسب النموذج
-          </p>
+          <p className="text-sm font-medium text-slate-500">{t('نسبة احتمالية الأنيميا حسب النموذج')}</p>
 
           <div className="mt-2 flex items-baseline gap-2">
             <span
@@ -257,9 +258,7 @@ function AssessmentMeter({
             >
               {percentage.toFixed(1)}%
             </span>
-            <span className="text-sm text-slate-500">
-              تقدير النموذج
-            </span>
+            <span className="text-sm text-slate-500">{t('تقدير النموذج')}</span>
           </div>
         </div>
 
@@ -280,17 +279,17 @@ function AssessmentMeter({
         </div>
 
         <div className="mt-3 grid grid-cols-3 text-center text-xs font-medium text-slate-500">
-          <span>أقل</span>
-          <span>متوسط</span>
-          <span>أعلى</span>
+          <span>{t('أقل')}</span>
+          <span>{t('متوسط')}</span>
+          <span>{t('أعلى')}</span>
         </div>
       </div>
 
       <div className="mt-5 flex items-start gap-2 rounded-xl bg-blue-50 p-3 text-xs leading-5 text-blue-900">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <p>
-          النسبة دي تقدير صادر عن النموذج بناءً على البيانات المدخلة،
-          وليست احتمالًا طبيًا مؤكدًا أو تشخيصًا.
+          {t('النسبة دي تقدير صادر عن النموذج بناءً على البيانات المدخلة،')}
+          {t('وليست احتمالًا طبيًا مؤكدًا أو تشخيصًا.')}
         </p>
       </div>
     </div>
@@ -300,11 +299,13 @@ function AssessmentMeter({
 function ResultDetails({
   result,
   formData,
+  t,
 }: {
   result: AnemiaApiResult;
   formData: AnemiaFormData;
+  t: (text: string) => string;
 }) {
-  const category = getRiskDetails(result);
+  const category = getRiskDetails(result, t);
   const probability = normalizePercent(result.probability_anemia);
   const noAnemiaProbability = normalizePercent(
     result.probability_no_anemia,
@@ -315,50 +316,48 @@ function ResultDetails({
 
   const recommendations = [
     {
-      title: 'راجع طبيبك لمناقشة نتيجة صورة الدم',
+      title: t('راجع طبيبك لمناقشة نتيجة صورة الدم'),
       description:
-        'اعرض تقرير CBC كامل على الطبيب، مش القيم الأربعة بس، علشان يراجع عدد كريات الدم ومؤشراتها وباقي النتائج مع الأعراض والتاريخ الصحي.',
-      priority: 'متابعة طبية',
+        t('اعرض تقرير CBC كامل على الطبيب، مش القيم الأربعة بس، علشان يراجع عدد كريات الدم ومؤشراتها وباقي النتائج مع الأعراض والتاريخ الصحي.'),
+      priority: t('متابعة طبية'),
     },
     {
-      title: 'اسأل الطبيب عن الفحوصات المكملة عند الحاجة',
+      title: t('اسأل الطبيب عن الفحوصات المكملة عند الحاجة'),
       description:
-        'حسب نتيجة CBC والأعراض، الطبيب ممكن يطلب فحوصات زي Ferritin ومخزون الحديد، أو فيتامين B12 وحمض الفوليك، لتحديد السبب المحتمل.',
-      priority: 'فحوصات',
+        t('حسب نتيجة CBC والأعراض، الطبيب ممكن يطلب فحوصات زي Ferritin ومخزون الحديد، أو فيتامين B12 وحمض الفوليك، لتحديد السبب المحتمل.'),
+      priority: t('فحوصات'),
     },
     {
-      title: 'اهتم بالتغذية المتوازنة',
+      title: t('اهتم بالتغذية المتوازنة'),
       description:
-        'احرص على تناول وجبات متنوعة تحتوي على مصادر الحديد والبروتين والخضروات. التغذية مهمة للصحة، لكنها مش بديل عن تحديد سبب الأنيميا وعلاجها.',
-      priority: 'نمط الحياة',
+        t('احرص على تناول وجبات متنوعة تحتوي على مصادر الحديد والبروتين والخضروات. التغذية مهمة للصحة، لكنها مش بديل عن تحديد سبب الأنيميا وعلاجها.'),
+      priority: t('نمط الحياة'),
     },
     {
-      title: 'ما تبدأش مكملات من نفسك',
+      title: t('ما تبدأش مكملات من نفسك'),
       description:
-        'مش كل أنواع الأنيميا سببها نقص الحديد. ما تبدأش مكملات الحديد أو الفيتامينات إلا بعد تقييم الطبيب وتحديد احتياجك.',
-      priority: 'معلومة مهمة',
+        t('مش كل أنواع الأنيميا سببها نقص الحديد. ما تبدأش مكملات الحديد أو الفيتامينات إلا بعد تقييم الطبيب وتحديد احتياجك.'),
+      priority: t('معلومة مهمة'),
     },
   ];
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="space-y-5">
       <Card className="overflow-hidden rounded-2xl border shadow-sm">
         <CardContent className="p-5 sm:p-7">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <MediPet pose="caring" size={92} />
 
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-500">
-                نتيجة تقييمك الصحي
-              </p>
+              <p className="text-sm font-semibold text-slate-500">{t('نتيجة تقييمك الصحي')}</p>
 
               <h2 className="mt-1 text-2xl font-bold text-[#002855]">
-                {category?.title ?? 'تم استلام نتيجة التحليل'}
+                {category?.title ?? t('تم استلام نتيجة التحليل')}
               </h2>
 
               <p className="mt-2 text-sm leading-6 text-slate-600">
                 {category?.description ??
-                  'تم استلام نتيجة التحليل. راجع التفاصيل التالية وناقشها مع الطبيب.'}
+                  t('تم استلام نتيجة التحليل. راجع التفاصيل التالية وناقشها مع الطبيب.')}
               </p>
             </div>
           </div>
@@ -368,6 +367,7 @@ function ResultDetails({
               <AssessmentMeter
                 percentage={probability}
                 category={category}
+                t={t}
               />
             </div>
           )}
@@ -381,9 +381,7 @@ function ResultDetails({
                   className={`mt-0.5 h-5 w-5 shrink-0 ${category.color}`}
                 />
                 <div>
-                  <h3 className={`font-semibold ${category.color}`}>
-                    إيه معنى النتيجة دي؟
-                  </h3>
+                  <h3 className={`font-semibold ${category.color}`}>{t('إيه معنى النتيجة دي؟')}</h3>
                   <p className="mt-1 text-sm leading-6 text-slate-700">
                     {category.interpretation}
                   </p>
@@ -394,19 +392,19 @@ function ResultDetails({
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-slate-200 p-4">
-              <p className="text-sm text-slate-500">نتيجة التصنيف</p>
+              <p className="text-sm text-slate-500">{t('نتيجة التصنيف')}</p>
               <p className="mt-1 text-lg font-bold text-[#002855]">
                 {hasAnemia === null
-                  ? 'غير محددة'
+                  ? t('غير محددة')
                   : hasAnemia
-                    ? 'مؤشر إيجابي للأنيميا'
-                    : 'مؤشر سلبي للأنيميا'}
+                    ? t('مؤشر إيجابي للأنيميا')
+                    : t('مؤشر سلبي للأنيميا')}
               </p>
             </div>
 
             {confidence !== null && (
               <div className="rounded-xl border border-slate-200 p-4">
-                <p className="text-sm text-slate-500">ثقة النموذج</p>
+                <p className="text-sm text-slate-500">{t('ثقة النموذج')}</p>
                 <p
                   className="mt-1 text-lg font-bold text-[#002855]"
                   dir="ltr"
@@ -418,9 +416,7 @@ function ResultDetails({
 
             {probability !== null && (
               <div className="rounded-xl border border-red-100 bg-red-50 p-4">
-                <p className="text-sm text-red-700">
-                  احتمالية الأنيميا حسب النموذج
-                </p>
+                <p className="text-sm text-red-700">{t('احتمالية الأنيميا حسب النموذج')}</p>
                 <p className="mt-1 text-lg font-bold text-red-800" dir="ltr">
                   {probability.toFixed(1)}%
                 </p>
@@ -429,9 +425,7 @@ function ResultDetails({
 
             {noAnemiaProbability !== null && (
               <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4">
-                <p className="text-sm text-emerald-700">
-                  احتمالية عدم الأنيميا حسب النموذج
-                </p>
+                <p className="text-sm text-emerald-700">{t('احتمالية عدم الأنيميا حسب النموذج')}</p>
                 <p
                   className="mt-1 text-lg font-bold text-emerald-800"
                   dir="ltr"
@@ -444,9 +438,7 @@ function ResultDetails({
 
           {(result.anemia_type || result.diagnosis || result.disease) && (
             <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="font-semibold text-[#002855]">
-                تفاصيل إضافية من نتيجة النموذج
-              </h3>
+              <h3 className="font-semibold text-[#002855]">{t('تفاصيل إضافية من نتيجة النموذج')}</h3>
               <p className="mt-2 text-sm leading-6 text-slate-700">
                 {String(
                   result.anemia_type ??
@@ -467,14 +459,14 @@ function ResultDetails({
 
       <SectionCard
         icon={Droplets}
-        title="نتائج تحليل الدم اللي أدخلتها"
-        description="القيم دي هي البيانات المستخدمة في التقييم."
+        title={t('نتائج تحليل الدم اللي أدخلتها')}
+        description={t('القيم دي هي البيانات المستخدمة في التقييم.')}
       >
         <div className="grid gap-3 sm:grid-cols-2">
           {[
             {
-              label: 'النوع',
-              value: formData.gender === 'male' ? 'ذكر' : 'أنثى',
+              label: t('النوع'),
+              value: formData.gender === 'male' ? t('ذكر') : t('أنثى'),
               unit: '',
             },
             {
@@ -501,8 +493,8 @@ function ResultDetails({
 
       <SectionCard
         icon={ClipboardCheck}
-        title="الخطوات اللي بننصحك تبدأ بيها"
-        description="إرشادات عامة تساعدك تعرف الخطوة المناسبة بعد ظهور النتيجة."
+        title={t('الخطوات اللي بننصحك تبدأ بيها')}
+        description={t('إرشادات عامة تساعدك تعرف الخطوة المناسبة بعد ظهور النتيجة.')}
       >
         <div className="space-y-3">
           {recommendations.map((item) => (
@@ -528,17 +520,17 @@ function ResultDetails({
 
       <SectionCard
         icon={HeartPulse}
-        title="أعراض مهم ما تتجاهلهاش"
-        description="بعض الأعراض ممكن تكون مرتبطة بالأنيميا، لكنها ممكن تحصل لأسباب صحية مختلفة."
+        title={t('أعراض مهم ما تتجاهلهاش')}
+        description={t('بعض الأعراض ممكن تكون مرتبطة بالأنيميا، لكنها ممكن تحصل لأسباب صحية مختلفة.')}
       >
         <div className="grid gap-3 sm:grid-cols-2">
           {[
-            'التعب والإرهاق المستمر',
-            'الدوخة أو الصداع المتكرر',
-            'شحوب البشرة',
-            'ضيق النفس مع المجهود',
-            'خفقان القلب',
-            'برودة اليدين والقدمين',
+            t('التعب والإرهاق المستمر'),
+            t('الدوخة أو الصداع المتكرر'),
+            t('شحوب البشرة'),
+            t('ضيق النفس مع المجهود'),
+            t('خفقان القلب'),
+            t('برودة اليدين والقدمين'),
           ].map((symptom) => (
             <div
               key={symptom}
@@ -551,38 +543,28 @@ function ResultDetails({
         </div>
 
         <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
-          <h4 className="font-semibold text-red-900">
-            إمتى لازم تطلب رعاية طبية عاجلة؟
-          </h4>
+          <h4 className="font-semibold text-red-900">{t('إمتى لازم تطلب رعاية طبية عاجلة؟')}</h4>
           <p className="mt-1 text-sm leading-6 text-red-800">
-            لو عندك ضيق شديد في التنفس، أو ألم في الصدر، أو إغماء، أو نزيف
-            واضح، اطلب رعاية طبية عاجلة بدلًا من الاعتماد على التقييم الإلكتروني.
+            {t('لو عندك ضيق شديد في التنفس، أو ألم في الصدر، أو إغماء، أو نزيف')}
+            {t('واضح، اطلب رعاية طبية عاجلة بدلًا من الاعتماد على التقييم الإلكتروني.')}
           </p>
         </div>
       </SectionCard>
 
       <SectionCard
         icon={Stethoscope}
-        title="إزاي تتأكد من سبب الأنيميا؟"
-        description="تحليل CBC بيساعد في اكتشاف أنماط مختلفة، لكن تحديد السبب ممكن يحتاج فحوصات إضافية حسب تقييم الطبيب."
+        title={t('إزاي تتأكد من سبب الأنيميا؟')}
+        description={t('تحليل CBC بيساعد في اكتشاف أنماط مختلفة، لكن تحديد السبب ممكن يحتاج فحوصات إضافية حسب تقييم الطبيب.')}
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-slate-200 p-4">
-            <h4 className="font-semibold text-[#002855]">
-              Ferritin ومخزون الحديد
-            </h4>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              ممكن يساعد في تقييم مخزون الحديد بالجسم، خصوصًا لو الطبيب شاكك في نقص الحديد.
-            </p>
+            <h4 className="font-semibold text-[#002855]">{t('Ferritin ومخزون الحديد')}</h4>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{t('ممكن يساعد في تقييم مخزون الحديد بالجسم، خصوصًا لو الطبيب شاكك في نقص الحديد.')}</p>
           </div>
 
           <div className="rounded-xl border border-slate-200 p-4">
-            <h4 className="font-semibold text-[#002855]">
-              فيتامين B12 وحمض الفوليك
-            </h4>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              ممكن الطبيب يطلب قياسهم لو نمط صورة الدم أو الأعراض بتشير لاحتمال وجود نقص في أي منهم.
-            </p>
+            <h4 className="font-semibold text-[#002855]">{t('فيتامين B12 وحمض الفوليك')}</h4>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{t('ممكن الطبيب يطلب قياسهم لو نمط صورة الدم أو الأعراض بتشير لاحتمال وجود نقص في أي منهم.')}</p>
           </div>
         </div>
       </SectionCard>
@@ -591,14 +573,12 @@ function ResultDetails({
         <div className="flex items-start gap-3">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-slate-600" />
           <div>
-            <h4 className="font-semibold text-slate-800">
-              معلومات طبية مهمة
-            </h4>
+            <h4 className="font-semibold text-slate-800">{t('معلومات طبية مهمة')}</h4>
             <p className="mt-1 text-sm leading-6 text-slate-600">
-              التقييم ده أداة فحص مبدئي بتعتمد على نموذج ذكاء اصطناعي،
-              والغرض منه تقديم مؤشر مساعد لفهم بعض نتائج صورة الدم. مش
-              تشخيص طبي، ومش بديل عن مراجعة الطبيب أو التحاليل الإضافية.
-              ما تبدأش أو توقف أي دواء أو مكمل غذائي بناءً على النتيجة دي.
+              {t('التقييم ده أداة فحص مبدئي بتعتمد على نموذج ذكاء اصطناعي،')}
+              {t('والغرض منه تقديم مؤشر مساعد لفهم بعض نتائج صورة الدم. مش')}
+              {t('تشخيص طبي، ومش بديل عن مراجعة الطبيب أو التحاليل الإضافية.')}
+              {t('ما تبدأش أو توقف أي دواء أو مكمل غذائي بناءً على النتيجة دي.')}
             </p>
           </div>
         </div>
@@ -608,6 +588,7 @@ function ResultDetails({
 }
 
 export default function AnemiaResultsPage() {
+  const { t } = useLanguage()
   const [assessment, setAssessment] = useState<StoredAssessment | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -643,14 +624,12 @@ export default function AnemiaResultsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-muted/40" dir="rtl">
+      <div className="min-h-screen bg-muted/40">
         <SiteHeader activeHref="/lab-assessments" />
         <div className="container mx-auto flex min-h-[60vh] items-center justify-center px-4">
           <div className="text-center">
             <MediPet pose="thinking" size={80} />
-            <p className="mt-4 font-medium text-[#002855]">
-              بنجهز نتيجة تقييمك...
-            </p>
+            <p className="mt-4 font-medium text-[#002855]">{t('بنجهز نتيجة تقييمك...')}</p>
           </div>
         </div>
       </div>
@@ -659,7 +638,7 @@ export default function AnemiaResultsPage() {
 
   if (!assessment) {
     return (
-      <div className="min-h-screen bg-muted/40" dir="rtl">
+      <div className="min-h-screen bg-muted/40">
         <SiteHeader activeHref="/lab-assessments" />
 
         <main className="container mx-auto max-w-3xl px-4 py-16">
@@ -667,18 +646,12 @@ export default function AnemiaResultsPage() {
             <CardContent className="p-8 text-center">
               <MediPet pose="thinking" size={92} />
 
-              <h1 className="mt-4 text-2xl font-bold text-[#002855]">
-                مفيش نتيجة متاحة حاليًا
-              </h1>
+              <h1 className="mt-4 text-2xl font-bold text-[#002855]">{t('مفيش نتيجة متاحة حاليًا')}</h1>
 
-              <p className="mt-3 text-sm leading-6 text-slate-600">
-                ابدأ تقييم الأنيميا الأول علشان نقدر نعرض نتيجة التحليل هنا.
-              </p>
+              <p className="mt-3 text-sm leading-6 text-slate-600">{t('ابدأ تقييم الأنيميا الأول علشان نقدر نعرض نتيجة التحليل هنا.')}</p>
 
               <Button asChild className="mt-6 gap-2">
-                <Link href="/anemia-prediction">
-                  ابدأ تقييم الأنيميا
-                  <ArrowRight className="h-4 w-4" />
+                <Link href="/anemia-prediction">{t('ابدأ تقييم الأنيميا')}<ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
             </CardContent>
@@ -689,23 +662,23 @@ export default function AnemiaResultsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-muted/40" dir="rtl">
+    <div className="min-h-screen bg-muted/40">
       <SiteHeader activeHref="/lab-assessments" />
 
       <PageHero
         crumbs={[
-          { label: 'الرئيسية', href: '/' },
-          { label: 'التقييمات المعملية', href: '/lab-assessments' },
-          { label: 'تقييم احتمالية الإصابة بالأنيميا', href: '/anemia-prediction' },
-          { label: 'نتيجة التقييم' },
+          { label: t('الرئيسية'), href: '/' },
+          { label: t('التقييمات المعملية'), href: '/lab-assessments' },
+          { label: t('تقييم احتمالية الإصابة بالأنيميا'), href: '/anemia-prediction' },
+          { label: t('نتيجة التقييم') },
         ]}
-        badge="نتيجة الفحص المبدئي"
-        title="نتيجة تقييم الأنيميا"
-        description="راجع نتيجة التقييم والمؤشرات اللي أدخلتها، واعرف الخطوات المقترحة لمتابعة صحتك."
+        badge={t('نتيجة الفحص المبدئي')}
+        title={t('نتيجة تقييم الأنيميا')}
+        description={t('راجع نتيجة التقييم والمؤشرات اللي أدخلتها، واعرف الخطوات المقترحة لمتابعة صحتك.')}
         highlights={[
-          'ملخص نتيجة التقييم',
-          'مراجعة قيم صورة الدم',
-          'إرشادات للمتابعة الصحية',
+          t('ملخص نتيجة التقييم'),
+          t('مراجعة قيم صورة الدم'),
+          t('إرشادات للمتابعة الصحية'),
         ]}
       />
 
@@ -713,6 +686,7 @@ export default function AnemiaResultsPage() {
         <ResultDetails
           result={assessment.result}
           formData={assessment.formData}
+          t={t}
         />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
@@ -721,25 +695,16 @@ export default function AnemiaResultsPage() {
             onClick={handleNewTest}
             className="gap-2 bg-primary text-white hover:bg-primary/90"
           >
-            <RefreshCw className="h-4 w-4" />
-            إجراء تقييم جديد
-          </Button>
+            <RefreshCw className="h-4 w-4" />{t('إجراء تقييم جديد')}</Button>
 
           <Button asChild variant="outline" className="gap-2">
-            <Link href="/lab-assessments">
-              العودة للتقييمات المعملية
-              <ArrowRight className="h-4 w-4" />
+            <Link href="/lab-assessments">{t('العودة للتقييمات المعملية')}<ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
         </div>
 
         <p className="mx-auto max-w-3xl text-center text-xs leading-5 text-gray-500">
-          <strong className="font-semibold text-gray-600">
-            تنويه طبي:
-          </strong>{' '}
-          الأداة دي مخصصة للفحص المبدئي وتقديم معلومات مساعدة فقط، ومش بديل
-          عن استشارة الطبيب أو التشخيص الطبي. احرص دايمًا على مراجعة نتائج
-          التحاليل مع متخصص رعاية صحية.
+          {t("This assessment provides health insights and does not replace professional medical advice.")}
         </p>
       </main>
     </div>
