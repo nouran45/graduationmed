@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
@@ -7,12 +6,15 @@ import { useRouter } from "next/navigation"
 import { LogOut } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { LanguageSwitcher, useLanguage } from "@/lib/i18n"
 import { getToken } from "@/lib/auth-client"
 import { pharmacyRequest, type PharmacyApplication } from "@/lib/api/pharmacy-applications"
-import { useLanguage } from "@/lib/i18n"
 
 import { OwnerProfile } from "@/components/pharmacy/owner-profile"
 import { OwnerExpiry } from "@/components/pharmacy/owner-expiry"
+import { OverviewCharts, type ChartOrder } from "@/components/pharmacy/overview-charts"
+import { ExpiryAlerts } from "@/components/pharmacy/expiry-alerts"
+import type { ExpiryFilter } from "@/lib/pharmacy-expiry"
 import { OwnerAnalytics } from "@/components/pharmacy/owner-analytics"
 import { OwnerOrders } from "@/components/pharmacy/owner-orders"
 
@@ -43,10 +45,6 @@ type Inventory = {
   items: Item[]
 }
 
-type OrderSummary = {
-  total: number
-}
-
 export function OwnerDashboard({
   application,
   preview = false,
@@ -56,11 +54,13 @@ export function OwnerDashboard({
   preview?: boolean
   staffMode?: boolean
 }) {
-  const { t } = useLanguage()
   const router = useRouter()
+  const { t } = useLanguage()
+  const locale = t("متوفر") === "متوفر" ? "ar-EG" : "en-GB"
 
   const [inventory, setInventory] = useState<Inventory | null>(null)
   const [orderCount, setOrderCount] = useState<number | null>(null)
+  const [recentOrders, setRecentOrders] = useState<ChartOrder[] | null>(null)
   const [sync, setSync] = useState<Record<string, unknown> | null>(null)
 
   const [query, setQuery] = useState("")
@@ -77,19 +77,11 @@ export function OwnerDashboard({
   const [loggingOut, setLoggingOut] = useState(false)
 
   const [section, setSection] = useState<
-    "overview" | "analytics" | "inventory" | "expiry" | "orders" | "stock" | "notifications" | "profile"
+    "overview" | "analytics" | "inventory" | "expiry" | "orders" | "notifications" | "profile"
   >(staffMode ? "orders" : "overview")
 
-  const [stockRunId, setStockRunId] = useState("")
-  const [stock, setStock] = useState<{
-    run_id: number
-    increases: number
-    decreases: number
-    items: Array<Record<string, unknown>>
-  } | null>(null)
-
-  const [stockLoading, setStockLoading] = useState(false)
-  const [stockError, setStockError] = useState("")
+  const [expiryFilter, setExpiryFilter] = useState<ExpiryFilter>("month")
+  const [refreshKey, setRefreshKey] = useState(0)
 
   // --------------------------------------------------
   // تسجيل الخروج
@@ -171,76 +163,44 @@ export function OwnerDashboard({
   }, [preview, staffMode])
 
   // --------------------------------------------------
-  // تغييرات المخزون
-  // --------------------------------------------------
-
-  async function loadStockChanges() {
-    if (!stockRunId.trim()) {
-      setStockError(t("أدخل رقم عملية المزامنة."))
-      return
-    }
-
-    setStockLoading(true)
-    setStockError("")
-    setStock(null)
-
-    try {
-      const result = await pharmacyRequest<{
-        run_id: number
-        increases: number
-        decreases: number
-        items: Array<Record<string, unknown>>
-      }>(
-        `/api/pharmacy-portal/stock-changes?run_id=${encodeURIComponent(
-          stockRunId.trim()
-        )}`
-      )
-
-      setStock(result)
-    } catch (error) {
-      setStockError(
-        error instanceof Error
-          ? error.message
-          : t("تعذر تحميل تغييرات المخزون.")
-      )
-    } finally {
-      setStockLoading(false)
-    }
-  }
-
-  // --------------------------------------------------
   // تحميل بيانات لوحة التحكم
   // --------------------------------------------------
 
+  // Orders and sync status do not depend on the inventory filters, so paging does not refetch them.
+  useEffect(() => {
+    if (preview) return
+    let active = true
+
+    pharmacyRequest<{ total: number; orders?: ChartOrder[] }>(
+      "/api/pharmacy/orders?limit=100",
+      { headers: { "X-Pharmacy-ID": application.pharmasync_id } }
+    )
+      .then((result) => {
+        if (!active) return
+        setOrderCount(result.total)
+        setRecentOrders(result.orders ?? [])
+      })
+      .catch(() => {
+        if (active && staffMode) setError(t("الطلبات غير متاحة مؤقتًا. يُرجى المحاولة مرة أخرى."))
+      })
+
+    if (!staffMode) {
+      pharmacyRequest<Record<string, unknown>>("/api/pharmacy-portal/sync-status")
+        .then((result) => { if (active) setSync(result) })
+        .catch(() => { /* keep the last known status */ })
+    }
+
+    return () => { active = false }
+  }, [preview, staffMode, application.pharmasync_id, refreshKey])
+
   const load = useCallback(async () => {
-    if (preview) {
+    if (preview || staffMode) {
       setLoading(false)
       return
     }
 
     setLoading(true)
     setError("")
-
-    if (staffMode) {
-      try {
-        const result = await pharmacyRequest<OrderSummary>(
-          "/api/pharmacy/orders?limit=1",
-          {
-            headers: {
-              "X-Pharmacy-ID": application.pharmasync_id,
-            },
-          }
-        )
-
-        setOrderCount(result.total)
-      } catch {
-        setOrderCount(null)
-        setError(t("الطلبات غير متاحة مؤقتًا. يُرجى المحاولة مرة أخرى."))
-      }
-
-      setLoading(false)
-      return
-    }
 
     const params = new URLSearchParams({
       limit: "25",
@@ -250,61 +210,18 @@ export function OwnerDashboard({
       category_key: category,
     })
 
-    const results = await Promise.allSettled([
-      pharmacyRequest<Inventory>(
-        `/api/pharmacy-portal/inventory?${params}`
-      ),
-
-      pharmacyRequest<OrderSummary>(
-        "/api/pharmacy/orders?limit=1",
-        {
-          headers: {
-            "X-Pharmacy-ID": application.pharmasync_id,
-          },
-        }
-      ),
-
-      pharmacyRequest<Record<string, unknown>>(
-        "/api/pharmacy-portal/sync-status"
-      ),
-    ])
-
-    if (results[0].status === "fulfilled") {
-      setInventory(results[0].value)
-    } else {
-      setInventory(null)
-
-      const reason = results[0].reason
-
+    try {
+      setInventory(await pharmacyRequest<Inventory>(`/api/pharmacy-portal/inventory?${params}`))
+    } catch (reason) {
       setError(
         reason instanceof Error
-          ? t("تعذر تحميل المخزون. {message}", { message: reason.message })
-          : t("تعذر تحميل المخزون. يُرجى المحاولة مرة أخرى.")
+          ? `${t("تعذر تحديث المخزون، وقد تكون البيانات المعروضة قديمة.")} ${reason.message}`
+          : t("تعذر تحديث المخزون، وقد تكون البيانات المعروضة قديمة.")
       )
     }
 
-    if (results[1].status === "fulfilled") {
-      setOrderCount(results[1].value.total)
-    } else {
-      setOrderCount(null)
-    }
-
-    if (results[2].status === "fulfilled") {
-      setSync(results[2].value)
-    } else {
-      setSync(null)
-    }
-
     setLoading(false)
-  }, [
-    offset,
-    search,
-    availability,
-    category,
-    preview,
-    staffMode,
-    application.pharmasync_id,
-  ])
+  }, [offset, search, availability, category, preview, staffMode])
 
   useEffect(() => {
     void load()
@@ -320,17 +237,11 @@ export function OwnerDashboard({
       ["overview", t("نظرة عامة")],
       ["analytics", t("التحليلات")],
       ["inventory", t("المخزون")],
+      ["expiry", t("الصلاحية")],
       ["orders", t("الطلبات")],
       ["notifications", t("الإشعارات")],
       ["profile", t("الملف الشخصي")],
     ] as const
-
-  const syncNote =
-    typeof sync?.note === "string"
-      ? sync.note
-      : sync
-        ? t("معلومات المزامنة متاحة.")
-        : t("حالة المزامنة غير متاحة.")
 
   const latestSync =
     sync?.latest_sync && typeof sync.latest_sync === "object"
@@ -344,12 +255,17 @@ export function OwnerDashboard({
 
   const syncLabel =
     syncDate && !Number.isNaN(syncDate.getTime())
-      ? new Intl.DateTimeFormat("ar-EG", {
+      ? new Intl.DateTimeFormat(locale, {
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: "Africa/Cairo",
       }).format(syncDate)
       : t("غير متاح")
+
+  const syncAgeDays =
+    syncDate && !Number.isNaN(syncDate.getTime())
+      ? Math.floor((Date.now() - syncDate.getTime()) / 86_400_000)
+      : null
 
   // --------------------------------------------------
   // العرض
@@ -366,12 +282,13 @@ export function OwnerDashboard({
           <Link href="" className="text-xl font-bold text-secondary">
             Medi<span className="text-primary">Check</span>
 
-            <span className="ml-1 text-xs font-semibold uppercase tracking-widest text-gray-400">
+            <span className="ms-1 text-xs font-semibold uppercase tracking-widest text-gray-400">
               {t("إدارة الصيدلية")}
             </span>
           </Link>
 
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
 
             <Button
               type="button"
@@ -381,7 +298,7 @@ export function OwnerDashboard({
               onClick={() => void handleLogout()}
               className="text-gray-600 transition-colors hover:bg-red-50 hover:text-red-600"
             >
-              <LogOut className="mr-1.5 h-4 w-4" />
+              <LogOut className="me-1.5 h-4 w-4" />
               {loggingOut ? t("جارٍ تسجيل الخروج…") : t("تسجيل الخروج")}
             </Button>
 
@@ -404,38 +321,22 @@ export function OwnerDashboard({
 
         {/* HERO */}
 
-        <div className="relative overflow-hidden rounded-3xl bg-secondary px-6 py-8 text-white shadow-lg sm:px-10 sm:py-10">
-
-          <div className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-primary/20 blur-3xl" />
-
-          <div className="relative flex flex-wrap items-end justify-between gap-5">
-
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-green-300">
-                {staffMode
-                  ? t("طلبات فريق الصيدلية")
-                  : t("بوابة إدارة الصيدلية")}
-              </p>
-
-              <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-                {application.pharmacy_name}
-              </h1>
-
-              <p className="mt-3 text-sm text-blue-100">
-                {t("مساحة عمل الصيدلية · رقم PharmaSync:")}{" "}
-                {application.pharmasync_id}
-              </p>
-            </div>
-
-            <button
-              onClick={() => void load()}
-              disabled={loading}
-              className="rounded-xl border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-50"
-            >
-              {loading ? t("جارٍ التحديث…") : t("تحديث البيانات")}
-            </button>
-
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-secondary px-6 py-5 text-white">
+          <div>
+            <h1 className="text-2xl font-bold">{application.pharmacy_name}</h1>
+            <p className="mt-1 text-sm text-blue-100">
+              {staffMode ? t("طلبات فريق الصيدلية") : t("بوابة إدارة الصيدلية")} · {t("رقم PharmaSync:")}{" "}
+              <bdi>{application.pharmasync_id}</bdi>
+            </p>
           </div>
+
+          <button
+            onClick={() => { setRefreshKey(n => n + 1); void load() }}
+            disabled={loading}
+            className="rounded-xl border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-50"
+          >
+            {loading ? t("جارٍ التحديث…") : t("تحديث البيانات")}
+          </button>
         </div>
 
         {/* NAVIGATION */}
@@ -450,8 +351,8 @@ export function OwnerDashboard({
               onClick={() => setSection(key)}
               aria-current={section === key ? "page" : undefined}
               className={`whitespace-nowrap rounded-xl px-5 py-3 text-sm font-semibold transition-colors ${section === key
-                  ? "bg-accent text-primary"
-                  : "text-gray-500 hover:bg-gray-50 hover:text-secondary"
+                ? "bg-accent text-primary"
+                : "text-gray-500 hover:bg-gray-50 hover:text-secondary"
                 }`}
             >
               {label}
@@ -473,41 +374,56 @@ export function OwnerDashboard({
         {/* OVERVIEW */}
 
         {section === "overview" && (
-          <div className="mt-7 grid gap-4 md:grid-cols-3">
+          <>
+            <div className="mt-6 grid gap-4 md:grid-cols-3">
+              {[
+                {
+                  label: t("المنتجات"),
+                  value: inventory?.total != null ? inventory.total.toLocaleString(locale) : "—",
+                  note: t("إجمالي سجلات المخزون الحالية"),
+                },
+                {
+                  label: t("طلبات MediCheck"),
+                  value: preview || orderCount == null ? "—" : orderCount.toLocaleString(locale),
+                  note: t("الطلبات المسندة إلى صيدليتك"),
+                },
+                {
+                  label: t("آخر مزامنة مكتملة"),
+                  value: syncLabel,
+                  note:
+                    syncAgeDays != null && syncAgeDays >= 2
+                      ? t("منذ {days} يومًا. البيانات قد تكون قديمة.", { days: syncAgeDays.toLocaleString(locale) })
+                      : t("بتوقيت القاهرة"),
+                  warn: syncAgeDays != null && syncAgeDays >= 2,
+                },
+              ].map((card) => (
+                <article
+                  key={card.label}
+                  className={`rounded-2xl border p-5 ${card.warn ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-white"}`}
+                >
+                  <p className="text-sm text-slate-600">{card.label}</p>
+                  <p className="mt-2 text-2xl font-bold">{card.value}</p>
+                  <p className="mt-1 text-xs text-slate-600">{card.note}</p>
+                </article>
+              ))}
+            </div>
 
-            <article className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-              <p className="text-sm text-slate-500">{t("المنتجات")}</p>
-              <p className="mt-3 text-3xl font-semibold">
-                {inventory?.total != null
-                  ? inventory.total.toLocaleString("ar-EG")
-                  : "—"}
-              </p>
-              <p className="mt-2 text-xs text-slate-500">
-                {t("إجمالي سجلات المخزون الحالية")}
-              </p>
-            </article>
+            <ExpiryAlerts
+              preview={preview}
+              refreshKey={refreshKey}
+              onSelect={(filter) => {
+                setExpiryFilter(filter)
+                setSection("expiry")
+              }}
+            />
 
-            <article className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-              <p className="text-sm text-slate-500">{t("طلبات MediCheck")}</p>
-              <p className="mt-3 text-3xl font-semibold">
-                {preview || orderCount == null ? "—" : orderCount.toLocaleString("ar-EG")}
-              </p>
-              <p className="mt-2 text-xs text-slate-500">
-                {t("الطلبات المسندة إلى صيدليتك")}
-              </p>
-            </article>
-
-            <article className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-              <p className="text-sm text-slate-500">{t("مزامنة البيانات")}</p>
-              <p className="mt-3 text-sm leading-6 text-slate-700">
-                {syncNote}
-              </p>
-              <p className="mt-3 text-xs text-slate-500">
-                {t("آخر مزامنة مكتملة: {sync} (القاهرة)", { sync: syncLabel })}
-              </p>
-            </article>
-
-          </div>
+            <OverviewCharts
+              preview={preview}
+              refreshKey={refreshKey}
+              categories={categories}
+              orders={recentOrders}
+            />
+          </>
         )}
 
         {/* ANALYTICS */}
@@ -575,7 +491,7 @@ export function OwnerDashboard({
                   }}
                   className="rounded-lg border bg-white px-3 py-2 text-sm"
                 >
-                  <option value=""> {t("كل حالات التوفر")}</option>
+                  <option value="">{t("كل حالات التوفر")}</option>
                   <option value="in_stock">{t("متوفر")}</option>
                   <option value="out_of_stock">{t("غير متوفر")}</option>
                   <option value="stale">{t("بيانات قديمة")}</option>
@@ -605,13 +521,13 @@ export function OwnerDashboard({
 
             <div className="mt-5 overflow-x-auto">
 
-              <table className="w-full min-w-[600px] text-left text-sm">
+              <table className="w-full min-w-[600px] text-start text-sm">
                 <thead className="border-b text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="py-3">{t("المنتج")}</th>
-                    <th>{t("التوفر")}</th>
-                    <th>{t("العبوات المتاحة")}</th>
-                    <th>{t("السعر (جنيه)")}</th>
+                    <th className="py-3 text-start">{t("المنتج")}</th>
+                    <th className="text-start">{t("التوفر")}</th>
+                    <th className="text-start">{t("العبوات المتاحة")}</th>
+                    <th className="text-start">{t("السعر (جنيه)")}</th>
                   </tr>
                 </thead>
 
@@ -637,18 +553,18 @@ export function OwnerDashboard({
                       <td>
                         {item.availability
                           ? ({
-                              in_stock: t("متوفر"),
-                              out_of_stock: t("غير متوفر"),
-                              stale: t("بيانات قديمة"),
-                              unknown: t("غير معروف"),
-                            }[item.availability] ||
-                              item.availability.replaceAll("_", " "))
+                            in_stock: t("متوفر"),
+                            out_of_stock: t("غير متوفر"),
+                            stale: t("بيانات قديمة"),
+                            unknown: t("غير معروف"),
+                          }[item.availability] ||
+                            item.availability.replaceAll("_", " "))
                           : t("غير معروف")}
                       </td>
 
                       <td>
                         {item.available_packs != null
-                          ? item.available_packs.toLocaleString("ar-EG")
+                          ? item.available_packs.toLocaleString(locale)
                           : "—"}
                       </td>
 
@@ -703,7 +619,7 @@ export function OwnerDashboard({
         {/* EXPIRY */}
 
         {section === "expiry" && (
-          <OwnerExpiry preview={preview} />
+          <OwnerExpiry preview={preview} initialFilter={expiryFilter} refreshKey={refreshKey} />
         )}
 
         {/* ORDERS */}
@@ -713,143 +629,6 @@ export function OwnerDashboard({
             preview={preview}
             pharmacyId={application.pharmasync_id}
           />
-        )}
-
-        {/* STOCK CHANGES */}
-
-        {section === "stock" && (
-          <section className="mt-7 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-
-            <h2 className="text-xl font-semibold">{t("تغييرات المخزون")}</h2>
-
-            <p className="mt-2 text-sm text-slate-500">
-              {t("الزيادات والنقصان في الكميات الناتجة عن عملية مزامنة واحدة للمخزون. هذه حركات مخزون وليست مبيعات مؤكدة.")}
-            </p>
-
-            {preview ? (
-              <p className="mt-6 text-sm text-slate-500">
-                {t("يُرجى تسجيل الدخول لعرض تغييرات المخزون.")}
-              </p>
-            ) : (
-              <>
-
-                <form
-                  className="mt-5 flex gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    void loadStockChanges()
-                  }}
-                >
-                  <input
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    aria-label={t("رقم عملية المزامنة")}
-                    value={stockRunId}
-                    onChange={(e) => setStockRunId(e.target.value)}
-                    placeholder={t("رقم عملية المزامنة")}
-                    className="w-48 rounded-lg border px-3 py-2 text-sm"
-                  />
-
-                  <button
-                    disabled={stockLoading}
-                    className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                  >
-                    {stockLoading ? t("جارٍ التحميل…") : t("تحميل التغييرات")}
-                  </button>
-                </form>
-
-                {stockError && (
-                  <p
-                    role="alert"
-                    className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800"
-                  >
-                    {stockError}
-                  </p>
-                )}
-
-                {stockLoading ? (
-                  <p className="mt-5 text-sm text-slate-500">
-                    {t("جارٍ تحميل تغييرات المخزون…")}
-                  </p>
-                ) : stock ? (
-                  <>
-                    <p className="mt-5 text-sm text-slate-600">
-                      {t("{increases} زيادة · {decreases} نقصان", { increases: stock.increases.toLocaleString("ar-EG"), decreases: stock.decreases.toLocaleString("ar-EG") })}
-                    </p>
-
-                    {stock.items.length ? (
-                      <div className="mt-4 overflow-x-auto">
-                        <table className="w-full min-w-[700px] text-left text-sm">
-                          <thead className="border-b text-xs uppercase text-slate-500">
-                            <tr>
-                              <th className="py-3">{t("المنتج")}</th>
-                              <th>{t("التغيير")}</th>
-                              <th>{t("الكمية السابقة")}</th>
-                              <th>{t("الكمية الحالية")}</th>
-                              <th>{t("تاريخ التسجيل")}</th>
-                            </tr>
-                          </thead>
-
-                          <tbody>
-                            {stock.items.map((item, index) => (
-                              <tr
-                                key={String(item.id ?? index)}
-                                className="border-b"
-                              >
-                                <td className="py-4">
-                                  {String(
-                                    item.product_name || t("منتج بدون اسم")
-                                  )}
-                                </td>
-
-                                <td>
-                                  {String(
-                                    item.movement_type === "increase"
-                                      ? t("زيادة")
-                                      : item.movement_type === "decrease"
-                                        ? t("نقصان")
-                                        : item.movement_type || t("غير معروف")
-                                  )} (
-                                  {String(item.quantity_delta ?? "—")})
-                                </td>
-
-                                <td>
-                                  {String(
-                                    item.previous_quantity_packs ?? "—"
-                                  )}
-                                </td>
-
-                                <td>
-                                  {String(
-                                    item.current_quantity_packs ?? "—"
-                                  )}
-                                </td>
-
-                                <td>
-                                  {typeof item.recorded_at === "string"
-                                    ? new Date(
-                                      item.recorded_at
-                                    ).toLocaleString("ar-EG", {
-                                      timeZone: "Africa/Cairo",
-                                    })
-                                    : "—"}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <p className="mt-5 text-sm text-slate-500">
-                        {t("لم يتم تسجيل أي تغييرات في المخزون لهذه العملية ولهذه الصيدلية.")}
-                      </p>
-                    )}
-                  </>
-                ) : null}
-
-              </>
-            )}
-          </section>
         )}
 
         {/* NOTIFICATIONS */}
@@ -887,4 +666,3 @@ export function OwnerDashboard({
     </main>
   )
 }
-
