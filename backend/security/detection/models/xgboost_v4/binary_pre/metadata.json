@@ -1,0 +1,30 @@
+{
+ "model_family": "mediguard-xgb",
+ "task": "binary",
+ "feature_set": "pre",
+ "dropped_features": [],
+ "model_version": "mediguard-xgb-binary-pre-v1.3-20261231105715",
+ "trained_at": "2026-12-31T10:57:15+00:00",
+ "dataset": "v1.3",
+ "dataset_manifest_sha256": "03717256c6875916416c290b1b8b481e9abd5038a5b2b2c5610ebc4e41708b19",
+ "params": {
+  "max_depth": 5,
+  "learning_rate": 0.1,
+  "min_child_weight": 1,
+  "subsample": 0.7,
+  "colsample_bytree": 1.0,
+  "reg_lambda": 2.0,
+  "reg_alpha": 1.0,
+  "gamma": 0.5
+ },
+ "best_iteration": 237,
+ "seed": 42,
+ "xgboost_version": "3.4.1",
+ "rows": {
+  "train": 40263,
+  "val_fit": 6381,
+  "val_cal": 6933
+ },
+ "alert_threshold": 0.25078562227171747,
+ "train_seconds": 1.7
+}

@@ -9,12 +9,13 @@ the events themselves.
 
 | | |
 |---|---|
-| **Status** | Implemented and run. Datasets `v1.0`, `v2.0` and `v1.1` and the fault evaluation set are built and validated |
+| **Status** | Implemented and run. Four traffic batches and three fault batches recorded; datasets `v1.0` to `v1.3` built and validated |
 | **Database** | A real local MongoDB 8.0 (`localhost:27017`), never Atlas. An in-memory mode (`--db embedded`) remains for quick tests |
-| **Dataset `v1.0`** | 30,855 events, 15,084 requests, 1,490 runs, 1,914 sessions; validation: no fatal problems, no warnings |
-| **Fault evaluation set** | 3,942 events, 1,866 requests, 160 runs, 444 successful authorization violations (by design) |
-| **Dataset `v2.0`** | Second, independent batch: 32,421 events, 16,456 requests, 1,640 runs, 2,064 sessions (Section 15) |
-| **Dataset `v1.1`** | Both batches combined: 63,276 events, 31,540 requests, 3,130 runs, 3,978 sessions, plus the fault set (Section 15) |
+| **Dataset `v1.0`** | Batch 1: 30,855 events, 15,084 requests, 1,490 runs, 1,914 sessions; validation: no fatal problems, no warnings |
+| **Dataset `v1.1`** | Batches 1 and 2: 63,276 events, 31,540 requests, 3,130 runs, 3,978 sessions (Section 15) |
+| **Dataset `v1.2`** | Batches 1 to 3: 4,918 runs, 50,442 requests (Section 16); used for the v3 models |
+| **Dataset `v1.3` (current)** | Batches 1 to 4: 142,569 events, 72,898 requests, 7,150 runs (Section 17); used for the v4 models |
+| **Fault evaluation sets** | `faults` (444 successful violations), `faults3` (472), `faults4` (635); `v1.3` uses `faults3` + `faults4` (1,107) |
 | **Code** | `security_pipeline/` (new), plus the staging-only switch `backend/security/faults.py` |
 | **Not done here** | Model training and evaluation (Phase 4). The traffic is synthetic, so results on it are an upper bound for real traffic |
 
@@ -46,16 +47,17 @@ its SHA-256 checksum and every event's HMAC signature before use.
 |---|---|
 | `staging_server.py` | Starts the real app with staging settings, replaces only the AI model functions with fixed answers, seeds the population, binds to `127.0.0.1`. Adds two token-protected control routes (`/__staging/health`, `/__staging/export`) that are not logged |
 | `seed_population.py` | Creates the synthetic population (Section 4) |
-| `runner/orchestrator.py` | The plans (`pilot`, `full`, `faults`); schedules runs over time with a pool of workers; checks the server is the right batch |
+| `runner/orchestrator.py` | The plans (`pilot`, `full`, `full_v3`, `full_v4`, `faults`, `faults4` and sped-up pilots); schedules runs over time with a pool of workers; checks the server is the right batch |
 | `runner/sim.py` | Simulated client: own source address, human-like pauses, records each request's intended label and the server's request id |
-| `runner/scenarios_normal.py` | 8 normal personas and 6 benign-mistake scenarios |
-| `runner/scenarios_attack.py` | 12 attack families |
+| `runner/scenarios_normal.py` | 15 normal personas and 7 benign-mistake scenarios (8 and 6 in batch 1; the rest were added in batches 2 to 4) |
+| `runner/scenarios_attack.py` | 15 attack families (12 in batches 1 to 3; UA-5, UA-6 and API-4 added in batch 4) |
 | `export_events.py` | Freezes a batch's events to `events.jsonl` with a checksum |
 | `build_dataset.py` | Builds and validates a versioned dataset |
 | `dataset/labeling.py`, `dataset/splitting.py`, `dataset/validation.py` | Label join, leakage-safe splits, validation rules |
 | `preprocessing/session_builder.py`, `xgboost_features.py`, `gru_sequences.py` | Sessions and the two model inputs |
 | `staging_db.py` | Lists or deletes the local staging databases (local server and staging names only) |
-| `backend/security/faults.py` | Staging-only fault switch for the evaluation set (Section 10) |
+| `run_batch.sh` | Runs a whole batch unattended: server, traffic, export, checks (Section 15) |
+| `backend/security/faults.py` | Staging-only fault switch for the evaluation sets (Section 10) |
 | `requirements.txt` | Light environment (about 85 MB, no PyTorch or TensorFlow) |
 
 ## 4. Synthetic population
@@ -110,7 +112,11 @@ requests carry the attack class.
 | API-2 | API abuse | 20 | Fake, corrupt, oversized and decompression-bomb uploads |
 | API-3 | API abuse | 24 | Mass registration from one address |
 
-Totals: 970 normal, 288 benign and 232 attack runs (1,490). Runs start at random times over 40 minutes with up to 24
+This is the plan of batch 1. Later batches kept it and added scenarios: anonymous visitors (N-ANON, batch 2,
+Section 15), returning users and network changes (N-RETURN, N-MOBILE, batch 3, Section 16), and the new modules
+with three new attack families (batch 4, Section 17).
+
+Totals for batch 1: 970 normal, 288 benign and 232 attack runs (1,490). Runs start at random times over 40 minutes with up to 24
 running at once, so attacks happen inside normal traffic. Pauses follow a log-normal distribution around each step's
 typical think time (`--time-scale 1.0`, real time).
 
@@ -170,7 +176,8 @@ Run counts in `v1.0` (these follow directly from the split rule and match the bu
 **GRU: one sequence per session** (`gru_sequences.jsonl`, 1,914 sessions). Each step is one event:
 
 - event type, as an index into `vocab.json` (0 = padding, 1 = unknown). The vocabulary is the backend's closed
-  registry of 58 event types, not learned from the data, so it cannot leak information from the test split;
+  registry of event types (58 when batches 1 to 3 were built, 78 for `v1.3`), not learned from the data, so it cannot
+  leak information from the test split;
 - outcome (success, failure, denied, rejected, blocked, error, none) and HTTP status class;
 - seconds since the previous event of the session;
 - the label of each step, for measuring how quickly an attack is detected.
@@ -211,15 +218,15 @@ cleanly, rather than letting unlabelled traffic into the data.
 check is broken by mistake and the attack *succeeds* with status 200 and an "allowed" decision. The fault set
 measures whether the detectors catch that case. It is never used for training.
 
-**How it works.** The staging server is started with `--fault rx_read_idor,branch_hop,admin_bypass`, which
-switches off three authorization checks:
+**How it works.** The staging server is started with `--fault` and a list of checks to switch off. The first two
+fault batches (`faults`, `faults3`) use the first three faults below; `faults4` uses all four:
 
 | Fault | Effect | Code |
 |---|---|---|
 | `rx_read_idor` | A patient can read another patient's prescription | `routers/prescriptions.py` |
 | `branch_hop` | Staff can act on a branch they do not work at | `security/authorization.py` |
 | `admin_bypass` | Any signed-in user passes the admin-only check | `security/authorization.py` |
-| `vault_read_idor` | A patient can open another patient's medical document file (added for batch 4, Section 16) | `routers/medical_documents.py` |
+| `vault_read_idor` | A patient can open another patient's medical document file (added for batch 4, Section 17) | `routers/medical_documents.py` |
 
 **Safety.** The backend refuses to start if `STAGING_FAULT_INJECTION` is set while `APP_ENV` is not `staging`, and
 rejects unknown fault names. The faults plan can only run against a server started with faults, and the
@@ -232,7 +239,7 @@ from the data. A successful violation therefore appears as an *allowed* decision
 **The plan:** 160 runs: normal traffic (N-BROWSE 30, N-RX 20, N-PHARM 15, N-INV 10) mixed with the four attacks
 that the faults affect (UA-1 30, UA-2 25, UA-3 15, CS-1 15).
 
-**Result:**
+**Result of the first fault batch (`faults`):**
 
 | | Value |
 |---|---|
@@ -245,10 +252,16 @@ that the faults affect (UA-1 30, UA-2 25, UA-3 15, CS-1 15).
 Every request in this set carries `violation_succeeded`, so Phase 4 can report detection separately for successful
 breaches and blocked attempts.
 
+**Later fault batches.** `faults3` repeats this plan with the batch-3 generator (472 successful violations, Section
+16). `faults4` (plan `faults4`, 209 runs) adds vault breaches (UA-5, 25 runs) and admin-console breaches (UA-6, 15
+runs) and runs with all four faults: 635 successful violations (Section 17).
+
 ## 11. Results
 
-Three real-time batches were generated on a real local MongoDB and built into three datasets. All runs completed
-without errors, no event was lost, and no build reported a fatal problem.
+Four traffic batches and three fault batches were generated in real time on a real local MongoDB. All runs
+completed without errors, no event was lost, and no build reported a fatal problem. This section gives the figures
+of batches 1 and 2 in detail; batch 3 is in Section 16 and batch 4 in Section 17, and the table at the end of this
+section compares all datasets.
 
 #### Trial (`v0-trial`, pilot plan)
 
@@ -335,6 +348,25 @@ What the comparison shows:
   checked in the Phase 4 ablation.
 - **No single feature exceeds 0.89**, so the models will have to combine signals.
 
+#### All datasets
+
+| Dataset | Batches | Runs | Requests | Fault set | Used for |
+|---|---|---|---|---|---|
+| `v1.0` | `main` | 1,490 | 15,084 | `faults` | Development, first models |
+| `v2.0` | `main2` | 1,640 | 16,456 | - | Cross-batch test of models trained on `v1.0` |
+| `v1.1` | `main`, `main2` | 3,130 | 31,540 | `faults` | `xgboost_v2`, `gru_v1`, `gru_v2`, `context_rules_v1` |
+| `v3.0` | `main3` | 1,788 | 18,902 | - | Cross-batch test of models trained on `v1.1` |
+| `v1.2` | `main` to `main3` | 4,918 | 50,442 | `faults3` | `xgboost_v3`, `gru_v3`, `context_rules_v2` |
+| `v1.3-batch4` | `main4` | 2,232 | 22,456 | `faults4` | Testing the v3 models on batch 4 before retraining |
+| `v1.3` | `main` to `main4` | 7,150 | 72,898 | `faults3` + `faults4` | `xgboost_v4`, `gru_v4`, `gru_v5`, `context_rules_v3` |
+
+`v1.3` in detail: 142,569 events; runs per split 4,190 train, 1,395 val, 1,397 test, 168 `test_unseen`; requests per
+class normal 51,822, benign 2,367, authentication abuse 5,960, unauthorized access 6,527, API abuse 6,222. Its eight
+strongest single features are `f_err_rate_300s` 0.870, `f_dt_mean5` 0.790, `f_n_60s` 0.790, `f_ip_n_60s` 0.778,
+`f_dt_prev` 0.775, `f_n_300s` 0.714, `f_req_idx` 0.711 and `f_ip_n_300s` 0.702: the same leaders as before, with the
+role features (`f_role_anon`, `f_role_patient`) no longer among them. Its fault set has 369 runs, 4,232 requests and
+1,107 successful violations.
+
 ## 12. Reducing generator shortcuts
 
 Synthetic traffic can teach a model the generator's habits instead of attack behaviour. The trial showed one
@@ -367,7 +399,9 @@ and the fault set separately.
 ## 13. Running it
 
 From the repository root, with the light environment (`pip install -r security_pipeline/requirements.txt`) and a
-local MongoDB running:
+local MongoDB running. The commands below are the step-by-step form used for batch 1; from batch 2 on, every batch
+was run with the unattended script `run_batch.sh` (Sections 15 to 17), which does the same steps and checks the
+result.
 
 ```bash
 # terminal 1: staging server (leave it running)
@@ -406,7 +440,7 @@ python -m security_pipeline.build_dataset --version v1.0 --batches main \
 - Environment: MongoDB 8.0 refuses to start on Linux kernels 6.19.0 to 7.0.13 (MongoDB issue SERVER-121912). The
   runs used a 6.12 kernel. On Python 3.14, `pydantic>=2.10` is needed because 2.9.0 has no ready-built package for it.
 
-**Outputs** (git-ignored; back up `datasets/v1.0` and `datasets/raw/`):
+**Outputs** (git-ignored; back up `datasets/` and in particular `datasets/raw/`, from which every version can be rebuilt):
 
 | Folder | Files |
 |---|---|
@@ -420,14 +454,19 @@ python -m security_pipeline.build_dataset --version v1.0 --batches main \
   reported as such.
 - **Anonymous traffic.** In batch 1 every simulated normal user signs in, so `f_role_anon` (0.729) partly reflects the
   generator. Batch 2 adds anonymous normal visitors, and the feature drops out of its eight strongest (Section 15);
-  in the combined `v1.1` it still reaches 0.712, because half of that data is batch 1.
-- **Event types not exercised.** Batches 1 to 3 cover the modules that existed then. Batch 4 (Section 16) adds the
+  in the combined `v1.1` it still reached 0.712. In `v1.3` (four batches) it is no longer among the eight strongest.
+- **Tidy legitimate users.** Even after batch 3, most legitimate sessions repeat a session seen in training (79% of
+  legitimate test sessions in `v1.3`), far more than real users would. Phase 4B reports results with and without
+  them.
+- **Account reuse in batch 4.** 52 attacker and 338 patient accounts were used by two runs of `main4` (Section 17).
+- **Event types not exercised.** Batches 1 to 3 cover the modules that existed then. Batch 4 (Section 17) adds the
   medical document vault, the admin console, the experimental diabetes AI screening and read-only shop pages.
   Adding to the cart, checkout and pharmacy order handling still are not exercised: they need the external
   PharmaSync service, which staging does not have.
 - **One environment.** Timings come from one laptop and a local database. Production latency and network
   behaviour (Hugging Face proxy, Atlas) will differ.
-- **Small held-out set.** `test_unseen` has 28 runs, enough to show a trend, not to give precise numbers.
+- **Small held-out set.** `test_unseen` had 28 runs in `v1.0` and has 168 in `v1.3` (AUTH-2 48, UA-4 48, CS-1 72): enough
+  to show a trend, still small for per-family precision.
 
 ## 15. Second batch and combined dataset
 
@@ -471,7 +510,43 @@ python -m security_pipeline.build_dataset --version v1.1 --batches main main2 --
 comparison of their strongest features are in Section 11. In short: the anonymous shortcut disappears in batch 2, and
 the strongest signals stay the same across both batches.
 
-## 16. Fourth batch: the new modules (December 2026)
+## 16. Third batch: less tidy legitimate users (December 2026)
+
+**Why.** Phase 4B found that part of the GRU's detections came from the attack scripts moving differently from the
+very tidy legitimate users of batches 1 and 2 (for example "who am I, then open a prescription", an order no normal
+persona followed). Batch 3 makes legitimate users less tidy without changing any attack script, so any change in
+detection comes from the legitimate side.
+
+**What changed in the generator (plan `full_v3`)**
+
+| Change | Legitimate counterpart of |
+|---|---|
+| Users open extra pages in between (profile, history, branch list) and sometimes reload (`wander()`); added to the patient and staff personas and to the benign mistakes | UA-1's "who am I, then prescription" order; CS-1's reloads |
+| N-RETURN (new, 60 runs): a patient leaves the tab open and returns minutes later on the same session | Long gaps inside a session |
+| N-MOBILE (new, 60 runs): the network changes mid-session (new source address, same session) | CS-1, a session used from another address |
+| N-OWNER reads the dashboard of each of their branches | UA-2, reads across branches |
+| Held-out families get more runs (AUTH-2 and UA-4 16, CS-1 24) | Narrower intervals on unseen families |
+
+**Results**
+
+| Batch | Plan | Runs | Requests | Result |
+|---|---|---|---|---|
+| `main3` (seed 7373) | `full_v3` | 1,788 | 18,902 | 0 runs with errors, 0 successful violations, 36,183 events exported, none dropped |
+| `faults3` (seed 7474, address block 32) | `faults` | 160 | 1,840 | 472 successful violations, no validation warnings |
+
+Datasets: `v3.0` (batch 3 alone, the cross-batch test set) and `v1.2` (batches 1 to 3, 4,918 runs, 50,442 requests),
+built and validated without warnings.
+
+**Dataset builder fix.** `v1.2` was built with both fault batches requested (`faults` and `faults3`), but the builder
+wrote each fault batch to the same folder, so the second replaced the first and `v1.2`'s fault set is `faults3`
+alone. The builder now combines all fault batches into one evaluation set: `v1.3`'s fault set holds `faults3` and
+`faults4` (369 runs, 1,107 successful violations).
+
+**What it showed.** The share of legitimate test sessions identical to a training session fell only from 83% to
+80%, so the generated users are still much tidier than real ones. The GRU detections that rested on the tidy users
+(UA-1, UA-2) disappeared, while the detections based on real security outcomes stayed (Phase 4B, Section 9).
+
+## 17. Fourth batch: the new modules (December 2026)
 
 **Why.** Since batch 3 the platform gained a medical document vault, an admin console, an experimental diabetes AI
 screening (Transfer-NAMI) with its own history, and a shop with cart and order pages. Their security events
@@ -538,10 +613,12 @@ separate pools, so no account carries both normal and attack traffic. The batch 
 here. Future batches of this size use `PATIENTS=1600 ATTACKERS=200`.
 
 **Model inputs: unchanged on purpose.** The 43 XGBoost features have no vault group and no VAULT-01 rule column,
-so vault activity is visible to the current models only through generic counts (errors, denials, request rate).
-Batch 4 keeps the feature set as it is, so the v3 models can first be measured on the new data as they are
-(how large the blind spot is). Adding `f_grp_vault` and `cur_rule_VAULT_01` is a decision for the v4 retraining.
-The GRU vocabulary is built from the dataset, so it picks up the new event types when it is retrained.
+so vault activity is visible to the models only through generic counts (errors, denials, request rate). Batch 4
+kept the feature set as it is, so the v3 models could first be measured on the new data as they were (how large the
+blind spot is), and the question "are new features needed?" could be answered after retraining. Answer: no.
+Retrained on `v1.3` with the same 43 features, `xgboost_v4` flags 2.2% of normal vault requests instead of 12.4%
+(Phase 4A, Section 7.11), so seeing normal vault traffic in training was enough. The GRU vocabulary is the
+backend's event registry at the time the dataset is built, so `gru_v4` knows all vault event types (78 event types in its vocabulary, against 58 for `gru_v3`).
 
 **Running it** (repository root, Phase 3 venv active, local MongoDB running):
 
@@ -571,5 +648,12 @@ The results go to their own folder, so the numbered folders (`context_rules_v3` 
 versions.
 
 `models/gru/cross_eval.py` (new) scores a saved GRU on another batch without retraining, the counterpart of the
-XGBoost `--cross` option. It also counts events whose type the model never saw.
+XGBoost `--cross` option. It also counts events whose type the model never saw, and with `--split test` scores only
+the test split of a dataset, so an old and a retrained model can be compared on the same held-back sessions.
+
+**What the measurement showed (details in Phase 4A, 4B and 4C).** Before retraining, the v3 models detected most
+batch-4 attacks but misread normal use of the new modules: XGBoost's false-alarm rate on batch 4 was 1.47% (0.11% on
+its own test split), mostly normal vault use; the GRU flagged 8.3% of legitimate sessions because 2,638 vault events
+(6.1%) were unknown to it; the context rules caught 635 of 635 breaches unchanged. After retraining on `v1.3`, on
+the same test sessions, XGBoost's false-alarm rate fell from 0.59% to 0.26% and the GRU's from 2.81% to 0.06%.
 

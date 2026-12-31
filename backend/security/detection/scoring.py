@@ -1,12 +1,13 @@
 """
-EXPERIMENTAL live scores from the Phase 4 models (xgboost_v3, gru_v3). Display only.
+EXPERIMENTAL live scores from the Phase 4 models (xgboost_v4, gru_v5). Display only.
 
     * The scores are shown on the security dashboard with an "experimental" label. They NEVER raise alerts and never
       change a request: alerts come from the context rules and the burst checks (worker.py).
-    * The models were trained on dataset v1.2, recorded before the December 2026 merge. Event types added since
-      (orders, medical-document vault, admin console) are unknown to the GRU (counted per score) and new routes fall
-      in feature groups the classifier rarely saw, so scores on that traffic are less reliable. Retraining on a batch
-      that covers the new features (xgboost_v4 / gru_v4) is planned.
+    * The models were trained on dataset v1.3 (December 2026), which includes batch 4: the medical document vault,
+      the admin console, the experimental diabetes AI screening and read-only shop pages. Adding to the cart,
+      checkout and pharmacy order handling were not in any batch (they need PharmaSync), so scores on that traffic
+      are less reliable; the GRU counts event types it never saw ("unknown") per score.
+    * gru_v5 is one network (seed 43) taken from the gru_v4 ensemble, chosen on validation data (Phase 4B, gru_v5).
 
 Files: security/detection/models/ (copied unchanged from security_pipeline/artifacts, checked against SHA256SUMS at
 start-up). If numpy is missing or a file does not match, scoring is switched off and /api/security/health says why;
@@ -23,8 +24,8 @@ from pathlib import Path
 logger = logging.getLogger("medicheck.security.detection")
 
 MODEL_DIR = Path(os.getenv("SECURITY_MODEL_DIR", "").strip() or Path(__file__).resolve().parent / "models")
-XGB_DIR = "xgboost_v3"
-GRU_DIR = "gru_v3/gru"
+XGB_DIR = "xgboost_v4"
+GRU_DIR = "gru_v5/gru"
 CATEGORIES_SHOWN = ("authentication_abuse", "unauthorized_access", "api_abuse")
 
 

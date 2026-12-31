@@ -10,11 +10,12 @@ that probability into a yes-or-no alert: a request whose probability is at or ab
 | **Rule** | The lowest threshold that flags at most **1%** of non-malicious requests in validation data |
 | **Data used** | `val_cal`: half of the validation split, never used for training or tuning |
 | **Applied to** | The calibrated probability of the main model (`binary_pre`), calibrated with Platt scaling |
-| **Saved in** | `security_pipeline/artifacts/xgboost_v3/binary_pre/threshold.json` |
-| **Current value** | 0.2778 in `xgboost_v3` (dataset `v1.2`); 0.3058 in the previous run `xgboost_v2` |
+| **Saved in** | `security_pipeline/artifacts/xgboost_v4/binary_pre/threshold.json` (and in the dashboard's copy of the model) |
+| **Current value** | 0.2508 in `xgboost_v4` (dataset `v1.3`); 0.2778 in `xgboost_v3`, 0.3058 in `xgboost_v2` (Section 9) |
 | **Setting** | `--target-fpr 0.01` (can be changed) |
 | **Also reported** | Results at 0.1%, 0.5%, 2% and 5% false alarms, the F1-optimal threshold and 0.5 (Table 5, Figure 12) |
 | **Final alert levels** | Chosen in Phase 5, when XGBoost, the GRU and the context rules are combined |
+| **Same rule elsewhere** | The GRU's session threshold uses the same rule on legitimate validation sessions (`gru_v5`: 4.425 nats, mean surprise of the last 5 events) |
 
 The threshold is not a fixed number written into the code. It is computed from the data each time the model is
 trained, so its value differs from one training run to the next.
@@ -119,8 +120,7 @@ plan fixes it.
 To retrain with a different target, for example 0.5%:
 
 ```bash
-python -m security_pipeline.models.xgboost.run_all --dataset datasets/v1.2 \
-    --cross-train datasets/v1.1 --cross-test datasets/v3.0 --target-fpr 0.005
+python -m security_pipeline.models.xgboost.run_all --dataset datasets/v1.3 --target-fpr 0.005
 ```
 
 ## 8. Limits to state
@@ -128,19 +128,42 @@ python -m security_pipeline.models.xgboost.run_all --dataset datasets/v1.2 \
 - **Very strict targets are noisy.** At 0.1%, a validation split with 4,000 normal requests allows only 4 false alarms,
   so the threshold depends on a handful of requests. Report the strictest targets with that caveat.
 - **Validation versus test.** The rule guarantees at most 1% on validation data; on the test data the rate differs,
-  because they are different requests. In `xgboost_v3` it is 0.11% on test (8 false alarms among 7,256 requests).
+  because they are different requests. In `xgboost_v4` it is 0.26% on test (28 false alarms among 10,663 requests).
 - **Groups of identical scores.** Requests with the same feature values get the same score and cannot be split by any
-  threshold. In `xgboost_v3`, 143 test requests score between 0.2 and 0.3 (mean 0.276, about a quarter malicious;
-  in the previous run this group was identified as first wrong-password logins and first registrations), just below
-  the threshold of 0.2778, which is why the 0.5% and 1% rules give the
-  same threshold and the 2% rule jumps to 160 false alarms. A threshold at the edge of such a group is sensitive: a
-  small change in the model can move the whole group across it.
+  threshold. In `xgboost_v4`, 198 test requests score between 0.2 and 0.3 (mean 0.250, 22% malicious; in an earlier
+  run this group was identified as first wrong-password logins and first registrations), right at the threshold of
+  0.2508, which is why the 0.5% and 1% rules give the same threshold and the 2% rule jumps to 219 false alarms. The
+  same happened in `xgboost_v3` (143 requests near 0.276; 160 false alarms at the 2% rule). A threshold at the edge of such a group is sensitive: a small change in the model can
+  move the whole group across it.
 - **Requests, not sessions.** These rates are per request. Phase 5 combines requests into session-level risk, so the
   number of alerts a person sees will be lower than the number of flagged requests.
 - **Synthetic traffic.** On real traffic the share of normal requests, and therefore the number of false alerts, will
   differ. The threshold should be re-checked on real data before deployment.
 
-## 9. How to explain it
+## 9. How the threshold changed with retraining
+
+The rule stayed the same; the value is recomputed from each run's validation data:
+
+| Run | Dataset | Threshold | Test false-alarm rate | Test recall |
+|---|---|---|---|---|
+| `xgboost_v2` | `v1.1` (2 batches) | 0.3058 | 0.17% | 0.977 |
+| `xgboost_v3` | `v1.2` (3 batches) | 0.2778 | 0.11% | 0.975 |
+| `xgboost_v4` | `v1.3` (4 batches) | 0.2508 | 0.26% | 0.980 |
+
+Each run's test split is different (more batches, more scenarios), so the rows show stability, not a ranking. The
+fair before-and-after comparison of `xgboost_v3` and `xgboost_v4` on the same test requests is in Phase 4A, Section
+7.11: with its own threshold each, v3 flags 0.59% of those normal requests and v4 0.26%.
+
+**Testing a saved threshold on new data.** Before retraining, `xgboost_v3` with its threshold of 0.2778 was applied
+unchanged to batch 4, which contained modules it had never seen. Its false-alarm rate rose to 1.47%, above the 1%
+target, mostly from normal use of the medical document vault. This is the limit "validation versus test" in practice:
+the rule holds for traffic like the validation data, not for new kinds of legitimate behaviour. Retraining on data
+that includes the new behaviour brought it back to 0.26%.
+
+**On the dashboard.** The security dashboard (Phase 7) shows the model's probability and whether it is over the
+saved threshold, for information only: no alert is raised from it.
+
+## 10. How to explain it
 
 **To the instructor, in one minute.** "The model outputs a probability. We turn it into an alert with a threshold that
 we choose on validation data, never on test data: the lowest value that flags at most 1% of normal requests. 1% is the

@@ -16,8 +16,8 @@
  ],
  "gap_noise_sigma_training": 0.25,
  "aggregation": "win5",
- "n_tokens": 60,
- "bos": 60,
+ "n_tokens": 80,
+ "bos": 80,
  "train_classes": [
   "normal",
   "benign_operational_anomaly"
@@ -32,11 +32,10 @@
   "layers": 1,
   "dropout": 0.2
  },
- "members": 3,
+ "members": 1,
+ "combine": "prob",
  "member_seeds": [
-  42,
-  43,
-  44
+  43
  ],
- "parameters_per_member": 26886
+ "parameters_per_member": 28826
 }
