@@ -1,5 +1,5 @@
 {
- "alert_threshold": 0.27783520911513443,
+ "alert_threshold": 0.25078562227171747,
  "target_false_alarm_rate": 0.01,
  "chosen_on": "val_cal"
 }

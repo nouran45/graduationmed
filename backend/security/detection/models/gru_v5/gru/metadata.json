@@ -1,0 +1,47 @@
+{
+ "model_family": "mediguard-gru",
+ "model_type": "gru",
+ "release": "gru_v5",
+ "model_version": "mediguard-gru-gru_v5-gru-v1.3-20261231115928",
+ "trained_at": "2026-12-31T11:59:28+00:00",
+ "dataset": "v1.3",
+ "dataset_manifest_sha256": "03717256c6875916416c290b1b8b481e9abd5038a5b2b2c5610ebc4e41708b19",
+ "seed": 43,
+ "torch_version": "2.15.0+cpu",
+ "aggregation_choice": {
+  "max1": 0.91375246271725,
+  "win3": 0.934653172196557,
+  "win5": 0.9384638710487441,
+  "win10": 0.9028369975562399,
+  "mean": 0.839927449558802
+ },
+ "train_classes": [
+  "normal",
+  "benign_operational_anomaly"
+ ],
+ "member_seeds": [
+  43
+ ],
+ "retrained": false,
+ "derived_from": "mediguard-gru-gru_v4-gru-v1.3-20261231111956",
+ "selection": "member_43",
+ "selection_rule": "highest val_fit PR-AUC among ensemble_prob, ensemble_logmean and single members",
+ "source_train_sessions": 4906,
+ "source_members": [
+  {
+   "seed": 42,
+   "best_epoch": 29,
+   "best_val_fit_normal_loss": 0.42770890397069505
+  },
+  {
+   "seed": 43,
+   "best_epoch": 24,
+   "best_val_fit_normal_loss": 0.42676886370474504
+  },
+  {
+   "seed": 44,
+   "best_epoch": 40,
+   "best_val_fit_normal_loss": 0.4209295004650986
+  }
+ ]
+}

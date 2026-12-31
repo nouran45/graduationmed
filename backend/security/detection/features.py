@@ -8,7 +8,7 @@ kept incrementally, one finished request at a time, with the same windows and th
     per source address   requests of the last 300 s
     per login account    login records of the last 900 s (only /login requests name an account)
 
-Only the f_* (pre-response) columns are produced: they are the ones the xgboost_v3 models use. Session keys follow
+Only the f_* (pre-response) columns are produced: they are the ones the xgboost_v4 models use (same 43 as xgboost_v3). Session keys follow
 security_pipeline/preprocessing/session_builder.py (signed-in session pseudonym, or one anonymous session per
 address, split after 30 minutes of silence).
 

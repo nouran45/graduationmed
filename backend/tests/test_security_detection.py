@@ -384,9 +384,9 @@ def test_changed_model_file_switches_scoring_off(tmp_path):
     src = BACKEND / "security" / "detection" / "models"
     dst = tmp_path / "models"
     shutil.copytree(src, dst)
-    p = dst / "xgboost_v3" / "binary_pre" / "threshold.json"
-    p.write_text(p.read_text().replace("0.27", "0.99"))
-    assert scoring.verify_checksums(dst) == ["./xgboost_v3/binary_pre/threshold.json changed"]
+    p = dst / scoring.XGB_DIR / "binary_pre" / "threshold.json"
+    p.write_text(p.read_text().replace('"alert_threshold": 0.', '"alert_threshold": 0.9'))
+    assert scoring.verify_checksums(dst) == [f"./{scoring.XGB_DIR}/binary_pre/threshold.json changed"]
     with pytest.raises(RuntimeError, match="SHA256SUMS"):
         scoring.ExperimentalScorer(dst)
 
@@ -453,14 +453,36 @@ def test_gru_member_combination_logmean_is_the_mean_member_surprise(tmp_path):
     import numpy
     from security.detection.gru_runtime import GRUModel
 
-    src = BACKEND / "security" / "detection" / "models" / "gru_v3" / "gru"
+    from security.detection import scoring
+    from security.detection.gru_runtime import read_safetensors
+
+    src = BACKEND / "security" / "detection" / "models" / scoring.GRU_DIR
     if not (src / "weights.safetensors").exists():
         pytest.skip("GRU model files not present")
+    # a 2-member ensemble built from the deployed network: member 1 = the same weights scaled by 1.1
+    w = read_safetensors(src / "weights.safetensors")
+    base = {(n[3:] if n.startswith("m0.") else n): a for n, a in w.items()}
+    tensors = {**{f"m0.{n}": a for n, a in base.items()}, **{f"m1.{n}": (a * 1.1).astype(a.dtype) for n, a in base.items()}}
+
+    def write_safetensors(path, ts):
+        header, blobs, off = {}, [], 0
+        for n, a in ts.items():
+            b = numpy.ascontiguousarray(a, dtype="<f4").tobytes()
+            header[n] = {"dtype": "F32", "shape": list(a.shape), "data_offsets": [off, off + len(b)]}
+            blobs.append(b); off += len(b)
+        h = json.dumps(header).encode()
+        path.write_bytes(len(h).to_bytes(8, "little") + h + b"".join(blobs))
+
+    ens = tmp_path / "ensemble"
+    shutil.copytree(src, ens)
+    write_safetensors(ens / "weights.safetensors", tensors)
+    cfg = json.loads((ens / "config.json").read_text())
+    (ens / "config.json").write_text(json.dumps(cfg | {"members": 2, "combine": "prob"}))
     for combine in ("logmean", "bogus"):
         d = tmp_path / combine
-        shutil.copytree(src, d)
-        cfg = json.loads((d / "config.json").read_text())
-        (d / "config.json").write_text(json.dumps(cfg | {"combine": combine}))
+        shutil.copytree(ens, d)
+        (d / "config.json").write_text(json.dumps(cfg | {"members": 2, "combine": combine}))
+    src = ens
     with pytest.raises(ValueError):
         GRUModel(tmp_path / "bogus")
     prob, mean = GRUModel(src), GRUModel(tmp_path / "logmean")

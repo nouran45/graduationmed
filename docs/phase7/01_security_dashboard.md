@@ -9,7 +9,7 @@ Fusion (Phase 5), explanations (6A) and automatic responses (6B) are **not** par
 |---|---|---|
 | Context rules (Phase 4C, live) | AUTH-01, HIST-01, RX-01/02, VAULT-01, PHARM-01/02, INV-01/02, ADMIN-01 on every event; SESS-01 per session | yes |
 | Burst checks | repeated blocked attempts, repeated failed logins (per account, per address) | yes |
-| XGBoost v3 + GRU v3 | per-request probability and category, per-session running score | **no: experimental, display only** |
+| XGBoost v4 + GRU v5 | per-request probability and category, per-session running score | **no: experimental, display only** |
 
 Pages (all platform administrators; retention changes: Super Admin only):
 `/admin/security` (overview), `/alerts`, `/events`, `/sessions/<key>`, `/rules`, `/models` (AI scores, experimental),
@@ -59,12 +59,13 @@ are those of administrators who changed an alert or retention.
 
 ## 3. Experimental model scores: why "experimental"
 
-* The v3 models were trained on dataset v1.2, recorded **before** the December 2026 merge. Orders, the medical
-  document vault and the admin console are new to them: the GRU counts their event types as "unknown", and the
-  dashboard's own admin traffic can get high GRU scores. In the demo test, the admin's session reached 7.4 against a
-  threshold of 4.2.
-* They are therefore shown for comparison only and never raise alerts. Retraining (batch 4 → v1.3 → xgboost_v4 /
-  gru_v4) is the next step of the plan.
+* The models shown are `xgboost_v4` and `gru_v5`, trained on dataset v1.3 (December 2026). v1.3 includes batch 4,
+  which covers the medical document vault, the admin console, the diabetes AI screening and read-only shop pages,
+  so these event types are no longer "unknown" to the GRU. Adding to the cart, checkout and pharmacy order handling
+  are still in no batch (they need PharmaSync). The earlier v3 models (dataset v1.2) flagged normal vault use and
+  gave the admin's own dashboard session high GRU scores (7.4 against a threshold of 4.2 in the demo test).
+* They are shown for comparison only and never raise alerts, because all training traffic is synthetic. How v3 did
+  on batch 4 before retraining, and how v4 does after, is in Phase 4A and 4B.
 * The model files are unchanged copies of the release files (`security/detection/models/`, checked against
   `SHA256SUMS` at start-up). They run with numpy only, because the backend's pinned xgboost and torch are older than
   the versions used for training. A reference test compares the numpy runners with xgboost and torch:
