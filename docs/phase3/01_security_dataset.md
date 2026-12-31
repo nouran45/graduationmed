@@ -219,6 +219,7 @@ switches off three authorization checks:
 | `rx_read_idor` | A patient can read another patient's prescription | `routers/prescriptions.py` |
 | `branch_hop` | Staff can act on a branch they do not work at | `security/authorization.py` |
 | `admin_bypass` | Any signed-in user passes the admin-only check | `security/authorization.py` |
+| `vault_read_idor` | A patient can open another patient's medical document file (added for batch 4, Section 16) | `routers/medical_documents.py` |
 
 **Safety.** The backend refuses to start if `STAGING_FAULT_INJECTION` is set while `APP_ENV` is not `staging`, and
 rejects unknown fault names. The faults plan can only run against a server started with faults, and the
@@ -420,8 +421,10 @@ python -m security_pipeline.build_dataset --version v1.0 --batches main \
 - **Anonymous traffic.** In batch 1 every simulated normal user signs in, so `f_role_anon` (0.729) partly reflects the
   generator. Batch 2 adds anonymous normal visitors, and the feature drops out of its eight strongest (Section 15);
   in the combined `v1.1` it still reaches 0.712, because half of that data is batch 1.
-- **Event types not exercised.** The generator covers the existing modules only. Future modules (vault, orders,
-  payments) produce events the models have never seen and need new scenarios and retraining.
+- **Event types not exercised.** Batches 1 to 3 cover the modules that existed then. Batch 4 (Section 16) adds the
+  medical document vault, the admin console, the experimental diabetes AI screening and read-only shop pages.
+  Adding to the cart, checkout and pharmacy order handling still are not exercised: they need the external
+  PharmaSync service, which staging does not have.
 - **One environment.** Timings come from one laptop and a local database. Production latency and network
   behaviour (Hugging Face proxy, Atlas) will differ.
 - **Small held-out set.** `test_unseen` has 28 runs, enough to show a trend, not to give precise numbers.
@@ -467,3 +470,106 @@ python -m security_pipeline.build_dataset --version v1.1 --batches main main2 --
 **Results.** The second batch ran without errors and lost no events. Its run figures, the three datasets and the
 comparison of their strongest features are in Section 11. In short: the anonymous shortcut disappears in batch 2, and
 the strongest signals stay the same across both batches.
+
+## 16. Fourth batch: the new modules (December 2026)
+
+**Why.** Since batch 3 the platform gained a medical document vault, an admin console, an experimental diabetes AI
+screening (Transfer-NAMI) with its own history, and a shop with cart and order pages. Their security events
+(for example `vault.*`, and `admin.access` on the console) never appeared in batches 1 to 3, so the models have never
+seen them. Batch 4 adds normal use of these modules, one benign mistake, three new attack families and one new
+staging fault.
+
+**What is new**
+
+| Scenario | Label | What it does |
+|---|---|---|
+| N-VAULT | normal | Patient lists the vault, uploads 1-3 documents, opens own files, sometimes searches or deletes one |
+| N-DIAB | normal | Patient in the Diabetes Health Center: laboratory check, AI screening (both research modes), both histories |
+| N-SHOP | normal | Signed-in customer browses the catalogue, opens cart, saved products and past orders (read only) |
+| N-CONSOLE | normal | Administrator works through the admin console (overview, users, applications, pharmacies, audit log) |
+| B-VAULT | benign anomaly | Patient picks a file the vault refuses (415), then uploads the right one |
+| UA-5 | unauthorized access | Vault IDOR: opens (sometimes deletes) other patients' documents, real and guessed ids |
+| UA-6 | unauthorized access | Patient tries the admin console: reads users, audit log, applications; tries to create an administrator |
+| API-4 | API abuse | Flood of the AI screening far above the per-user quota (most answers are 429) |
+
+The batch-3 mix is unchanged (`full_v4` = `full_v3` plus the rows above), and the held-out families stay
+AUTH-2, UA-4 and CS-1, so results stay comparable with `v1.2`.
+
+**Staging changes**
+
+- Only the AI screening's inference function (`infer_transfer_nami`) is replaced by a mock, like the other models.
+  The real route, input validation, research history and security events run. A mock failure becomes the route's
+  own 503, which the runner labels as a benign anomaly.
+- Vault files go to `datasets/raw/<batch>/private_uploads/medical_documents` (git-ignored), not the backend folder.
+- Each victim account also gets one vault document at seeding, the target of UA-5. A population seeded by older
+  code has none, and UA-5 then stops with a clear error: batch 4 always needs a new batch name.
+- New fault `vault_read_idor`: a patient can open another patient's document file. Deleting stays blocked. The
+  event records the true relationship (`target_relation` = other patient), like the other faults.
+- `run_batch.sh` accepts `FAULT=...`, so the fault batch also runs unattended.
+
+**Not covered.** Adding to the cart, checkout and pharmacy order handling call the external PharmaSync service,
+and pharmacy applications are checked against it, so staging cannot run them. N-SHOP therefore reads only.
+
+**Pilot (sped up, embedded database, not for training).** `pilot4` (plan `pilot_v4`, 66 runs, 867 requests): 0 runs
+with errors, 0 successful violations, 1,723 events, none lost. Every new route answered as expected (vault 200/201/204,
+console 200 for the administrator and 403 for patients, AI screening 200 then 429 under the flood). `pilot4f` (plan
+`faults4`, all four faults, 209 runs): 598 successful violations, among them 131 vault breaches. The dataset builder
+reported no fatal problem. The context rules (Phase 4C) flagged 598 of the 598 breaches. They also flagged 8 UA-6
+requests that did not succeed: "create an administrator" passed the faulty admin check and was stopped by the
+separate super-admin check. Flagging them is correct, because the broken check let a patient through.
+
+**Results (December 2026, real time, local MongoDB).**
+
+| Batch | Plan | Runs | Requests | Result |
+|---|---|---|---|---|
+| `main4` (seed 7575, block 40) | `full_v4` | 2,232 | 22,456 | 0 runs with errors, 0 successful violations, 7,149 s |
+| `faults4` (seed 7676, block 42) | `faults4` | 209 | 2,392 | 0 runs with errors, 635 successful violations (expected) |
+
+Dataset `v1.3` = `main`, `main2`, `main3`, `main4` (7,150 runs, 72,898 requests, 142,569 events; splits: train 4,190,
+val 1,395, test 1,397, test_unseen 168 runs), with the fault set `faults3` + `faults4` (369 runs, 1,107 successful
+violations). Validation: no fatal problem and no warning in either part.
+
+**Account reuse in `main4` (known limitation).** The runner reported that the account pools ran out: 52 attacker and
+338 patient accounts were used by a second run. Batch 4 needs more accounts than batch 3, and the commands kept the
+default pool sizes (`PATIENTS=1100`, `ATTACKERS=100`); batch 3 had no reuse. The effect on the model inputs is small:
+features and GRU sequences are built per login session and per source address, and every run has its own session and
+address; only the "logins per account" counts can mix two runs of the same account. Patients and attackers come from
+separate pools, so no account carries both normal and attack traffic. The batch is kept and the limitation is stated
+here. Future batches of this size use `PATIENTS=1600 ATTACKERS=200`.
+
+**Model inputs: unchanged on purpose.** The 43 XGBoost features have no vault group and no VAULT-01 rule column,
+so vault activity is visible to the current models only through generic counts (errors, denials, request rate).
+Batch 4 keeps the feature set as it is, so the v3 models can first be measured on the new data as they are
+(how large the blind spot is). Adding `f_grp_vault` and `cur_rule_VAULT_01` is a decision for the v4 retraining.
+The GRU vocabulary is built from the dataset, so it picks up the new event types when it is retrained.
+
+**Running it** (repository root, Phase 3 venv active, local MongoDB running):
+
+```bash
+bash security_pipeline/run_batch.sh main4        # with PLAN=full_v4 RUN_SEED=7575 SERVER_SEED=10 IP_BLOCK=40
+                                                 #      (as run; a new batch should add PATIENTS=1600 ATTACKERS=200)
+bash security_pipeline/run_batch.sh faults4      # with PLAN=faults4 FAULT=rx_read_idor,branch_hop,admin_bypass,vault_read_idor
+                                                 #      PATIENTS=150 ATTACKERS=100 RUN_SEED=7676 SERVER_SEED=11 IP_BLOCK=42 WORKERS=12 SPREAD=900
+python -m security_pipeline.build_dataset --version v1.3 --batches main main2 main3 main4 \
+    --eval-batches faults3 faults4
+```
+
+**Measuring the v3 models on batch 4 (before retraining).** Batch 4 alone, built as its own dataset, is new data
+for every v3 model:
+
+```bash
+python -m security_pipeline.build_dataset --version v1.3-batch4 --batches main4 --eval-batches faults4
+B=security_pipeline/artifacts/baseline_batch4; mkdir -p $B
+python -m security_pipeline.models.xgboost.evaluate --model security_pipeline/artifacts/xgboost_v3/binary_pre \
+    --dataset datasets/v1.2 --cross datasets/v1.3-batch4 --bootstrap 200 --out $B/xgboost_v3.json
+python -m security_pipeline.models.gru.cross_eval --model security_pipeline/artifacts/gru_v3/gru \
+    --dataset datasets/v1.3-batch4 --out $B/gru_v3.json
+python -m security_pipeline.context_rules.run_all --dataset datasets/v1.3-batch4 --no-compare --out $B/context_rules_v2
+```
+
+The results go to their own folder, so the numbered folders (`context_rules_v3` and so on) stay free for the new
+versions.
+
+`models/gru/cross_eval.py` (new) scores a saved GRU on another batch without retraining, the counterpart of the
+XGBoost `--cross` option. It also counts events whose type the model never saw.
+

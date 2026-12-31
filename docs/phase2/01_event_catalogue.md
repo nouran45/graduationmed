@@ -59,7 +59,7 @@ Timestamps: the `seq 0` record carries the request START time; audit events carr
 | `prescription.review.denied` | authorization | audit | authorization dependency: refused (rule RX-02); relation no_membership | not_staff_of_branch | not_staff_of_pharmacy | insufficient_staff_role |
 | `history.read.allowed` | history | audit | /history or /dashboard-history; details.record_count. Rule HIST-01 |
 | `history.request` | history | middleware | middleware - /history /dashboard-history /save-history |
-| `history.write.allowed` | history | audit | `POST /save-history`. Rule HIST-01 |
+| `history.write.allowed` | history | audit | `POST /save-history`; also `POST /v2/assessments/diabetes/ai-risk` (research screening saved, details.assessment_type = experimental-ai, details.research_mode). Rule HIST-01 |
 | `http.request` | http | middleware | middleware - any route not in a group below (e.g. `/`, unmatched 404) |
 | `inference.completed` | inference | audit | model route answered 2xx (the request was accepted and processed); details: file_kind, size_bucket, model_route |
 | `inference.failed` | inference | audit | model route answered 5xx |

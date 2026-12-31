@@ -169,6 +169,9 @@ _STATIC: dict[str, RouteInfo] = {
     "/v2/assessments/diabetes/risk": RouteInfo("diabetes_risk", "inference", "medium", "model"),
     "/v2/assessments/diabetes/extract": RouteInfo("diabetes_extraction", "inference", "medium", "model"),
     "/v2/assessments/diabetes/history": RouteInfo("diabetes_history", "history", "high", "medical_history"),
+    # Transfer-NAMI research screening (experimental AI) and its separate results history
+    "/v2/assessments/diabetes/ai-risk": RouteInfo("diabetes_transfer_nami", "inference", "medium", "model"),
+    "/v2/assessments/diabetes/research-history": RouteInfo("diabetes_research_history", "history", "high", "research_assessment"),
     "/predict-diabetes": RouteInfo("diabetes_prediction", "inference", "medium", "model"),
     "/predict-kidney": RouteInfo("kidney_prediction", "inference", "medium", "model"),
     "/predict-fracture": RouteInfo("fracture_detection", "inference", "medium", "model"),
@@ -322,6 +325,7 @@ ALLOWED_DETAIL_KEYS = frozenset(
         "reason", "operation", "limiter", "permission", "model_route",
         "record_count", "row_count", "file_kind", "size_bucket", "decision",
         "staff_role", "sessions_revoked", "status_class", "platform_role",
+        "assessment_type", "research_mode",      # diabetes research screening: fixed labels only
     }
 )
 _SAFE_STR = re.compile(r"^[A-Za-z0-9_.:/\- ]{1,64}$")

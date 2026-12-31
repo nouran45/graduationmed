@@ -197,6 +197,7 @@ def test_ai_risk_and_research_history_routes_are_classified():
 
 
 def test_real_checkpoint_determinism_missingness_and_additive_reconstruction():
+    pytest.importorskip("torch", reason="Transfer-NAMI needs torch; not installed in the light test setup")
     from services.transfer_nami import (
         CHECKPOINT_PATH,
         EXPECTED_CATEGORIES,
@@ -272,6 +273,7 @@ def test_real_checkpoint_determinism_missingness_and_additive_reconstruction():
 
 
 def test_real_checkpoint_synthetic_mapping_sensitivity():
+    pytest.importorskip("torch", reason="Transfer-NAMI needs torch; not installed in the light test setup")
     from services.transfer_nami import (
         CHECKPOINT_PATH,
         FEATURE_NAMES_PATH,

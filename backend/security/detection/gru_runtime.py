@@ -81,6 +81,9 @@ class GRUModel:
         self.gap_edges = np.asarray(self.cfg["gap_edges_seconds"], dtype=float)
         self.method = thr["method"]
         self.threshold = float(thr["alert_threshold"])
+        self.combine = self.cfg.get("combine", "prob")            # how the members' predictions are combined
+        if self.combine not in ("prob", "logmean"):
+            raise ValueError(f"unknown ensemble combination {self.combine!r}")
         w = read_safetensors(d / "weights.safetensors")
         n = int(self.cfg.get("members", 1))
         self.members = [_Member(w, f"m{k}." if any(x.startswith("m0.") for x in w) else "") for k in range(n)]
@@ -134,7 +137,10 @@ class GRUStream:
         for k, m in enumerate(md.members):
             lp, self.h[k] = m.step(*inp, self.h[k])
             logps.append(lp[tok])
-        lp = np.logaddexp.reduce(np.asarray(logps)) - np.log(len(logps))   # average in probability space
+        if md.combine == "logmean":                               # mean of the members' log-probabilities
+            lp = float(np.mean(logps))
+        else:                                                     # average in probability space
+            lp = np.logaddexp.reduce(np.asarray(logps)) - np.log(len(logps))
         s = float(-lp)
         self.prev, self.prev_ts = (tok, out, st), ts
         self.recent.append(s)

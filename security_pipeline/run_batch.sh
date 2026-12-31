@@ -20,6 +20,7 @@ ATTACKERS=${ATTACKERS:-100}
 RUN_SEED=${RUN_SEED:-4242}          # runner seed (main used 42)
 SERVER_SEED=${SERVER_SEED:-8}       # mock-model failure seed (main used 7)
 IP_BLOCK=${IP_BLOCK:-10}            # source addresses 127.<block>.x.y (main used 0)
+FAULT=${FAULT:-}                    # fault batch only, e.g. FAULT=rx_read_idor,branch_hop,admin_bypass,vault_read_idor PLAN=faults4
 
 REPO=$(pwd)
 [ -d "$REPO/security_pipeline" ] || { echo "run this from the repository root"; exit 1; }
@@ -48,8 +49,9 @@ ts() { date '+%H:%M:%S'; }
 echo "[$(ts)] batch=$BATCH plan=$PLAN db=$DB time-scale=$TIME_SCALE workers=$WORKERS spread=${SPREAD}s ip-block=$IP_BLOCK"
 
 RESET=""; [ "$DB" = "mongo" ] && RESET="--reset"
+FAULT_ARG=""; [ -n "$FAULT" ] && FAULT_ARG="--fault $FAULT" && echo "[$(ts)] FAULT INJECTION: $FAULT (evaluation batch only)"
 python -m security_pipeline.staging_server --batch "$BATCH" --db "$DB" $RESET --port "$PORT" \
-  --patients "$PATIENTS" --attackers "$ATTACKERS" --seed "$SERVER_SEED" > "$LOG/server.log" 2>&1 &
+  --patients "$PATIENTS" --attackers "$ATTACKERS" --seed "$SERVER_SEED" $FAULT_ARG > "$LOG/server.log" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true; wait $SERVER 2>/dev/null || true' EXIT
 

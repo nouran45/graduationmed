@@ -32,7 +32,7 @@ not reversible without the server secret. **Consequence:** rotating `SECRET_KEY`
 Mapping an alert back to a session (Phase 6) uses `sessions.session_pseudonym` / `sessions.actor_pseudonym`, stored at login.
 
 ## Allowed `details` keys
-`reason, operation, limiter, permission, model_route, record_count, row_count, file_kind, size_bucket, decision, staff_role, sessions_revoked, status_class`.
+`reason, operation, limiter, permission, model_route, record_count, row_count, file_kind, size_bucket, decision, staff_role, sessions_revoked, status_class, platform_role, assessment_type, research_mode` (the last two: the diabetes research screening's fixed labels, December 2026).
 Anything else is dropped. Strings must match `[A-Za-z0-9_.:/- ]{1,64}` and must not contain `@` or look like a JWT, otherwise they become `[redacted]`.
 Lists/objects are dropped. Tests `test_no_sensitive_content_in_any_event` and the live check in `phase2_acceptance_demo.py` search the stored events for the
 password, token, e-mail, names, user/session/branch/pharmacy/prescription ids, file names, diagnosis text, lab values and drug names.

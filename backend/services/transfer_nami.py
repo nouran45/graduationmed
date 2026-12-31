@@ -7,11 +7,21 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-import joblib
-import numpy as np
-import pandas as pd
-import torch
-import torch.nn as nn
+# The model's libraries are optional at start-up: the deployed backend installs them (backend/requirements.txt),
+# but the GitHub test job and the security staging pipeline use a light install without them. When they are
+# missing, the rest of the backend still starts and this model reports itself unavailable (HTTP 503).
+try:
+    import joblib
+    import numpy as np
+    import pandas as pd
+    import torch
+    import torch.nn as nn
+    _IMPORT_ERROR: ImportError | None = None
+except ImportError as exc:  # pragma: no cover - depends on the environment
+    joblib = np = pd = torch = nn = None
+    _IMPORT_ERROR = exc
+
+_Module = nn.Module if nn is not None else object
 
 logger = logging.getLogger(__name__)
 MODEL_DIR = Path(__file__).resolve().parents[1] / "ml_models" / "diabetes"
@@ -50,7 +60,7 @@ class TransferNAMIUnavailable(RuntimeError):
     """Raised when the separately configured model artifacts cannot be used."""
 
 
-class SmallContributionNet(nn.Module):
+class SmallContributionNet(_Module):
     def __init__(self, input_size: int, hidden_size: int):
         super().__init__()
         self.net = nn.Sequential(
@@ -65,7 +75,7 @@ class SmallContributionNet(nn.Module):
         return self.net(values)
 
 
-class CenteredTransferNAMI(nn.Module):
+class CenteredTransferNAMI(_Module):
     def __init__(self, feature_count: int, pairs: list[tuple[int, int]], hidden_size: int):
         super().__init__()
         self.pairs = pairs
@@ -216,6 +226,10 @@ def _load_checkpoint(path: Path) -> dict[str, Any]:
 
 @lru_cache(maxsize=1)
 def _load_model_bundle() -> ModelBundle:
+    if _IMPORT_ERROR is not None:
+        raise TransferNAMIUnavailable(
+            "Transfer-NAMI libraries are not installed on this server."
+        ) from _IMPORT_ERROR
     required = (CHECKPOINT_PATH, PREPROCESSOR_PATH, FEATURE_NAMES_PATH)
     missing = [path.name for path in required if not path.is_file()]
     if missing:

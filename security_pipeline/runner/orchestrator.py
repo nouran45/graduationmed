@@ -4,6 +4,7 @@ Scenario runner.
     python -m security_pipeline.runner.orchestrator --batch pilot --plan pilot --time-scale 0.25
     python -m security_pipeline.runner.orchestrator --batch main  --plan full  --time-scale 1.0 --workers 24 --spread 2400
     python -m security_pipeline.runner.orchestrator --batch faults --plan faults        (server started with --fault ...)
+    python -m security_pipeline.runner.orchestrator --batch main4 --plan full_v4 ...     (batch 4, see docs/phase3)
 
 Every instance of a scenario is one independent "run" with its own accounts and its own source IP.
 Ground truth goes to datasets/raw/<batch>/ground_truth.jsonl and runs.jsonl.
@@ -52,7 +53,25 @@ PLANS = {
                 "API-1": 10, "API-2": 20, "API-3": 24, "CS-1": 24},
     # separate EVALUATION set: attacks that SUCCEED because a staging fault disabled one check
     "faults": {"N-BROWSE": 30, "N-RX": 20, "N-PHARM": 15, "N-INV": 10, "UA-1": 30, "UA-2": 25, "UA-3": 15, "CS-1": 15},
+    # batch 4: the batch-3 mix (unchanged) plus normal users of the new modules (vault, diabetes AI screening, shop,
+    # admin console), a benign vault mistake and three new attack families (UA-5 vault IDOR, UA-6 admin console,
+    # API-4 AI-screening flood). Needs a population seeded by batch-4 code (victims with vault documents).
+    "pilot_v4": {"N-BROWSE": 6, "N-RX": 3, "N-NEW": 2, "N-PHARM": 2, "N-INV": 2, "N-OWNER": 1, "N-ADMIN": 1, "N-LONG": 2, "N-ANON": 3,
+                 "N-RETURN": 1, "N-MOBILE": 2, "N-VAULT": 4, "N-DIAB": 4, "N-SHOP": 3, "N-CONSOLE": 2,
+                 "B-404": 2, "B-TYPO": 2, "B-BURST": 1, "B-RETRY": 1, "B-403": 2, "B-HEAVY": 1, "B-VAULT": 2,
+                 "AUTH-1": 1, "AUTH-2": 1, "AUTH-3": 1, "AUTH-4": 1, "UA-1": 1, "UA-2": 1, "UA-3": 1, "UA-4": 1,
+                 "API-1": 1, "API-2": 1, "API-3": 1, "CS-1": 1, "UA-5": 2, "UA-6": 2, "API-4": 1},
+    "full_v4": {"N-BROWSE": 370, "N-RX": 190, "N-NEW": 80, "N-PHARM": 110, "N-INV": 110, "N-OWNER": 30, "N-ADMIN": 20, "N-LONG": 60,
+                "N-ANON": 150, "N-RETURN": 60, "N-MOBILE": 60, "N-VAULT": 120, "N-DIAB": 120, "N-SHOP": 100, "N-CONSOLE": 15,
+                "B-TYPO": 90, "B-BURST": 8, "B-RETRY": 40, "B-403": 80, "B-404": 60, "B-HEAVY": 10, "B-VAULT": 30,
+                "AUTH-1": 30, "AUTH-2": 16, "AUTH-3": 24, "AUTH-4": 24, "UA-1": 25, "UA-2": 25, "UA-3": 22, "UA-4": 16,
+                "API-1": 10, "API-2": 20, "API-3": 24, "CS-1": 24, "UA-5": 25, "UA-6": 22, "API-4": 12},
+    # batch 4 EVALUATION set: the batch-3 fault mix plus vault breaches (fault vault_read_idor) and admin-console
+    # breaches (admin_bypass); the server runs with all four faults
+    "faults4": {"N-BROWSE": 30, "N-RX": 20, "N-PHARM": 15, "N-INV": 10, "N-VAULT": 15, "N-DIAB": 10,
+                "UA-1": 25, "UA-2": 20, "UA-3": 12, "CS-1": 12, "UA-5": 25, "UA-6": 15},
 }
+FAULT_PLANS = {"faults", "faults4"}
 
 
 class Pools:
@@ -141,8 +160,9 @@ def main() -> int:
     health = httpx.get(f"{a.base_url}/__staging/health", timeout=10).json()
     if health["batch"] != a.batch:
         raise SystemExit(f"server is running batch {health['batch']!r}, not {a.batch!r}")
-    if (a.plan == "faults") != bool(health["faults"]):
-        raise SystemExit("the 'faults' plan needs a server started with --fault ..., and ONLY that plan may run against one")
+    if (a.plan in FAULT_PLANS) != bool(health["faults"]):
+        raise SystemExit(f"the fault plans {sorted(FAULT_PLANS)} need a server started with --fault ..., "
+                         "and ONLY those plans may run against one")
     if not 0 <= a.ip_block <= 250:
         raise SystemExit("--ip-block must be between 0 and 250")
     if (bd / "ground_truth.jsonl").exists():
@@ -174,7 +194,7 @@ def main() -> int:
     if wrapped:
         print("  WARNING: account pools were exhausted and reused:", wrapped, "(increase --patients/--attackers on the server)")
     succ = sum(r["violations"] for r in done)
-    print(f"successful authorization violations: {succ}  ({'EXPECTED in the fault batch' if a.plan == 'faults' else 'MUST be 0 on a correct build'})")
+    print(f"successful authorization violations: {succ}  ({'EXPECTED in the fault batch' if a.plan in FAULT_PLANS else 'MUST be 0 on a correct build'})")
     (bd / "run_meta.json").write_text(json.dumps({"plan": a.plan, "time_scale": a.time_scale, "seed": a.seed, "workers": a.workers,
                                                   "ip_block": a.ip_block,
                                                   "spread": a.spread, "runs": len(done), "faults": health["faults"]}, indent=1))

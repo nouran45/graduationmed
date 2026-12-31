@@ -142,6 +142,31 @@ HEART = {"age": 54, "trestbps": 130, "chol": 240, "thalach": 150, "oldpeak": 1.0
          "restecg": 0, "exang": 0, "slope": 1}
 ANEMIA = {"gender": 1, "hemoglobin": 13.0, "mch": 28.0, "mchc": 33.0, "mcv": 88.0}
 
+# Batch 4: experimental diabetes AI screening (Transfer-NAMI research model; mocked in staging) and its own history
+AI_RISK_PATH = "/v2/assessments/diabetes/ai-risk"
+AI_RISK = {"research_mode": "adapted_questionnaire", "age": 47, "height_cm": 172.0, "weight_kg": 81.5, "genhlth": 3,
+           "mental_days": 2, "physical_days": 0, "sex": "female", "smoke": False, "vape": False, "exercise": True,
+           "high_bp": False, "high_chol": True, "married": True, "alcohol_any": False}
+
+
+def ai_risk_body(rng) -> dict:
+    """The questionnaire with small, valid variations (both research modes)."""
+    b = dict(AI_RISK)
+    b.update(research_mode=rng.choice(["adapted_questionnaire", "original_brfss"]), age=rng.randint(18, 64),
+             height_cm=float(rng.randint(150, 195)), weight_kg=float(rng.randint(50, 120)), genhlth=rng.randint(1, 5))
+    if b["research_mode"] == "original_brfss":                    # this mode needs the complete BRFSS profile
+        b.update(income=rng.choice([3, 5, 7, 9, 11]), education=rng.choice([4, 5, 6]), race=rng.choice([1, 2, 3, 4]),
+                 state=rng.choice([6, 12, 36, 48]))
+    return b
+
+
+def vault_form(rng) -> dict:
+    """Form fields of a medical document upload (no real names: titles are generic)."""
+    return {"title": rng.choice(["Blood test", "Clinic report", "X-ray", "Prescription scan", "Lab results"]),
+            "document_type": rng.choice(["lab_test", "prescription", "medical_report", "imaging", "other"]),
+            "document_date": f"2026-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}"}
+
+
 PREDICTORS = [
     (DIABETES_PATH, DIABETES), ("/predict-kidney", KIDNEY), ("/predict-heart", HEART),
     ("/predict-anemia", ANEMIA), ("/predict", None), ("/predict-skin-defense", None), ("/predict-fracture", None),
