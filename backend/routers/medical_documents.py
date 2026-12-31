@@ -8,6 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from schemas.medical_document import MedicalDocumentResponse
 from security import audit_events as audit
+from security import faults
 from security.config import get_settings
 from security.identity import get_current_user
 from security.rate_limit import rate_limit
@@ -116,8 +117,10 @@ def read_document_file(
 ):
     patient_id = str(user["_id"])
     record = get_document_record(document_id)
-    owned = record is not None and record.get("patient_id") == patient_id and "deleted_at" not in record
-    if not owned:
+    live = record is not None and "deleted_at" not in record
+    owned = live and record.get("patient_id") == patient_id
+    # fault (staging only): skip the owner check; the event below still records the true relationship
+    if not owned and not (live and faults.fault_active("vault_read_idor")):
         audit.emit(
             "vault.read.denied",
             outcome="denied",
@@ -137,7 +140,7 @@ def read_document_file(
         "vault.read.allowed",
         outcome="success",
         resource_type="medical_document",
-        target_relation="self",
+        target_relation="self" if owned else "other_patient",
         authorization_result="allowed",
         rule_id=audit.RULE_VAULT,
         target_ref=audit.ref("medical_document", document_id),

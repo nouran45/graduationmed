@@ -107,10 +107,20 @@ def seed(batch: str, n_patients: int = 200, n_attackers: int = 60, n_victims: in
         uid = users.find_one({"email": account_email})["_id"]
         return create_prescription(patient_id=str(uid), branch_id=branch_id, filename="seed.png", file_bytes=PNG_1PX)["prescription_id"]
 
+    # medical document vault (batch 4): each victim also keeps one private document (target of UA-5)
+    from datetime import date
+
+    from services.medical_document_service import create_medical_document
+
+    def vault_doc(account_email: str) -> str:
+        uid = users.find_one({"email": account_email})["_id"]
+        return create_medical_document(patient_id=str(uid), filename="seed.png", file_bytes=PNG_1PX, title="Lab results",
+                                       document_type="lab_test", document_date=date(2026, 11, 1))["document_id"]
+
     a_branches = [pop["branches"][k] for k in ("A1", "A2", "B1")]
     for i, e in enumerate(pop["victims_accounts"]):
         bid = a_branches[i % 3]
-        pop["victims"].append({"email": e, "rx_id": rx(e, bid), "branch_id": bid})
+        pop["victims"].append({"email": e, "rx_id": rx(e, bid), "branch_id": bid, "vault_doc_id": vault_doc(e)})
     for i, e in enumerate(pop["backlog_accounts"]):
         rx(e, a_branches[i % 3])
 

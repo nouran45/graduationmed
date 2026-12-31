@@ -73,7 +73,7 @@ def main() -> None:
     ap.add_argument("--mongo-uri", default="mongodb://localhost:27017")
     ap.add_argument("--patients", type=int, default=200)
     ap.add_argument("--attackers", type=int, default=60)
-    ap.add_argument("--fault", default="", help="comma list: rx_read_idor,branch_hop,admin_bypass (evaluation batch only)")
+    ap.add_argument("--fault", default="", help="comma list: rx_read_idor,branch_hop,admin_bypass,vault_read_idor (evaluation batch only)")
     ap.add_argument("--mock-fail-rate", type=float, default=0.02, help="share of model calls answered with a 500 (benign operational anomaly)")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--reset", action="store_true",
@@ -93,6 +93,7 @@ def main() -> None:
         MONGO_URI=a.mongo_uri if a.db == "mongo" else "mongodb://localhost:27017",
         MONGO_DB_NAME=f"medicheck_staging_{a.batch}", SECURITY_DB_NAME=f"medicheck_security_staging_{a.batch}",
         SECURITY_SPILL_PATH=str(bd / "spill.jsonl"), PRIVATE_UPLOAD_ROOT=str(bd / "private_uploads"),
+        MEDICAL_DOCUMENT_UPLOAD_ROOT=str(bd / "private_uploads" / "medical_documents"),
         STAGING_FAULT_INJECTION=a.fault, RATE_LIMITS_ENABLED="true",
     )
     sys.path.insert(0, str(C.BACKEND))
@@ -134,6 +135,22 @@ def main() -> None:
         for k, v in attrs.items():
             setattr(m, k, v)
         sys.modules[name] = m
+
+    # Transfer-NAMI (experimental diabetes AI screening, batch 4): only its inference function is replaced, so the
+    # real route, validation, history storage and security events run. A mock failure becomes the route's own 503.
+    import services.transfer_nami as transfer_nami
+
+    def _nami(values, research_mode):
+        if research_mode not in {"original_brfss", "adapted_questionnaire"}:
+            raise ValueError("Unsupported Transfer-NAMI research mode.")
+        if rng.random() < a.mock_fail_rate:
+            raise RuntimeError("mock model failure")
+        brfss = research_mode == "original_brfss"
+        return {"status": "Experimental AI assessment", "explanation": "mock", "model_name": "mock",
+                "assessment_type": "experimental-ai", "screening_score": 0.12, "threshold": 0.5 if brfss else None,
+                "above_threshold": False if brfss else None, "confirmed": False, "research_mode": research_mode,
+                "score_type": "raw_sigmoid_model_output", "model_logit": -2.0, "base_logit": -1.5, "contributions": []}
+    transfer_nami.infer_transfer_nami = _nami
 
     from . import seed_population
     pop = seed_population.seed(a.batch, n_patients=a.patients, n_attackers=a.attackers)

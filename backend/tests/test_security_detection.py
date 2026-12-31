@@ -444,3 +444,41 @@ def test_events_explorer_filters(client):
     since_ids = {r["event_id"] for r in get(f"since={oldest['timestamp']}&limit=500").json()}
     assert {r["event_id"] for r in everything} <= since_ids
     assert get("rule_id=bad").status_code == 422 and get("limit=501").status_code == 422
+
+
+def test_gru_member_combination_logmean_is_the_mean_member_surprise(tmp_path):
+    """gru_v5 experiment: with combine=logmean the surprise is the members' mean surprise; prob is the default."""
+    import shutil
+
+    import numpy
+    from security.detection.gru_runtime import GRUModel
+
+    src = BACKEND / "security" / "detection" / "models" / "gru_v3" / "gru"
+    if not (src / "weights.safetensors").exists():
+        pytest.skip("GRU model files not present")
+    for combine in ("logmean", "bogus"):
+        d = tmp_path / combine
+        shutil.copytree(src, d)
+        cfg = json.loads((d / "config.json").read_text())
+        (d / "config.json").write_text(json.dumps(cfg | {"combine": combine}))
+    with pytest.raises(ValueError):
+        GRUModel(tmp_path / "bogus")
+    prob, mean = GRUModel(src), GRUModel(tmp_path / "logmean")
+    assert prob.combine == "prob" and mean.combine == "logmean" and len(mean.members) > 1
+    events = [("auth.request", "success", 200, 0.0), ("auth.login.success", "success", 200, 0.2),
+              ("history.request", "success", 200, 3.0), ("prescription.read.denied", "denied", 404, 4.0)]
+    sp, sm = prob.new_stream(), mean.new_stream()
+    h = [numpy.zeros(m.hidden) for m in mean.members]
+    prev = None
+    for ev, out, status, ts in events:
+        a, b = sp.update(ev, out, status, ts), sm.update(ev, out, status, ts)
+        tok = mean.token(ev)
+        inp = (mean.bos, 0, 0, 0) if prev is None else (prev[0], prev[1] + 1, prev[2], mean.gap_bucket(round(ts - prev[3], 3)))
+        lps = []
+        for k, m in enumerate(mean.members):
+            lp, h[k] = m.step(*inp, h[k])
+            lps.append(lp[tok])
+        assert abs(b["surprise"] - float(-numpy.mean(lps))) < 1e-9          # mean of the members' surprise
+        assert b["surprise"] >= a["surprise"] - 1e-9                        # never below the probability average
+        from security.detection.gru_runtime import OUTCOMES, N_STATUS
+        prev = (tok, OUTCOMES.index(out) if out in OUTCOMES else 0, min(status // 100, N_STATUS - 1), ts)

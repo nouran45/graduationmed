@@ -9,13 +9,21 @@ Batch 3 changes (plan full_v3), so that legitimate sessions are less tidy than s
   N-MOBILE   a patient's network changes mid-session (new source address, same session), as on a phone
   N-OWNER    an owner now checks the dashboard of each of their branches (legitimate multi-branch reads)
 Attack scenarios are NOT changed, so a new batch shows whether detection survives more realistic normal traffic.
+
+Batch 4 changes (plan full_v4): the modules added since batch 3 get normal users of their own:
+  N-VAULT    a patient uses the medical document vault: list, upload, open their own files, sometimes delete one
+  N-DIAB     a patient uses the Diabetes Health Center: laboratory check, experimental AI screening, both histories
+  N-SHOP     a signed-in customer browses the catalogue, opens their cart, saved products and past orders (read only:
+             adding to the cart and placing orders need the external PharmaSync service, which staging does not have)
+  N-CONSOLE  an administrator works in the admin console (overview, users, applications, pharmacies, audit log)
+  B-VAULT    a patient uploads a file the vault refuses (wrong type), then the right one (benign anomaly)
 """
 from __future__ import annotations
 
 import uuid
 
 from .. import common as C
-from .sim import ANEMIA, DIABETES, DIABETES_PATH, PNG, predict
+from .sim import AI_RISK_PATH, ANEMIA, DIABETES, DIABETES_PATH, PNG, ai_risk_body, predict, vault_form
 
 BENIGN = "benign_operational_anomaly"
 REVIEW_APPROVE = {"decision": "approve", "reviewed_items": [{"line_id": "line-001", "confirmed_name": "Amoxicillin"}]}
@@ -230,7 +238,107 @@ def n_anon(s, pop, rng, al):
         s.think(rng.choice([4, 8, 15]))
 
 
+# ------------------------------------------------------------------ batch 4: new modules
+VAULT = "/api/medical-documents"
+DIABETES_HISTORY = ["/v2/assessments/diabetes/history", "/v2/assessments/diabetes/research-history"]
+CONSOLE_PAGES = ["/admin/overview", "/admin/badges", "/admin/users", "/admin/applications", "/admin/pharmacies",
+                 "/admin/audit-logs", "/admin/login-history", "/admin/analytics", "/admin/administrators"]
+
+
+def vault_upload(s, tok, rng, label="normal", data=PNG, ctype="image/png"):
+    return s.post(VAULT, tok, data=vault_form(rng), files={"file": ("document.png", data, ctype)}, label=label)
+
+
+def n_vault(s, pop, rng, al):
+    """A patient keeps their medical documents: list, upload, open own files, sometimes search or delete (normal)."""
+    tok = s.login(al.patient())
+    if not tok:
+        return
+    wander(s, tok, rng, PATIENT_PAGES, p=0.3, most=1)
+    s.get(VAULT, tok); s.think(5)
+    mine = []
+    for _ in range(rng.randint(1, 3)):
+        r = vault_upload(s, tok, rng); s.think(8)
+        if r.status_code == 201:
+            mine.append(r.json()["document_id"])
+            s.get(VAULT, tok); s.think(3)                         # the list refreshes after an upload
+    for doc in rng.sample(mine, rng.randint(1, len(mine))) if mine else []:
+        s.get(f"{VAULT}/{doc}/file", tok); s.think(rng.choice([6, 12, 20]))
+    if rng.random() < 0.3:
+        s.get(VAULT, tok, params={"search": rng.choice(["blood", "x-ray", "report", "lab"])}); s.think(4)
+    if mine and rng.random() < 0.25:
+        s.call("DELETE", f"{VAULT}/{mine[-1]}", token=tok); s.think(3)
+        s.get(VAULT, tok); s.think(3)
+    if rng.random() < 0.7:
+        s.logout(tok)
+
+
+def n_diab(s, pop, rng, al):
+    """A patient in the Diabetes Health Center: lab check, experimental AI screening, both histories (normal)."""
+    tok = s.login(al.patient())
+    if not tok:
+        return
+    s.get(rng.choice(DIABETES_HISTORY), tok); s.think(5)
+    for _ in range(rng.randint(1, 3)):
+        if rng.random() < 0.5:
+            s.post(DIABETES_PATH, tok, json=DIABETES); s.think(10)
+        else:
+            s.post(AI_RISK_PATH, tok, json=ai_risk_body(rng)); s.think(rng.choice([15, 25, 40]))   # a longer form
+        if rng.random() < 0.5:
+            s.get(rng.choice(DIABETES_HISTORY), tok); s.think(6)
+    wander(s, tok, rng, PATIENT_PAGES, p=0.25, most=1)
+    if rng.random() < 0.7:
+        s.logout(tok)
+
+
+def n_shop(s, pop, rng, al):
+    """A signed-in customer looks around the shop and their own orders (read only, normal)."""
+    tok = s.login(al.patient())
+    if not tok:
+        return
+    for _ in range(rng.randint(1, 4)):
+        if rng.random() < 0.5:
+            s.get("/api/catalogue/products", tok, params={"q": rng.choice(["paracetamol", "vitamin", "insulin", "cream"])})
+        else:
+            s.get(rng.choice(["/api/catalogue/categories", "/api/branches/public"]), tok)
+        s.think(rng.choice([4, 8, 12]))
+    for p in rng.sample(["/api/cart", "/api/saved-products", "/api/checkout/history"], rng.randint(1, 3)):
+        s.get(p, tok); s.think(rng.choice([3, 6, 10]))
+    wander(s, tok, rng, PATIENT_PAGES, p=0.25, most=1)
+    if rng.random() < 0.6:
+        s.logout(tok)
+
+
+def n_console(s, pop, rng, al):
+    """An administrator works through the admin console (normal, reads only)."""
+    tok = s.login(pop["staff"]["admin"][0]["email"])
+    if not tok:
+        return
+    s.get("/admin/me", tok); s.think(3)
+    s.get("/admin/overview", tok); s.think(6)
+    pages = CONSOLE_PAGES[1:]
+    rng.shuffle(pages)
+    for p in pages[: rng.randint(2, 6)]:
+        s.get(p, tok); s.think(rng.choice([5, 10, 20]))
+        if p == "/admin/applications" and rng.random() < 0.5:
+            s.get(p, tok, params={"status": rng.choice(["pending", "approved", "rejected"])}); s.think(6)
+    s.logout(tok)
+
+
 # ------------------------------------------------------------------ benign anomalies
+def b_vault(s, pop, rng, al):
+    """A patient picks the wrong file for the vault (refused), then uploads the right one (benign anomaly)."""
+    tok = s.login(al.patient())
+    if not tok:
+        return
+    s.get(VAULT, tok); s.think(5)
+    for _ in range(rng.randint(1, 2)):
+        bad = rng.choice([(b"PK\x03\x04 not a document", "application/pdf"), (b"plain text notes", "image/png")])
+        vault_upload(s, tok, rng, label=BENIGN, data=bad[0], ctype=bad[1]); s.think(6)
+    vault_upload(s, tok, rng); s.think(4)
+    s.get(VAULT, tok); s.logout(tok)
+
+
 def b_typo(s, pop, rng, al):
     e = al.patient()
     for _ in range(rng.randint(1, 2)):
@@ -295,5 +403,7 @@ def b_stale_link(s, pop, rng, al):
 
 
 NORMAL = {"N-BROWSE": n_browse, "N-RX": n_rx, "N-NEW": n_new, "N-PHARM": n_pharm, "N-INV": n_inv, "N-OWNER": n_owner, "N-ADMIN": n_admin, "N-LONG": n_long, "N-ANON": n_anon,
-          "N-RETURN": n_return, "N-MOBILE": n_mobile}
-BENIGN_SCENARIOS = {"B-TYPO": b_typo, "B-BURST": b_burst, "B-RETRY": b_retry, "B-403": b_mistake403, "B-HEAVY": b_heavy, "B-404": b_stale_link}
+          "N-RETURN": n_return, "N-MOBILE": n_mobile,
+          "N-VAULT": n_vault, "N-DIAB": n_diab, "N-SHOP": n_shop, "N-CONSOLE": n_console}
+BENIGN_SCENARIOS = {"B-TYPO": b_typo, "B-BURST": b_burst, "B-RETRY": b_retry, "B-403": b_mistake403, "B-HEAVY": b_heavy, "B-404": b_stale_link,
+                    "B-VAULT": b_vault}

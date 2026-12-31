@@ -58,22 +58,32 @@ def _to_torch(b: dict) -> dict:
     return {k: torch.from_numpy(v) for k, v in b.items()}
 
 
-def ensemble_logp(nets: list, b: dict, states=None):
+COMBINE = ("prob", "logmean")
+
+
+def ensemble_logp(nets: list, b: dict, states=None, combine: str = "prob"):
     """
-    Log-probabilities of the next event, averaged over the ensemble members in PROBABILITY space:
-    log( mean_k P_k ). With one member this is just that member's log-softmax.
+    Log-probabilities of the next event, combined over the ensemble members. With one member both are just that
+    member's log-softmax.
+        prob     average in PROBABILITY space, log( mean_k P_k ): an event is surprising only if every member finds
+                 it surprising (gru_v1 to gru_v4)
+        logmean  average of the log-probabilities, mean_k log P_k: the surprise is the members' mean surprise, so one
+                 member that is clearly surprised raises it (gru_v5 experiment)
     """
+    if combine not in COMBINE:
+        raise ValueError(f"unknown ensemble combination {combine!r}")
     outs, new_states = [], []
     for k, n in enumerate(nets):
         logits, st = n(b, None if states is None else states[k])
         outs.append(torch.log_softmax(logits, -1))
         new_states.append(st)
-    lp = torch.logsumexp(torch.stack(outs), 0) - math.log(len(nets))
+    stack = torch.stack(outs)
+    lp = stack.mean(0) if combine == "logmean" else torch.logsumexp(stack, 0) - math.log(len(nets))
     return lp, new_states
 
 
 @torch.no_grad()
-def seq_surprise(model, seqs: list[dict], vocab: Vocab, batch: int = 256) -> list[np.ndarray]:
+def seq_surprise(model, seqs: list[dict], vocab: Vocab, batch: int = 256, combine: str = "prob") -> list[np.ndarray]:
     """Per-event surprise for each session (no noise, dropout off). `model`: one SeqModel or a list (ensemble)."""
     nets = list(model) if isinstance(model, (list, tuple)) else [model]
     for n in nets:
@@ -83,7 +93,7 @@ def seq_surprise(model, seqs: list[dict], vocab: Vocab, batch: int = 256) -> lis
     for a in range(0, len(seqs), batch):
         ids = order[a:a + batch]
         b = _to_torch(collate([encode(seqs[i], vocab) for i in ids]))
-        logp, _ = ensemble_logp(nets, b)
+        logp, _ = ensemble_logp(nets, b, combine=combine)
         lp = logp.gather(-1, b["target"].unsqueeze(-1)).squeeze(-1)
         lp = (-lp).numpy()
         for j, i in enumerate(ids):

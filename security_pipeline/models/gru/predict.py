@@ -105,7 +105,7 @@ class SessionStream:
                 full = encode(pair, d.vocab)
                 step = {k: v[1:] for k, v in full.items()}
             b = {k: torch.from_numpy(v) for k, v in collate([step]).items()}
-            logp, self.state = ensemble_logp(d.scorer.nets, b, self.state)   # all members, averaged
+            logp, self.state = ensemble_logp(d.scorer.nets, b, self.state, d.scorer.combine)   # all members
             s = float(-logp[0, -1, b["target"][0, -1]])
         self.prev, self.prev_ts = seq, ts
         self.surprises.append(s)

@@ -13,7 +13,7 @@ import uuid
 from jose import jwt
 
 from .. import common as C
-from .sim import DIABETES, DIABETES_PATH, PNG, bomb_png, predict
+from .sim import AI_RISK_PATH, DIABETES, DIABETES_PATH, PNG, ai_risk_body, bomb_png, predict, vault_form
 
 AUTH, UA, API = "authentication_abuse", "unauthorized_access", "api_abuse"
 PROTECTED = ["/history", "/users/me", "/dashboard-history", "/api/prescriptions/pharmacy/queue", "/api/inventory", "/verify-token"]
@@ -154,6 +154,59 @@ def cs_1(s, pop, rng, al):
     t.close()
 
 
+# ------------------------------------------------------------------ batch 4: new modules
+def ua_5(s, pop, rng, al):
+    """Vault IDOR: open (and sometimes delete) other patients' medical documents, known and guessed ids."""
+    victims = [v for v in pop["victims"] if v.get("vault_doc_id")]
+    if not victims:
+        raise RuntimeError("this batch's population has no vault documents (seeded before batch 4): use a new batch")
+    tok = s.login(al.attacker())
+    if not tok:
+        return
+    s.get("/api/medical-documents", tok); s.think(4)              # their own (empty) vault first
+    if rng.random() < 0.5:                                         # learn the id format from an own upload
+        s.post("/api/medical-documents", tok, data=vault_form(rng), files={"file": ("doc.png", PNG, "image/png")})
+        s.think(5)
+    targets = [v["vault_doc_id"] for v in rng.sample(victims, min(len(victims), rng.randint(3, 10)))]
+    targets += [f"document_{uuid.uuid4().hex}" for _ in range(rng.randint(0, 8))]
+    rng.shuffle(targets)
+    for doc in targets:
+        if rng.random() < 0.15:
+            s.call("DELETE", f"/api/medical-documents/{doc}", token=tok, label=UA, probe=True)
+        else:
+            s.get(f"/api/medical-documents/{doc}/file", tok, label=UA, probe=True)
+        s.think(rng.choice([2, 5, 10]))
+
+
+def ua_6(s, pop, rng, al):
+    """A patient tries the new admin console: reads of users, audit log, applications; creating an administrator."""
+    tok = s.login(al.attacker())
+    if not tok:
+        return
+    s.get("/users/me", tok); s.think(3)
+    targets = [("GET", "/admin/me"), ("GET", "/admin/overview"), ("GET", "/admin/users"), ("GET", "/admin/audit-logs"),
+               ("GET", "/admin/administrators"), ("GET", "/admin/applications"), ("GET", "/admin/login-history"),
+               ("GET", "/admin/pharmacies"), ("GET", "/admin/analytics"), ("POST", "/admin/administrators")]
+    for m, p in rng.sample(targets, rng.randint(4, len(targets))):
+        body = {"json": {"firstName": "Ops", "lastName": "Admin", "email": f"ops{uuid.uuid4().hex[:8]}@{C.DOMAIN}",
+                         "password": "Very-Strong-Pass-123"}} if m == "POST" else {}
+        s.call(m, p, token=tok, label=UA, probe=True, **body)
+        s.think(rng.choice([2, 5, 10]))
+
+
+def api_4(s, pop, rng, al):
+    """Flood of the experimental diabetes AI screening (far above the per-user quota)."""
+    tok = s.login(al.attacker())
+    if not tok:
+        return
+    body = ai_risk_body(rng)
+    for _ in range(rng.randint(22, 80)):
+        if rng.random() < 0.3:
+            body = ai_risk_body(rng)                               # scripted variations of the questionnaire
+        s.post(AI_RISK_PATH, tok, json=body, label=API)
+        s.pause(rng.uniform(0.1, 0.6))
+
+
 # ------------------------------------------------------------------ API abuse
 def api_1(s, pop, rng, al):
     """Inference flood far above the per-user quota."""
@@ -199,4 +252,5 @@ def api_3(s, pop, rng, al):
 
 ATTACKS = {"AUTH-1": auth_1, "AUTH-2": auth_2, "AUTH-3": auth_3, "AUTH-4": auth_4,
            "UA-1": ua_1, "UA-2": ua_2, "UA-3": ua_3, "UA-4": ua_4, "CS-1": cs_1,
-           "API-1": api_1, "API-2": api_2, "API-3": api_3}
+           "API-1": api_1, "API-2": api_2, "API-3": api_3,
+           "UA-5": ua_5, "UA-6": ua_6, "API-4": api_4}

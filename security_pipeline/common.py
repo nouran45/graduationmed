@@ -29,6 +29,8 @@ FAMILY_CLASS = {
     "UA-1": "unauthorized_access", "UA-2": "unauthorized_access", "UA-3": "unauthorized_access",
     "UA-4": "unauthorized_access", "CS-1": "unauthorized_access",
     "API-1": "api_abuse", "API-2": "api_abuse", "API-3": "api_abuse",
+    # batch 4 (new modules): medical document vault, admin console, experimental diabetes AI screening
+    "UA-5": "unauthorized_access", "UA-6": "unauthorized_access", "API-4": "api_abuse",
 }
 HELD_OUT_FAMILIES = {"AUTH-2", "UA-4", "CS-1"}     # never used for training / model selection
 SPLIT_RATIOS = (0.6, 0.2, 0.2)                     # train / val / test (known families)

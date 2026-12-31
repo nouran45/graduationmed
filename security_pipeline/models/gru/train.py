@@ -52,16 +52,21 @@ TRAIN_ON = {"legitimate": ("normal", "benign_operational_anomaly"), "normal": ("
 
 # ---------------------------------------------------------------- a common interface for all models
 class Scorer:
-    def __init__(self, kind: str, vocab: Vocab, nets: list | None = None, trans: TransitionModel | None = None):
-        self.kind, self.vocab, self.nets, self.trans = kind, vocab, list(nets or []), trans
+    def __init__(self, kind: str, vocab: Vocab, nets: list | None = None, trans: TransitionModel | None = None,
+                 combine: str = "prob"):
+        self.kind, self.vocab, self.nets, self.trans, self.combine = kind, vocab, list(nets or []), trans, combine
 
     def surprise(self, seqs: list[dict]) -> list[np.ndarray]:
         if self.kind == "transition":
             return self.trans.surprise(seqs)
-        return seq_surprise(self.nets, seqs, self.vocab)
+        return seq_surprise(self.nets, seqs, self.vocab, combine=self.combine)
 
     def member(self, k: int) -> "Scorer":
         return Scorer(self.kind, self.vocab, nets=[self.nets[k]])
+
+    def combined(self, combine: str) -> "Scorer":
+        """The same members, combined another way (no retraining)."""
+        return Scorer(self.kind, self.vocab, nets=self.nets, combine=combine)
 
 
 def _seed(seed: int) -> None:
@@ -179,7 +184,7 @@ def save(out: Path, scorer: Scorer, data: SeqData, alerts: dict, info: dict, see
                    for name, t in net.state_dict().items()}
         save_file(tensors, str(out / "weights.safetensors"))
         net0 = scorer.nets[0]
-        cfg |= {"cell": net0.cell_type, "architecture": net0.cfg, "members": len(scorer.nets),
+        cfg |= {"cell": net0.cell_type, "architecture": net0.cfg, "members": len(scorer.nets), "combine": scorer.combine,
                 "member_seeds": info.get("member_seeds"), "parameters_per_member": net0.n_parameters()}
     (out / "config.json").write_text(json.dumps(cfg, indent=1))
     (out / "vocab.json").write_text(json.dumps(scorer.vocab.to_json(), indent=1))
@@ -219,7 +224,7 @@ def load_model(model_dir: str | Path) -> tuple[Scorer, dict, dict, dict]:
         net.load_state_dict(state)
         net.eval()
         nets.append(net)
-    return Scorer(cfg["model_type"], vocab, nets=nets), cfg, thr, meta
+    return Scorer(cfg["model_type"], vocab, nets=nets, combine=cfg.get("combine", "prob")), cfg, thr, meta
 
 
 def train_and_save(data: SeqData, out: Path, kind: str, target_fpr: float = 0.01, seed: int = 42,

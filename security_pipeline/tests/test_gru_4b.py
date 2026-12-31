@@ -158,3 +158,37 @@ def test_versioned_result_folders(tmp_path):
     assert versioning.latest_dir("gru", tmp_path).name == "gru_v10"     # numbers, not alphabetical order
     assert versioning.next_dir("gru", tmp_path).name == "gru_v11"
     assert versioning.next_dir("xgboost", tmp_path).name == "xgboost_v4"
+
+
+def test_member_combination_experiment(tmp_path, monkeypatch, capsys):
+    """gru_v5: logmean = mean member surprise, prob never above it; the experiment picks on validation only."""
+    import sys
+
+    from security_pipeline.models.gru import combine
+    data = load_sequences(_fake_dataset(tmp_path))
+    src_dir = tmp_path / "gru_v1" / "gru"
+    sc, _ = train_and_save(data, src_dir, "gru", train_cfg={"max_epochs": 2}, log=lambda *_: None, members=2,
+                           classes=("normal", "benign_operational_anomaly"))
+    seqs = data.sequences(data.part("test").head(8))
+    mean, prob = sc.combined("logmean").surprise(seqs), sc.combined("prob").surprise(seqs)
+    members = [sc.member(k).surprise(seqs) for k in range(2)]
+    for i in range(len(seqs)):
+        assert np.allclose(mean[i], (members[0][i] + members[1][i]) / 2, atol=1e-5)
+        assert (prob[i] <= mean[i] + 1e-5).all()            # averaging probabilities is the more forgiving one
+
+    rows = [{"candidate": "member_42", "val_fit_pr_auc": 0.9}, {"candidate": "ensemble_prob", "val_fit_pr_auc": 0.9},
+            {"candidate": "ensemble_logmean", "val_fit_pr_auc": 0.8}]
+    assert combine.pick(rows)["candidate"] == "ensemble_prob"   # a tie goes to the ensemble
+
+    out = tmp_path / "gru_v2"
+    monkeypatch.setattr(sys, "argv", ["combine", "--dataset", str(data.path), "--source", str(src_dir),
+                                      "--out", str(out), "--bootstrap", "20"])
+    combine.main()
+    S = json.loads((out / "summary.json").read_text())
+    assert {r["candidate"] for r in S["selection"]} == {"ensemble_prob", "ensemble_logmean", "member_42", "member_43"}
+    w = next(r for r in S["selection"] if r["candidate"] == S["winner"])
+    assert w["val_fit_pr_auc"] == max(r["val_fit_pr_auc"] for r in S["selection"])
+    _, cfg, _, meta = load_model(out / "gru")                 # saved in the usual format, records what it is
+    assert meta["retrained"] is False and meta["selection"] == S["winner"]
+    assert cfg["members"] == (2 if S["winner"].startswith("ensemble") else 1)
+    assert (out / "predictions" / "gru.csv").exists() and (out / "REPORT.md").exists()

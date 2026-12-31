@@ -152,7 +152,7 @@ def get_settings() -> Settings:
 
     faults = frozenset(f.strip() for f in os.getenv("STAGING_FAULT_INJECTION", "").split(",") if f.strip())
     if faults:
-        known = {"rx_read_idor", "branch_hop", "admin_bypass"}
+        known = {"rx_read_idor", "branch_hop", "admin_bypass", "vault_read_idor"}
         if faults - known:
             raise RuntimeError(f"Unknown STAGING_FAULT_INJECTION entries: {sorted(faults - known)}")
         if app_env != "staging":

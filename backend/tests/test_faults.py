@@ -96,3 +96,25 @@ def test_verification_event_records_the_real_role(client, monkeypatch):
     assert r.status_code == 200                                          # the violation succeeded
     assert evs[0]["target_relation"] == "non_admin"                      # and the event says so
 
+
+
+def test_vault_read_idor_fault_is_visible_in_the_event(client, monkeypatch, tmp_path):
+    """Batch 4: with the staging fault, another patient's document opens, and the event says other_patient."""
+    from services import medical_document_service as service
+    from tests.test_medical_documents import upload as vault_upload
+
+    monkeypatch.setattr(service, "MEDICAL_DOCUMENT_UPLOAD_ROOT", tmp_path / "medical_documents")
+    pa, _ = auth(client, "vault-a@x.com"); pb, _ = auth(client, "vault-b@x.com")
+    doc = vault_upload(client, pa).json()["document_id"]
+    assert client.get(f"/api/medical-documents/{doc}/file", headers=pb).status_code == 404     # no fault: denied
+
+    monkeypatch.setattr(faults, "fault_active", lambda name: name == "vault_read_idor")
+    r = client.get(f"/api/medical-documents/{doc}/file", headers=pb)
+    assert r.status_code == 200                                  # the violation SUCCEEDED
+    ev = [e for e in stored_events(request_id=r.headers["X-Request-ID"]) if e["event_type"] == "vault.read.allowed"][0]
+    assert ev["authorization_result"] == "allowed" and ev["target_relation"] == "other_patient" and ev["rule_id"] == "VAULT-01"
+    r2 = client.get(f"/api/medical-documents/{doc}/file", headers=pa)
+    ev2 = [e for e in stored_events(request_id=r2.headers["X-Request-ID"]) if e["event_type"] == "vault.read.allowed"][0]
+    assert ev2["target_relation"] == "self"
+    assert client.delete(f"/api/medical-documents/{doc}", headers=pb).status_code == 404   # the fault opens reads only
+    assert client.get(f"/api/medical-documents/document_{'0' * 32}/file", headers=pb).status_code == 404
